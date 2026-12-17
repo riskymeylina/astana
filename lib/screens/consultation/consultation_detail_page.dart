@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -265,6 +265,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
   Future<void> _showImagePreviewAndSend(XFile picked) async {
     final file = File(picked.path);
     final size = await file.length();
+    if (!mounted) return;
     const maxSize = 10 * 1024 * 1024; // 10 MB
     if (size > maxSize) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -302,7 +303,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
       ),
     );
 
-    if (confirmed != true) return;
+    if (!mounted || confirmed != true) return;
 
     setState(() => _isUploadingMedia = true);
     final response = await _consultationService.sendConsultationMedia(
@@ -328,6 +329,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
 
   Future<void> _showFilePreviewAndSend(PlatformFile file) async {
     final size = file.lengthSync() ?? await file.length();
+    if (!mounted) return;
     const maxSize = 10 * 1024 * 1024; // 10 MB
     if (size > maxSize) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -372,7 +374,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
       ),
     );
 
-    if (confirmed != true) return;
+    if (!mounted || confirmed != true) return;
 
     setState(() => _isUploadingMedia = true);
     final response = await _consultationService.sendConsultationPickedFile(
@@ -380,7 +382,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
       file: file,
       message: _chatController.text.trim(),
     );
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
     setState(() => _isUploadingMedia = false);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -548,7 +550,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
-                      value: selectedStatus,
+                      initialValue: selectedStatus,
                       dropdownColor: const Color(0xFFFFF7ED),
                       decoration: InputDecoration(
                         filled: true,
@@ -655,7 +657,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
                           staffNotes: notes.isEmpty ? null : notes,
                         );
 
-                    if (!mounted) return;
+                    if (!mounted || !context.mounted) return;
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -1190,7 +1192,7 @@ class _ChatHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            ?trailing,
           ],
         ),
       ),
@@ -1305,7 +1307,7 @@ class _ChatInputBar extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Tulis pesan... ',
                 hintStyle: TextStyle(
-                  color: const Color(0xFF8F4E1E).withOpacity(0.45),
+                  color: const Color(0xFF8F4E1E).withValues(alpha: 0.45),
                   fontSize: 14,
                 ),
                 isDense: true,
@@ -1612,7 +1614,7 @@ class _SectionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             const SizedBox(height: 8),

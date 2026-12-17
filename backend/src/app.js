@@ -1,4 +1,5 @@
 require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -16,20 +17,57 @@ const errorHandler = require('./middleware/errorHandler');
 const { getAllowedCorsOrigins } = require('./config/security');
 
 const app = express();
+app.set('trust proxy', 1);
 const allowedOrigins = getAllowedCorsOrigins();
 const allowAllOrigins = allowedOrigins.includes('*');
-const localHosts = new Set(['localhost', '127.0.0.1']);
+const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
 
-function isLocalLoopbackOrigin(origin) {
+function isPrivateLanHostname(hostname) {
+  if (!hostname) return false;
+  if (hostname.startsWith('192.168.') || hostname.startsWith('10.')) {
+    return true;
+  }
+  const match172 = /^172\.(\d{1,3})\./.exec(hostname);
+  if (match172) {
+    const secondOctet = Number(match172[1]);
+    return secondOctet >= 16 && secondOctet <= 31;
+  }
+  return false;
+}
+
+function isLocalOrLanOrigin(origin) {
   try {
     const parsed = new URL(origin);
-    return ['http:', 'https:'].includes(parsed.protocol) && localHosts.has(parsed.hostname);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return false;
+    }
+    return localHosts.has(parsed.hostname) || isPrivateLanHostname(parsed.hostname);
   } catch (_) {
     return false;
   }
 }
 
-function isAllowedOrigin(origin) {
+function isSameRequestHost(origin, req) {
+  try {
+    const parsed = new URL(origin);
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const rawHost = String(req.headers.host || '').trim().toLowerCase();
+    const originHost = parsed.host.toLowerCase();
+    const originHostname = parsed.hostname.toLowerCase();
+
+    return (
+      (forwardedHost && (originHost === forwardedHost || originHostname === forwardedHost)) ||
+      (rawHost && (originHost === rawHost || originHostname === rawHost))
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function isAllowedOrigin(origin, req) {
   if (allowAllOrigins) {
     return true;
   }
@@ -38,7 +76,11 @@ function isAllowedOrigin(origin) {
     return true;
   }
 
-  if (isLocalLoopbackOrigin(origin)) {
+  if (isLocalOrLanOrigin(origin)) {
+    return true;
+  }
+
+  if (req && isSameRequestHost(origin, req)) {
     return true;
   }
 
@@ -58,20 +100,14 @@ function isAllowedOrigin(origin) {
 }
 
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin) {
-        callback(null, true);
-        return;
-      }
+  cors((req, callback) => {
+    const origin = req.header('Origin');
+    if (!origin || isAllowedOrigin(origin, req)) {
+      callback(null, { origin: true });
+      return;
+    }
 
-      if (isAllowedOrigin(origin)) {
-        callback(null, true);
-        return;
-      }
-
-      callback(new Error('Origin tidak diizinkan oleh konfigurasi CORS'));
-    },
+    callback(new Error('Origin tidak diizinkan oleh konfigurasi CORS'));
   }),
 );
 app.use(express.json());
@@ -85,16 +121,24 @@ app.use(
     },
   }),
 );
+const propertyUploadStaticOptions = {
+  index: false,
+  redirect: false,
+  setHeaders(res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+  },
+};
 app.use(
   '/uploads/properties',
-  express.static(path.join(__dirname, '..', 'uploads', 'properties'), {
-    index: false,
-    redirect: false,
-    setHeaders(res) {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-    },
-  }),
+  express.static(path.join(__dirname, '..', 'uploads', 'properties'), propertyUploadStaticOptions),
 );
+const bundledPropertyAssetsPath = path.join(__dirname, '..', '..', 'assets', 'images');
+if (fs.existsSync(bundledPropertyAssetsPath)) {
+  app.use(
+    '/uploads/properties',
+    express.static(bundledPropertyAssetsPath, propertyUploadStaticOptions),
+  );
+}
 app.use(
   '/uploads/payment-proofs',
   express.static(path.join(__dirname, '..', 'uploads', 'payment-proofs'), {
@@ -142,7 +186,6 @@ app.use(errorHandler);
 
 // ─── Serve Flutter Web build ───────────────────────────────────────────────
 const webBuildPath = path.join(__dirname, '..', '..', 'build', 'web');
-const fs = require('fs');
 if (fs.existsSync(webBuildPath)) {
   app.use(express.static(webBuildPath));
   // SPA fallback — semua route non-API diarahkan ke index.html

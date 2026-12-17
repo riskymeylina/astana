@@ -142,6 +142,13 @@ class PropertyGalleryItem {
     String rawUrl = (json['imageUrl'] ?? '').toString().trim();
     if (rawUrl.startsWith('/uploads')) {
       rawUrl = '${AppConfig.serverBaseUrl}$rawUrl';
+    } else if (rawUrl.startsWith('http://localhost:') ||
+        rawUrl.startsWith('http://127.0.0.1:') ||
+        rawUrl.startsWith('http://10.0.2.2:')) {
+      final parsed = Uri.tryParse(rawUrl);
+      if (parsed != null && parsed.path.startsWith('/uploads')) {
+        rawUrl = '${AppConfig.serverBaseUrl}${parsed.path}';
+      }
     }
     // Encode spaces in URL if any
     if (rawUrl.contains(' ')) {

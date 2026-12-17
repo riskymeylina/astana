@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../features/shared/profile/profile_avatar.dart';
 import 'staff_profile_controller.dart';
@@ -25,21 +25,13 @@ class StaffProfileHeader extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
-            colors: [
-              Color(0xFFB85C1A),
-              Color(0xFFD4832E),
-              Color(0xFFCB8A3A),
-            ],
+            colors: [Color(0xFFB85C1A), Color(0xFFD4832E), Color(0xFFCB8A3A)],
           ),
         ),
         child: Stack(
           children: [
             // ── Decorative dot grid (left)
-            Positioned(
-              left: 12,
-              bottom: 16,
-              child: _DotGrid(),
-            ),
+            Positioned(left: 12, bottom: 16, child: _DotGrid()),
 
             // ── Decorative leaf / organic shape (right)
             Positioned(
@@ -47,11 +39,7 @@ class StaffProfileHeader extends StatelessWidget {
               top: -10,
               child: Opacity(
                 opacity: 0.18,
-                child: Icon(
-                  Icons.eco_rounded,
-                  size: 260,
-                  color: Colors.white,
-                ),
+                child: Icon(Icons.eco_rounded, size: 260, color: Colors.white),
               ),
             ),
 
@@ -63,7 +51,7 @@ class StaffProfileHeader extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: [
-                      Colors.white.withOpacity(0.06),
+                      Colors.white.withValues(alpha: 0.06),
                       Colors.transparent,
                     ],
                   ),
@@ -73,10 +61,7 @@ class StaffProfileHeader extends StatelessWidget {
 
             // ── CONTENT
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 28,
-                vertical: 28,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -135,7 +120,7 @@ class StaffProfileHeader extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -149,22 +134,19 @@ class StaffProfileHeader extends StatelessWidget {
             ),
 
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withValues(alpha: 0.8),
                   width: 1.5,
                 ),
               ),
               child: Text(
                 controller.roleLabel,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.95),
+                  color: Colors.white.withValues(alpha: 0.95),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -179,7 +161,7 @@ class StaffProfileHeader extends StatelessWidget {
         Container(
           height: 1,
           width: 320,
-          color: Colors.white.withOpacity(0.25),
+          color: Colors.white.withValues(alpha: 0.25),
         ),
 
         const SizedBox(height: 12),
@@ -228,7 +210,7 @@ class _DotGrid extends StatelessWidget {
         itemCount: 25,
         itemBuilder: (_, _) => Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.25),
+            color: Colors.white.withValues(alpha: 0.25),
             shape: BoxShape.circle,
           ),
         ),
@@ -254,7 +236,7 @@ class _MetaChip extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+            color: Colors.white.withValues(alpha: 0.9),
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
@@ -272,7 +254,7 @@ class _MetaSep extends StatelessWidget {
       child: Container(
         width: 1,
         height: 14,
-        color: Colors.white.withOpacity(0.35),
+        color: Colors.white.withValues(alpha: 0.35),
       ),
     );
   }

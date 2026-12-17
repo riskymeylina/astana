@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide FormField;
+import 'package:material_ui/material_ui.dart' hide FormField;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -837,11 +837,7 @@ class _PropertySummaryRow extends StatelessWidget {
           colors: [Color(0xFFFDD096), Color(0xFF8E4E16)],
         ),
       ),
-      child: const Icon(
-        Icons.home_work_rounded,
-        color: Colors.white,
-        size: 28,
-      ),
+      child: const Icon(Icons.home_work_rounded, color: Colors.white, size: 28),
     );
   }
 }

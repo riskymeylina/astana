@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'purchase_theme.dart';
 
 class PaymentMethodSelector extends StatefulWidget {
@@ -61,20 +61,27 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? (isQris ? const Color(0xFFF4F8FD) : PurchaseTheme.paymentSelectedBg)
+                      ? (isQris
+                            ? const Color(0xFFF4F8FD)
+                            : PurchaseTheme.paymentSelectedBg)
                       : PurchaseTheme.cardBackground,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isSelected
-                        ? (isQris ? const Color(0xFF1E5FAF) : PurchaseTheme.success)
+                        ? (isQris
+                              ? const Color(0xFF1E5FAF)
+                              : PurchaseTheme.success)
                         : PurchaseTheme.dividerColor,
                     width: isSelected ? 1.6 : 1,
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: (isQris ? const Color(0xFF1E5FAF) : PurchaseTheme.success)
-                                .withOpacity(0.12),
+                            color:
+                                (isQris
+                                        ? const Color(0xFF1E5FAF)
+                                        : PurchaseTheme.success)
+                                    .withValues(alpha: 0.12),
                             blurRadius: 14,
                             offset: const Offset(0, 6),
                           ),
@@ -90,15 +97,21 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? (isQris
-                                ? const Color(0xFF1E5FAF).withOpacity(0.12)
-                                : PurchaseTheme.success.withOpacity(0.14))
+                                  ? const Color(
+                                      0xFF1E5FAF,
+                                    ).withValues(alpha: 0.12)
+                                  : PurchaseTheme.success.withValues(
+                                      alpha: 0.14,
+                                    ))
                             : const Color(0xFFF6F1EA),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Icon(
                         method['icon'],
                         color: isSelected
-                            ? (isQris ? const Color(0xFF1E5FAF) : PurchaseTheme.success)
+                            ? (isQris
+                                  ? const Color(0xFF1E5FAF)
+                                  : PurchaseTheme.success)
                             : const Color(0xFF8A735F),
                         size: 24,
                       ),
@@ -126,7 +139,9 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
                                     ? Icons.check_circle_rounded
                                     : Icons.radio_button_unchecked_rounded,
                                 color: isSelected
-                                    ? (isQris ? const Color(0xFF1E5FAF) : PurchaseTheme.success)
+                                    ? (isQris
+                                          ? const Color(0xFF1E5FAF)
+                                          : PurchaseTheme.success)
                                     : const Color(0xFFB8B8B8),
                                 size: 22,
                               ),
@@ -139,7 +154,9 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: isSelected
-                                  ? (isQris ? const Color(0xFF1E5FAF) : PurchaseTheme.success)
+                                  ? (isQris
+                                        ? const Color(0xFF1E5FAF)
+                                        : PurchaseTheme.success)
                                   : const Color(0xFF8A735F),
                               fontFamily: 'TomatoGrotesk',
                             ),
@@ -210,11 +227,7 @@ class _PaymentMethodSelectorState extends State<PaymentMethodSelector> {
           ),
           child: const Row(
             children: [
-              Icon(
-                Icons.security_rounded,
-                color: Color(0xFF9A6700),
-                size: 18,
-              ),
+              Icon(Icons.security_rounded, color: Color(0xFF9A6700), size: 18),
               SizedBox(width: 9),
               Expanded(
                 child: Text(

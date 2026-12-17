@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_property_service.dart';
@@ -31,7 +31,7 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
   final _titleController = TextEditingController();
   final _priceController = TextEditingController();
   final _locationController = TextEditingController();
-  
+
   String _selectedCategory = 'Rumah/Perumahan';
   String _selectedStatus = 'Tersedia';
 
@@ -42,9 +42,7 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
   bool _loadingImages = false;
   final Set<int> _deletingImageIds = {};
 
-  final List<String> _categories = [
-    'Rumah/Perumahan',
-  ];
+  final List<String> _categories = ['Rumah/Perumahan'];
   final List<String> _statuses = ['Tersedia', 'Sedang Dibooking', 'Terjual'];
 
   @override
@@ -55,8 +53,10 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       _titleController.text = p.title;
       _priceController.text = p.price.toStringAsFixed(0);
       _locationController.text = p.location;
-      _selectedCategory = p.category.isNotEmpty ? p.category : _selectedCategory;
-      
+      _selectedCategory = p.category.isNotEmpty
+          ? p.category
+          : _selectedCategory;
+
       String statusVal = p.status;
       if (statusVal == 'available') statusVal = 'Tersedia';
       if (statusVal == 'booking') statusVal = 'Sedang Dibooking';
@@ -66,7 +66,7 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       if (!_categories.contains(_selectedCategory)) {
         _categories.insert(0, _selectedCategory);
       }
-      
+
       if (!_statuses.contains(_selectedStatus)) {
         _statuses.insert(0, _selectedStatus);
       }
@@ -105,9 +105,14 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Gambar'),
-        content: const Text('Gambar ini akan dihapus permanen dari server. Lanjutkan?'),
+        content: const Text(
+          'Gambar ini akan dihapus permanen dari server. Lanjutkan?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
@@ -125,9 +130,9 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
     if (!mounted) return;
     if (response.statusCode == 200) {
       setState(() => _existingImages.removeWhere((i) => i.id == image.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gambar berhasil dihapus')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gambar berhasil dihapus')));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_service.parseMessage(response.body))),
@@ -139,17 +144,19 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
     try {
       final ImagePicker picker = ImagePicker();
       final List<XFile> images = await picker.pickMultiImage();
+      if (!mounted) return;
 
       if (images.isNotEmpty) {
         List<SelectedImage> newImages = [];
         for (var file in images) {
           final bytes = await file.readAsBytes();
+          if (!mounted) return;
           // basic 5MB check
           if (bytes.lengthInBytes <= 5 * 1024 * 1024) {
             newImages.add(SelectedImage(file, bytes));
           }
         }
-        
+
         setState(() {
           _selectedFiles.addAll(newImages);
           if (_selectedFiles.length > 10) {
@@ -161,9 +168,10 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
         });
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error picking files: $e')),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error picking files: $e')));
     }
   }
 
@@ -176,7 +184,9 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
         id: widget.property?.id ?? 0,
         title: _titleController.text.trim(),
         category: _selectedCategory,
-        location: _locationController.text.trim().isNotEmpty ? _locationController.text.trim() : 'Klaten',
+        location: _locationController.text.trim().isNotEmpty
+            ? _locationController.text.trim()
+            : 'Klaten',
         price: double.parse(_priceController.text),
         status: _selectedStatus,
       );
@@ -184,6 +194,7 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       final response = widget.property == null
           ? await _service.createProperty(p)
           : await _service.updateProperty(p);
+      if (!mounted) return;
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         // Image Upload
@@ -193,22 +204,31 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
             try {
               final Map<String, dynamic> body = jsonDecode(response.body);
               if (body['property'] != null && body['property']['id'] != null) {
-                propId = body['property']['id'] is int 
-                  ? body['property']['id'] 
-                  : int.tryParse(body['property']['id'].toString()) ?? 0;
+                propId = body['property']['id'] is int
+                    ? body['property']['id']
+                    : int.tryParse(body['property']['id'].toString()) ?? 0;
               }
             } catch (_) {}
           }
-          
+
           if (propId > 0) {
-             final filesData = _selectedFiles.map((f) => f.bytes.toList()).toList();
-             final fileNames = _selectedFiles.map((f) => f.file.name).toList();
-             await _service.uploadPropertyImages(propId, filesData, fileNames);
+            final filesData = _selectedFiles
+                .map((f) => f.bytes.toList())
+                .toList();
+            final fileNames = _selectedFiles.map((f) => f.file.name).toList();
+            await _service.uploadPropertyImages(propId, filesData, fileNames);
+            if (!mounted) return;
           }
         }
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(widget.property == null ? 'Properti Berhasil Ditambahkan' : 'Properti Berhasil Diperbarui')),
+          SnackBar(
+            content: Text(
+              widget.property == null
+                  ? 'Properti Berhasil Ditambahkan'
+                  : 'Properti Berhasil Diperbarui',
+            ),
+          ),
         );
         Navigator.pop(context, true);
       } else {
@@ -217,11 +237,12 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
     } finally {
-      setState(() => _isSubmitting = false);
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -243,13 +264,16 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     BragaPageHeader(
-                      title: widget.property == null ? 'Tambah Properti' : 'Edit Properti',
-                      subtitle: 'Isi detail informasi utama untuk aset properti.',
+                      title: widget.property == null
+                          ? 'Tambah Properti'
+                          : 'Edit Properti',
+                      subtitle:
+                          'Isi detail informasi utama untuk aset properti.',
                       onBack: () => Navigator.maybePop(context),
                       decorativeIcon: Icons.add_home_work_rounded,
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Basic Info Card
                     _buildCard(
                       'Informasi Utama',
@@ -258,20 +282,43 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: _buildTextField('Judul Properti *', _titleController)),
+                              Expanded(
+                                child: _buildTextField(
+                                  'Judul Properti *',
+                                  _titleController,
+                                ),
+                              ),
                               const SizedBox(width: 16),
-                              Expanded(child: _buildDropdown('Kategori *', _selectedCategory, _categories, (val) => setState(()=> _selectedCategory = val!))),
+                              Expanded(
+                                child: _buildDropdown(
+                                  'Kategori *',
+                                  _selectedCategory,
+                                  _categories,
+                                  (val) =>
+                                      setState(() => _selectedCategory = val!),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 16),
                           Row(
                             children: [
-                              Expanded(child: _buildTextField('Lokasi *', _locationController)),
+                              Expanded(
+                                child: _buildTextField(
+                                  'Lokasi *',
+                                  _locationController,
+                                ),
+                              ),
                               const SizedBox(width: 16),
-                              Expanded(child: _buildTextField('Harga (Rp) *', _priceController, isNumber: true)),
+                              Expanded(
+                                child: _buildTextField(
+                                  'Harga (Rp) *',
+                                  _priceController,
+                                  isNumber: true,
+                                ),
+                              ),
                             ],
                           ),
-
                         ],
                       ),
                     ),
@@ -301,7 +348,10 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                             child: Container(
                               height: 120,
                               decoration: BoxDecoration(
-                                border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                                border: Border.all(
+                                  color: Colors.grey.shade300,
+                                  style: BorderStyle.solid,
+                                ),
                                 borderRadius: BorderRadius.circular(8),
                                 color: Colors.grey.shade50,
                               ),
@@ -309,9 +359,16 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.cloud_upload_outlined, size: 40, color: Colors.grey),
+                                    Icon(
+                                      Icons.cloud_upload_outlined,
+                                      size: 40,
+                                      color: Colors.grey,
+                                    ),
                                     SizedBox(height: 8),
-                                    Text('Klik untuk upload foto', style: TextStyle(color: Colors.grey)),
+                                    Text(
+                                      'Klik untuk upload foto',
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -323,56 +380,103 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Gambar tersimpan', 
-                                  style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2C3E50)),
+                                  'Gambar tersimpan',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2C3E50),
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 if (_loadingImages)
-                                  const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
+                                  const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: LinearProgressIndicator(),
+                                  ),
                                 if (!_loadingImages && _existingImages.isEmpty)
-                                  const Text('Belum ada gambar tersimpan.', style: TextStyle(color: Colors.grey)),
+                                  const Text(
+                                    'Belum ada gambar tersimpan.',
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
                                 if (_existingImages.isNotEmpty)
                                   Wrap(
                                     spacing: 8,
                                     runSpacing: 8,
                                     children: _existingImages.map((image) {
-                                      final isDeleting = _deletingImageIds.contains(image.id);
+                                      final isDeleting = _deletingImageIds
+                                          .contains(image.id);
                                       return SizedBox(
                                         width: 80,
                                         height: 80,
                                         child: Stack(
                                           children: [
                                             ClipRRect(
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                               child: Image.network(
                                                 image.imageUrl,
                                                 width: 80,
                                                 height: 80,
                                                 fit: BoxFit.cover,
-                                                errorBuilder: (_, _, _) => Container(
-                                                  width: 80,
-                                                  height: 80,
-                                                  color: Colors.grey.shade200,
-                                                  child: const Icon(Icons.broken_image, color: Colors.grey),
-                                                ),
+                                                errorBuilder: (_, _, _) =>
+                                                    Container(
+                                                      width: 80,
+                                                      height: 80,
+                                                      color:
+                                                          Colors.grey.shade200,
+                                                      child: const Icon(
+                                                        Icons.broken_image,
+                                                        color: Colors.grey,
+                                                      ),
+                                                    ),
                                               ),
                                             ),
                                             if (isDeleting)
                                               Positioned.fill(
                                                 child: Container(
-                                                  decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(8)),
-                                                  child: const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.black45,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  child: const Center(
+                                                    child: SizedBox(
+                                                      width: 18,
+                                                      height: 18,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color: Colors.white,
+                                                          ),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             Positioned(
                                               right: 0,
                                               top: 0,
                                               child: InkWell(
-                                                onTap: isDeleting ? null : () => _deleteExistingImage(image),
+                                                onTap: isDeleting
+                                                    ? null
+                                                    : () =>
+                                                          _deleteExistingImage(
+                                                            image,
+                                                          ),
                                                 child: Container(
-                                                  padding: const EdgeInsets.all(2),
-                                                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                                                  child: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
+                                                  padding: const EdgeInsets.all(
+                                                    2,
+                                                  ),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color: Colors.white,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                  child: const Icon(
+                                                    Icons.delete_outline,
+                                                    size: 16,
+                                                    color: Colors.red,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -389,28 +493,48 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: _selectedFiles.map((f) => Stack(
-                                children: [
-                                  Container(
-                                    width: 80, height: 80,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8),
-                                      image: DecorationImage(image: MemoryImage(f.bytes), fit: BoxFit.cover),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 0, top: 0,
-                                    child: InkWell(
-                                      onTap: () => setState(() => _selectedFiles.remove(f)),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                                        child: const Icon(Icons.close, size: 16, color: Colors.red),
-                                      ),
+                              children: _selectedFiles
+                                  .map(
+                                    (f) => Stack(
+                                      children: [
+                                        Container(
+                                          width: 80,
+                                          height: 80,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            image: DecorationImage(
+                                              image: MemoryImage(f.bytes),
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: 0,
+                                          top: 0,
+                                          child: InkWell(
+                                            onTap: () => setState(
+                                              () => _selectedFiles.remove(f),
+                                            ),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(2),
+                                              decoration: const BoxDecoration(
+                                                color: Colors.white,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.close,
+                                                size: 16,
+                                                color: Colors.red,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   )
-                                ],
-                              )).toList(),
+                                  .toList(),
                             ),
                         ],
                       ),
@@ -423,33 +547,54 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                       Icons.summarize_outlined,
                       Column(
                         children: [
-                          _buildSummaryRow('Judul', _titleController.text.isNotEmpty ? _titleController.text : '-'),
+                          _buildSummaryRow(
+                            'Judul',
+                            _titleController.text.isNotEmpty
+                                ? _titleController.text
+                                : '-',
+                          ),
                           _buildSummaryRow('Kategori', _selectedCategory),
-                          _buildSummaryRow('Harga', _priceController.text.isNotEmpty ? 'Rp ${_priceController.text}' : '-'),
+                          _buildSummaryRow(
+                            'Harga',
+                            _priceController.text.isNotEmpty
+                                ? 'Rp ${_priceController.text}'
+                                : '-',
+                          ),
                           _buildSummaryRow('Status', _selectedStatus),
                         ],
                       ),
                     ),
 
                     const SizedBox(height: 24),
-                    
+
                     ElevatedButton.icon(
                       onPressed: _isSubmitting ? null : _submitForm,
-                      icon: _isSubmitting 
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) 
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(Icons.save),
-                      label: Text(widget.property == null ? 'Tambah Properti' : 'Simpan Perubahan'),
+                      label: Text(
+                        widget.property == null
+                            ? 'Tambah Properti'
+                            : 'Simpan Perubahan',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFC4670D),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(16)
+                        padding: const EdgeInsets.all(16),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -461,7 +606,13 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,11 +621,21 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFFFFF6EC), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF6EC),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Icon(icon, color: const Color(0xFFC4670D), size: 20),
               ),
               const SizedBox(width: 12),
-              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF2C3E50),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -484,7 +645,12 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool isNumber = false, int maxLines = 1}) {
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller, {
+    bool isNumber = false,
+    int maxLines = 1,
+  }) {
     return TextFormField(
       controller: controller,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
@@ -493,21 +659,44 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
       decoration: InputDecoration(
         labelText: label,
         alignLabelWithHint: maxLines > 1,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFC4670D))),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFC4670D)),
+        ),
       ),
     );
   }
 
-  Widget _buildDropdown(String label, String value, List<String> items, Function(String?) onChanged) {
+  Widget _buildDropdown(
+    String label,
+    String value,
+    List<String> items,
+    Function(String?) onChanged,
+  ) {
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(
         labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFC4670D))),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFC4670D)),
+        ),
       ),
       items: items.map((e) {
         String displayText = e;

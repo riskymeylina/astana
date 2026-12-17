@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color _kBrownLight = Color(0xFFFFF0E6);
 const Color _kBeige = Color(0xFFF5EDE0);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../models/purchase_order_model.dart';
@@ -38,10 +38,14 @@ class StaffPaymentSummaryCard extends StatelessWidget {
               Icon(
                 isQris
                     ? Icons.qr_code_scanner_rounded
-                    : (isCash ? Icons.payments_rounded : Icons.account_balance_wallet_rounded),
+                    : (isCash
+                          ? Icons.payments_rounded
+                          : Icons.account_balance_wallet_rounded),
                 color: isQris
                     ? const Color(0xFF1E5FAF)
-                    : (isCash ? const Color(0xFF1F7A45) : const Color(0xFF8E4E16)),
+                    : (isCash
+                          ? const Color(0xFF1F7A45)
+                          : const Color(0xFF8E4E16)),
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -55,7 +59,10 @@ class StaffPaymentSummaryCard extends StatelessWidget {
                   ),
                 ),
               ),
-              StaffStatusBadge(status: order.status, paymentMethod: order.paymentMethod),
+              StaffStatusBadge(
+                status: order.status,
+                paymentMethod: order.paymentMethod,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -65,7 +72,9 @@ class StaffPaymentSummaryCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: isQris
                   ? const Color(0xFF1E5FAF)
-                  : (isCash ? const Color(0xFF1F7A45) : const Color(0xFF1E2A5A)),
+                  : (isCash
+                        ? const Color(0xFF1F7A45)
+                        : const Color(0xFF1E2A5A)),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Column(
@@ -74,7 +83,9 @@ class StaffPaymentSummaryCard extends StatelessWidget {
                 Text(
                   isQris
                       ? 'Total Pembayaran QRIS'
-                      : (isCash ? 'Total Pembayaran Tunai' : 'Total Pembayaran'),
+                      : (isCash
+                            ? 'Total Pembayaran Tunai'
+                            : 'Total Pembayaran'),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -96,7 +107,11 @@ class StaffPaymentSummaryCard extends StatelessWidget {
           const SizedBox(height: 10),
           _StaffPaymentRow(
             label: 'Metode Pembayaran',
-            value: isQris ? 'QRIS' : (isCash ? 'Cash Payment (Tunai di Kasir)' : order.paymentMethod),
+            value: isQris
+                ? 'QRIS'
+                : (isCash
+                      ? 'Cash Payment (Tunai di Kasir)'
+                      : order.paymentMethod),
             icon: Icons.credit_card_rounded,
           ),
           if (isQris) ...[
@@ -110,7 +125,9 @@ class StaffPaymentSummaryCard extends StatelessWidget {
                       tooltip: 'Salin Order ID',
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
-                        Clipboard.setData(ClipboardData(text: order.midtransOrderId!));
+                        Clipboard.setData(
+                          ClipboardData(text: order.midtransOrderId!),
+                        );
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Order ID disalin')),
                         );
@@ -124,7 +141,9 @@ class StaffPaymentSummaryCard extends StatelessWidget {
                   ? 'Lunas'
                   : (order.midtransPaymentStatus ?? 'Menunggu Scan'),
               icon: Icons.verified_user_rounded,
-              valueColor: order.isConfirmed ? const Color(0xFF1F7A45) : const Color(0xFF1E5FAF),
+              valueColor: order.isConfirmed
+                  ? const Color(0xFF1F7A45)
+                  : const Color(0xFF1E5FAF),
             ),
           ] else ...[
             const _StaffPaymentRow(
@@ -295,7 +314,7 @@ class _StaffPaymentRow extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
@@ -348,7 +367,8 @@ class StaffStatusStyle {
 
 StaffStatusStyle staffStatusStyle(String status, {String? paymentMethod}) {
   final isQris = (paymentMethod ?? '').toUpperCase().contains('QRIS');
-  final isCash = (paymentMethod ?? '').toLowerCase().contains('cash') ||
+  final isCash =
+      (paymentMethod ?? '').toLowerCase().contains('cash') ||
       (paymentMethod ?? '').toLowerCase().contains('tunai');
 
   switch (status) {

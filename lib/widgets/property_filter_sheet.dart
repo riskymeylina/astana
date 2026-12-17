@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 class PropertyFilterSheet extends StatefulWidget {
@@ -157,7 +157,7 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
         border: Border.all(color: const Color(0xFFF2EBE4)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -206,7 +206,9 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF8D4E18) : const Color(0xFFD0C0B0),
+                  color: isSelected
+                      ? const Color(0xFF8D4E18)
+                      : const Color(0xFFD0C0B0),
                   width: isSelected ? 5.5 : 2,
                 ),
                 color: Colors.white,
@@ -218,13 +220,12 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? const Color(0xFF2F2318) : const Color(0xFF6D5540),
+                color: isSelected
+                    ? const Color(0xFF2F2318)
+                    : const Color(0xFF6D5540),
               ),
             ),
-            if (trailing != null) ...[
-              const Spacer(),
-              trailing,
-            ],
+            if (trailing != null) ...[const Spacer(), trailing],
           ],
         ),
       ),
@@ -273,7 +274,7 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         'Temukan properti sesuai kebutuhan Anda',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withOpacity(0.85),
+                          color: Colors.white.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
@@ -309,7 +310,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         groupValue: _status,
                         label: 'Tersedia',
                         trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFE8F5E9),
                             borderRadius: BorderRadius.circular(6),
@@ -330,7 +334,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         groupValue: _status,
                         label: 'Dipesan',
                         trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFF3E0),
                             borderRadius: BorderRadius.circular(6),
@@ -351,7 +358,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         groupValue: _status,
                         label: 'Terjual',
                         trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFEBEE),
                             borderRadius: BorderRadius.circular(6),
@@ -375,7 +385,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                     children: [
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF7F3EE),
                           borderRadius: BorderRadius.circular(10),
@@ -384,7 +397,8 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         child: Row(
                           children: [
                             Text(
-                              (_minPriceMillion == 100.0 && _maxPriceMillion == 2000.0)
+                              (_minPriceMillion == 100.0 &&
+                                      _maxPriceMillion == 2000.0)
                                   ? 'Semua Harga'
                                   : '${(_minPriceMillion / 1000).toStringAsFixed(1)}M - ${(_maxPriceMillion / 1000).toStringAsFixed(1)}M',
                               style: const TextStyle(
@@ -406,8 +420,22 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: const [
-                          Text('Rp 100 Juta', style: TextStyle(fontSize: 11.5, color: Color(0xFF8A7560), fontWeight: FontWeight.bold)),
-                          Text('Rp 2 Miliar', style: TextStyle(fontSize: 11.5, color: Color(0xFF8A7560), fontWeight: FontWeight.bold)),
+                          Text(
+                            'Rp 100 Juta',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF8A7560),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            'Rp 2 Miliar',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF8A7560),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                       RangeSlider(
@@ -421,8 +449,12 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                           setState(() {
                             _minPriceMillion = values.start;
                             _maxPriceMillion = values.end;
-                            _minPriceController.text = _formatPrice((_minPriceMillion * 1000000).round());
-                            _maxPriceController.text = _formatPrice((_maxPriceMillion * 1000000).round());
+                            _minPriceController.text = _formatPrice(
+                              (_minPriceMillion * 1000000).round(),
+                            );
+                            _maxPriceController.text = _formatPrice(
+                              (_maxPriceMillion * 1000000).round(),
+                            );
                           });
                         },
                       ),
@@ -433,53 +465,78 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                               height: 45,
                               child: TextField(
                                 controller: _minPriceController,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                                 decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                   filled: true,
                                   fillColor: Colors.white,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: Color(0xFFE8DFD8)),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE8DFD8),
+                                    ),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: Color(0xFFE8DFD8)),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE8DFD8),
+                                    ),
                                   ),
                                 ),
                                 onSubmitted: (val) {
                                   _handleMinPriceTextChanged(val);
-                                  _minPriceController.text = _formatPrice((_minPriceMillion * 1000000).round());
+                                  _minPriceController.text = _formatPrice(
+                                    (_minPriceMillion * 1000000).round(),
+                                  );
                                 },
                               ),
                             ),
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Text('-', style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: Text(
+                              '-',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                           Expanded(
                             child: SizedBox(
                               height: 45,
                               child: TextField(
                                 controller: _maxPriceController,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                                 decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                   filled: true,
                                   fillColor: Colors.white,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: Color(0xFFE8DFD8)),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE8DFD8),
+                                    ),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: Color(0xFFE8DFD8)),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE8DFD8),
+                                    ),
                                   ),
                                 ),
                                 onSubmitted: (val) {
                                   _handleMaxPriceTextChanged(val);
-                                  _maxPriceController.text = _formatPrice((_maxPriceMillion * 1000000).round());
+                                  _maxPriceController.text = _formatPrice(
+                                    (_maxPriceMillion * 1000000).round(),
+                                  );
                                 },
                               ),
                             ),
@@ -520,19 +577,14 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              statusCard,
-                            ],
+                            children: [statusCard],
                           ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              priceCard,
-                              sortByCard,
-                            ],
+                            children: [priceCard, sortByCard],
                           ),
                         ),
                       ],
@@ -540,11 +592,7 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                   } else {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        statusCard,
-                        priceCard,
-                        sortByCard,
-                      ],
+                      children: [statusCard, priceCard, sortByCard],
                     );
                   }
                 },
@@ -573,7 +621,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                       child: OutlinedButton.icon(
                         onPressed: _resetAll,
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Reset', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          'Reset',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
                           foregroundColor: const Color(0xFF8D4E18),
@@ -589,7 +640,10 @@ class _PropertyFilterSheetState extends State<PropertyFilterSheet> {
                       child: ElevatedButton.icon(
                         onPressed: _applyFilters,
                         icon: const Icon(Icons.filter_alt_rounded, size: 18),
-                        label: const Text('Terapkan Filter', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          'Terapkan Filter',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
                           backgroundColor: const Color(0xFF8D4E18),

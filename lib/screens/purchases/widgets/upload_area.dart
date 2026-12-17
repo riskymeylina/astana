@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'purchase_theme.dart';
 
@@ -27,7 +27,7 @@ class UploadArea extends StatefulWidget {
 class _UploadAreaState extends State<UploadArea>
     with SingleTickerProviderStateMixin {
   final ImagePicker _picker = ImagePicker();
-  bool _isDragging = false;
+  final bool _isDragging = false;
   late AnimationController _animationController;
   late Animation<Offset> _floatingAnimation;
 
@@ -142,7 +142,7 @@ class _UploadAreaState extends State<UploadArea>
             boxShadow: _isDragging
                 ? [
                     BoxShadow(
-                      color: PurchaseTheme.cream.withOpacity(0.15),
+                      color: PurchaseTheme.cream.withValues(alpha: 0.15),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -282,7 +282,7 @@ class _UploadAreaState extends State<UploadArea>
               child: Container(
                 padding: const EdgeInsets.all(PurchaseTheme.spacing8),
                 decoration: BoxDecoration(
-                  color: PurchaseTheme.success.withOpacity(0.9),
+                  color: PurchaseTheme.success.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(
                     PurchaseTheme.radiusSmall,
                   ),

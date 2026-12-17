@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -39,14 +39,43 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
   }
 
   Widget _buildTimeline() {
-    final steps = ['Pesanan Dibuat', 'Menunggu Pembayaran', 'Upload Bukti Pembayaran', 'Verifikasi Marketing', 'Dikonfirmasi Admin'];
+    final steps = [
+      'Pesanan Dibuat',
+      'Menunggu Pembayaran',
+      'Upload Bukti Pembayaran',
+      'Verifikasi Marketing',
+      'Dikonfirmasi Admin',
+    ];
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: PurchaseTheme.cardBackground, borderRadius: BorderRadius.circular(PurchaseTheme.radiusXL), border: Border.all(color: PurchaseTheme.dividerColor)),
+      decoration: BoxDecoration(
+        color: PurchaseTheme.cardBackground,
+        borderRadius: BorderRadius.circular(PurchaseTheme.radiusXL),
+        border: Border.all(color: PurchaseTheme.dividerColor),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: steps.map((s) => Expanded(child: Column(children: [const Icon(Icons.check_circle, color: Color(0xFF1F7A45)), const SizedBox(height: 6), Text(s, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))],))).toList(),
+        children: steps
+            .map(
+              (s) => Expanded(
+                child: Column(
+                  children: [
+                    const Icon(Icons.check_circle, color: Color(0xFF1F7A45)),
+                    const SizedBox(height: 6),
+                    Text(
+                      s,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+            .toList(),
       ),
     );
   }
@@ -59,23 +88,81 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(PurchaseTheme.spacing16),
-      decoration: BoxDecoration(color: const Color(0xFFFFF7EF), borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge), border: Border.all(color: const Color(0xFFF1D9B9))),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7EF),
+        borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge),
+        border: Border.all(color: const Color(0xFFF1D9B9)),
+      ),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
-                Text('Selesaikan pembayaran sebelum waktu habis!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                Text(
+                  'Selesaikan pembayaran sebelum waktu habis!',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                ),
                 SizedBox(height: 6),
-                Text('Sisa waktu pembayaran:', style: TextStyle(fontSize: 12, color: Color(0xFF6D5540))),
+                Text(
+                  'Sisa waktu pembayaran:',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6D5540)),
+                ),
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xFFFCF0E6), borderRadius: BorderRadius.circular(8)),
-            child: Row(children: [Text(hours, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFC0392B))), const SizedBox(width: 6), Text(':', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)), const SizedBox(width: 6), Text(minutes, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFC0392B))), const SizedBox(width: 6), Text(':', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)), const SizedBox(width: 6), Text(seconds, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFC0392B)))],),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFCF0E6),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  hours,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFC0392B),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  ':',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  minutes,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFC0392B),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  ':',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  seconds,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFC0392B),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -100,7 +187,9 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                   color: Colors.grey.shade200,
                   image: widget.order.propertyThumbnailUrl != null
                       ? DecorationImage(
-                          image: NetworkImage(widget.order.propertyThumbnailUrl!),
+                          image: NetworkImage(
+                            widget.order.propertyThumbnailUrl!,
+                          ),
                           fit: BoxFit.cover,
                         )
                       : null,
@@ -148,18 +237,26 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('No. Pemesanan', style: PurchaseTheme.hint.copyWith(fontSize: 11)),
+                  Text(
+                    'No. Pemesanan',
+                    style: PurchaseTheme.hint.copyWith(fontSize: 11),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'INV/${widget.order.id.toString().padLeft(6, '0')}',
-                    style: PurchaseTheme.body.copyWith(fontWeight: FontWeight.bold),
+                    style: PurchaseTheme.body.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('Tanggal Pemesanan', style: PurchaseTheme.hint.copyWith(fontSize: 11)),
+                  Text(
+                    'Tanggal Pemesanan',
+                    style: PurchaseTheme.hint.copyWith(fontSize: 11),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     _formatDate(widget.order.createdAt),
@@ -201,7 +298,10 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
         children: [
           Text('Total yang harus dibayar', style: PurchaseTheme.hint),
           const SizedBox(height: PurchaseTheme.spacing8),
-          Text(_formatPrice(widget.order.payableAmount), style: PurchaseTheme.priceStyle()),
+          Text(
+            _formatPrice(widget.order.payableAmount),
+            style: PurchaseTheme.priceStyle(),
+          ),
           const SizedBox(height: PurchaseTheme.spacing12),
           Text('Metode Pembayaran', style: PurchaseTheme.hint),
           const SizedBox(height: PurchaseTheme.spacing6),
@@ -221,7 +321,11 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.qr_code_scanner_rounded, size: 20, color: Color(0xFF1E5FAF)),
+                      Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 20,
+                        color: Color(0xFF1E5FAF),
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -259,7 +363,10 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                       icon: const Icon(Icons.qr_code_rounded, size: 16),
                       label: const Text(
                         'Kembali ke Halaman Scan QRIS',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -280,12 +387,19 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.payments_rounded, size: 20, color: Color(0xFF1F7A45)),
+                      const Icon(
+                        Icons.payments_rounded,
+                        size: 20,
+                        color: Color(0xFF1F7A45),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Instruksi Pembayaran Tunai (Cash)',
-                          style: PurchaseTheme.body.copyWith(fontWeight: FontWeight.bold, color: const Color(0xFF1F7A45)),
+                          style: PurchaseTheme.body.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF1F7A45),
+                          ),
                         ),
                       ),
                     ],
@@ -293,19 +407,24 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                   const SizedBox(height: 8),
                   Text(
                     'Silakan kunjungi kantor pemasaran resmi kami untuk melakukan pembayaran tunai secara langsung ke kasir/staf marketing.\n\nSetelah melakukan pembayaran tunai, Anda akan menerima kwitansi fisik. Foto dan unggah kwitansi tersebut di bawah ini sebagai bukti verifikasi sistem.',
-                    style: PurchaseTheme.hint.copyWith(height: 1.45, color: const Color(0xFF2C5E3D)),
+                    style: PurchaseTheme.hint.copyWith(
+                      height: 1.45,
+                      color: const Color(0xFF2C5E3D),
+                    ),
                   ),
                 ],
               ),
             ),
           ] else ...[
-            Text(widget.order.paymentAccountNumber ?? '-', style: PurchaseTheme.body),
+            Text(
+              widget.order.paymentAccountNumber ?? '-',
+              style: PurchaseTheme.body,
+            ),
           ],
         ],
       ),
     );
   }
-
 
   Future<void> _preparePage() async {
     await initializeDateFormatting('id_ID');
@@ -377,7 +496,9 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PurchaseTheme.radiusRound)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PurchaseTheme.radiusRound),
+        ),
         backgroundColor: PurchaseTheme.lightCream,
         child: Padding(
           padding: const EdgeInsets.all(PurchaseTheme.spacing24),
@@ -388,7 +509,7 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                 width: 68,
                 height: 68,
                 decoration: BoxDecoration(
-                  color: PurchaseTheme.cream.withOpacity(0.35),
+                  color: PurchaseTheme.cream.withValues(alpha: 0.35),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -435,13 +556,19 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge),
+                      borderRadius: BorderRadius.circular(
+                        PurchaseTheme.radiusLarge,
+                      ),
                     ),
                     elevation: 0,
                   ),
                   child: const Text(
                     'Lihat Detail Pemesanan',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'TomatoGrotesk'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'TomatoGrotesk',
+                    ),
                   ),
                 ),
               ),
@@ -502,7 +629,8 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isCash = widget.order.paymentMethod.toLowerCase().contains('cash') ||
+    final isCash =
+        widget.order.paymentMethod.toLowerCase().contains('cash') ||
         widget.order.paymentMethod.toLowerCase().contains('tunai');
     return Scaffold(
       backgroundColor: PurchaseTheme.background,
@@ -523,124 +651,153 @@ class _UploadPaymentPageState extends State<UploadPaymentPage> {
                       PurchaseTheme.spacing16,
                       PurchaseTheme.spacing32,
                     ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildTimeline(),
-                  const SizedBox(height: PurchaseTheme.spacing16),
-                  _buildCountdownCard(),
-                  const SizedBox(height: PurchaseTheme.spacing20),
-                  _buildOrderSummaryDetailed(),
-                  const SizedBox(height: PurchaseTheme.spacing20),                  const SizedBox(height: PurchaseTheme.spacing20),
-                  _buildPaymentInfo(),
-                  const SizedBox(height: PurchaseTheme.spacing20),
-                  Container(
-                    decoration: PurchaseTheme.cardDecoration(),
-                    padding: const EdgeInsets.all(PurchaseTheme.spacing18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          isCash ? 'Upload Kwitansi Pembayaran' : 'Upload Bukti Transfer',
-                          style: PurchaseTheme.heading2,
-                        ),
-                        const SizedBox(height: PurchaseTheme.spacing8),
-                        Text(
-                          isCash
-                              ? 'Foto kwitansi pembayaran resmi yang didapatkan dari kasir/marketing\nFormat JPG, JPEG, PNG, PDF (Maks. 5MB)'
-                              : 'Klik untuk upload bukti pembayaran\nFormat JPG, JPEG, PNG, PDF (Maks. 5MB)',
-                          style: PurchaseTheme.hint,
-                        ),
+                        _buildTimeline(),
                         const SizedBox(height: PurchaseTheme.spacing16),
-                        if (_selectedImage != null)
-                          PaymentProofPreview(
-                            imageFile: _selectedImage!,
-                            onRemove: () => setState(() => _selectedImage = null),
-                            onReplace: () => _replaceImage(ImageSource.gallery),
-                          )
-                        else
-                          UploadArea(
-                            onImageSelected: (image) => setState(() => _selectedImage = image),
-                            onImageRemoved: () => setState(() => _selectedImage = null),
+                        _buildCountdownCard(),
+                        const SizedBox(height: PurchaseTheme.spacing20),
+                        _buildOrderSummaryDetailed(),
+                        const SizedBox(height: PurchaseTheme.spacing20),
+                        const SizedBox(height: PurchaseTheme.spacing20),
+                        _buildPaymentInfo(),
+                        const SizedBox(height: PurchaseTheme.spacing20),
+                        Container(
+                          decoration: PurchaseTheme.cardDecoration(),
+                          padding: const EdgeInsets.all(
+                            PurchaseTheme.spacing18,
                           ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isCash
+                                    ? 'Upload Kwitansi Pembayaran'
+                                    : 'Upload Bukti Transfer',
+                                style: PurchaseTheme.heading2,
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing8),
+                              Text(
+                                isCash
+                                    ? 'Foto kwitansi pembayaran resmi yang didapatkan dari kasir/marketing\nFormat JPG, JPEG, PNG, PDF (Maks. 5MB)'
+                                    : 'Klik untuk upload bukti pembayaran\nFormat JPG, JPEG, PNG, PDF (Maks. 5MB)',
+                                style: PurchaseTheme.hint,
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing16),
+                              if (_selectedImage != null)
+                                PaymentProofPreview(
+                                  imageFile: _selectedImage!,
+                                  onRemove: () =>
+                                      setState(() => _selectedImage = null),
+                                  onReplace: () =>
+                                      _replaceImage(ImageSource.gallery),
+                                )
+                              else
+                                UploadArea(
+                                  onImageSelected: (image) =>
+                                      setState(() => _selectedImage = image),
+                                  onImageRemoved: () =>
+                                      setState(() => _selectedImage = null),
+                                ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: PurchaseTheme.spacing20),
+
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F7FF),
+                            borderRadius: BorderRadius.circular(
+                              PurchaseTheme.radiusLarge,
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(
+                            PurchaseTheme.spacing16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tips agar bukti pembayaran mudah diverifikasi',
+                                style: PurchaseTheme.subheading,
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing8),
+                              Text(
+                                isCash
+                                    ? '\u2022 Pastikan foto kwitansi terlihat jelas, tegak, dan tidak buram'
+                                    : '\u2022 Pastikan bukti transfer terlihat jelas dan tidak buram',
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing4),
+                              Text(
+                                isCash
+                                    ? '\u2022 Pastikan nominal pembayaran, tanda tangan kasir, dan cap lunas terlihat jelas'
+                                    : '\u2022 Pastikan nominal transfer terlihat jelas',
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing4),
+                              Text(
+                                isCash
+                                    ? '\u2022 Pastikan tanggal penerbitan kwitansi tercantum dengan jelas'
+                                    : '\u2022 Pastikan tanggal dan waktu transfer terlihat jelas',
+                              ),
+                              const SizedBox(height: PurchaseTheme.spacing4),
+                              const Text(
+                                '\u2022 Jangan crop gambar bukti/kwitansi',
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: PurchaseTheme.spacing20),
+
+                        SizedBox(
+                          width: double.infinity,
+                          height: PurchaseTheme.buttonHeight,
+                          child: ElevatedButton.icon(
+                            onPressed: _isUploading ? null : _upload,
+                            icon: const Icon(Icons.upload_file_rounded),
+                            label: Text(
+                              isCash
+                                  ? 'Kirim Kwitansi Pembayaran'
+                                  : 'Kirim Bukti Pembayaran',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: PurchaseTheme.brown,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  PurchaseTheme.radiusLarge,
+                                ),
+                              ),
+                              elevation: 2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: PurchaseTheme.spacing12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: PurchaseTheme.buttonHeight,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  PurchaseTheme.radiusLarge,
+                                ),
+                              ),
+                              side: const BorderSide(color: Color(0xFFEAD6C0)),
+                            ),
+                            child: const Text('Batalkan'),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: PurchaseTheme.spacing20),
-
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F7FF),
-                      borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge),
-                    ),
-                    padding: const EdgeInsets.all(PurchaseTheme.spacing16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Tips agar bukti pembayaran mudah diverifikasi', style: PurchaseTheme.subheading),
-                        const SizedBox(height: PurchaseTheme.spacing8),
-                        Text(
-                          isCash
-                              ? '\u2022 Pastikan foto kwitansi terlihat jelas, tegak, dan tidak buram'
-                              : '\u2022 Pastikan bukti transfer terlihat jelas dan tidak buram',
-                        ),
-                        const SizedBox(height: PurchaseTheme.spacing4),
-                        Text(
-                          isCash
-                              ? '\u2022 Pastikan nominal pembayaran, tanda tangan kasir, dan cap lunas terlihat jelas'
-                              : '\u2022 Pastikan nominal transfer terlihat jelas',
-                        ),
-                        const SizedBox(height: PurchaseTheme.spacing4),
-                        Text(
-                          isCash
-                              ? '\u2022 Pastikan tanggal penerbitan kwitansi tercantum dengan jelas'
-                              : '\u2022 Pastikan tanggal dan waktu transfer terlihat jelas',
-                        ),
-                        const SizedBox(height: PurchaseTheme.spacing4),
-                        const Text('\u2022 Jangan crop gambar bukti/kwitansi'),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: PurchaseTheme.spacing20),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: PurchaseTheme.buttonHeight,
-                    child: ElevatedButton.icon(
-                      onPressed: _isUploading ? null : _upload,
-                      icon: const Icon(Icons.upload_file_rounded),
-                      label: Text(isCash ? 'Kirim Kwitansi Pembayaran' : 'Kirim Bukti Pembayaran'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: PurchaseTheme.brown,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge)),
-                        elevation: 2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: PurchaseTheme.spacing12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: PurchaseTheme.buttonHeight,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Batalkan'),
-                      style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PurchaseTheme.radiusLarge)),
-                        side: const BorderSide(color: Color(0xFFEAD6C0)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
     );
   }
-
 }

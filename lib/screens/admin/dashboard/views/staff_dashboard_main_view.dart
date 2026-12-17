@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -167,15 +167,15 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
                 );
                 if (res.statusCode >= 200 && res.statusCode < 300) {
                   await _loadTodos();
-                  if (mounted) Navigator.pop(ctx);
+                  if (!mounted || !ctx.mounted) return;
+                  Navigator.pop(ctx);
                 } else {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(_todoService.parseMessage(res.body)),
-                      ),
-                    );
-                  }
+                  if (!mounted || !ctx.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(_todoService.parseMessage(res.body)),
+                    ),
+                  );
                 }
               },
               child: const Text(
@@ -471,7 +471,7 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.015),
+            color: Colors.black.withValues(alpha: 0.015),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -658,7 +658,7 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.015),
+            color: Colors.black.withValues(alpha: 0.015),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -886,7 +886,7 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.015),
+            color: Colors.black.withValues(alpha: 0.015),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1007,7 +1007,9 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: (p['statusColor'] as Color).withOpacity(0.1),
+                            color: (p['statusColor'] as Color).withValues(
+                              alpha: 0.1,
+                            ),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../services/admin_user_service.dart';
@@ -88,7 +88,9 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
   }
 
   void _showBuyerDetails(AdminUserModel user) {
-    final userBookings = _bookings.where((b) => b.buyerUserId == user.id).toList();
+    final userBookings = _bookings
+        .where((b) => b.buyerUserId == user.id)
+        .toList();
     final purchasedProperties = userBookings
         .where((b) => b.status == 'confirmed')
         .map((b) => b.propertyTitle)
@@ -100,7 +102,11 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final currencyFormat = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+        final currencyFormat = NumberFormat.currency(
+          locale: 'id_ID',
+          symbol: 'Rp ',
+          decimalDigits: 0,
+        );
         return DraggableScrollableSheet(
           initialChildSize: 0.8,
           maxChildSize: 0.95,
@@ -212,27 +218,44 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Belum ada properti dengan transaksi terkonfirmasi.',
-                      style: TextStyle(color: Colors.grey, fontSize: 13, fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   )
                 else
                   ...purchasedProperties.map(
                     (title) => Container(
                       margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
+                        color: Colors.green.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.green.withOpacity(0.3)),
+                        border: Border.all(
+                          color: Colors.green.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, color: Colors.green, size: 18),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: Colors.green,
+                            size: 18,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: Colors.green,
+                              ),
                             ),
                           ),
                         ],
@@ -312,18 +335,28 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                                 Expanded(
                                   child: Text(
                                     b.propertyTitle,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: statusColor.withOpacity(0.1),
+                                    color: statusColor.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     statusLabel,
-                                    style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      color: statusColor,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -334,11 +367,22 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                               children: [
                                 Text(
                                   'Metode: ${b.paymentMethod}',
-                                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
                                 ),
                                 Text(
-                                  currencyFormat.format(b.paymentAmount > 0 ? b.paymentAmount : b.propertyPrice),
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _brown),
+                                  currencyFormat.format(
+                                    b.paymentAmount > 0
+                                        ? b.paymentAmount
+                                        : b.propertyPrice,
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: _brown,
+                                  ),
                                 ),
                               ],
                             ),
@@ -372,12 +416,20 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _brown),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: _brown,
+                ),
               ),
             ],
           ),
@@ -391,7 +443,8 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
     final filteredUsers = _getFilteredUsers();
 
     if (filteredUsers.isNotEmpty) {
-      if (_selectedUser == null || !filteredUsers.any((u) => u.id == _selectedUser!.id)) {
+      if (_selectedUser == null ||
+          !filteredUsers.any((u) => u.id == _selectedUser!.id)) {
         _selectedUser = filteredUsers.first;
       }
     } else {
@@ -418,16 +471,16 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? _buildError()
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          if (constraints.maxWidth >= 900) {
-                            return _buildDesktopLayout(filteredUsers);
-                          } else {
-                            return _buildMobileLayout(filteredUsers);
-                          }
-                        },
-                      ),
+                ? _buildError()
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 900) {
+                        return _buildDesktopLayout(filteredUsers);
+                      } else {
+                        return _buildMobileLayout(filteredUsers);
+                      }
+                    },
+                  ),
           ),
         ],
       ),
@@ -449,7 +502,7 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                 border: Border.all(color: _border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.01),
+                    color: Colors.black.withValues(alpha: 0.01),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -466,9 +519,18 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                         controller: _searchController,
                         decoration: InputDecoration(
                           hintText: 'Cari nama, email atau nomor...',
-                          hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
-                          prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey, size: 20),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          hintStyle: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: Colors.grey,
+                            size: 20,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                             borderSide: const BorderSide(color: _border),
@@ -511,7 +573,7 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                 border: Border.all(color: _border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.01),
+                    color: Colors.black.withValues(alpha: 0.01),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -593,7 +655,10 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                         const SizedBox(height: 2),
                         Text(
                           user.email,
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -614,9 +679,15 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
   }
 
   Widget _buildLeftPanePagination(int totalCount) {
-    final totalPages = totalCount == 0 ? 1 : (totalCount / _itemsPerPage).ceil();
-    final startIdx = totalCount == 0 ? 0 : (_currentPage - 1) * _itemsPerPage + 1;
-    final endIdx = (_currentPage * _itemsPerPage) > totalCount ? totalCount : (_currentPage * _itemsPerPage);
+    final totalPages = totalCount == 0
+        ? 1
+        : (totalCount / _itemsPerPage).ceil();
+    final startIdx = totalCount == 0
+        ? 0
+        : (_currentPage - 1) * _itemsPerPage + 1;
+    final endIdx = (_currentPage * _itemsPerPage) > totalCount
+        ? totalCount
+        : (_currentPage * _itemsPerPage);
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -636,7 +707,13 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                 items: [5, 10, 20].map((count) {
                   return DropdownMenuItem<int>(
                     value: count,
-                    child: Text('$count per hal.', style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                    child: Text(
+                      '$count per hal.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black87,
+                      ),
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {
@@ -696,7 +773,9 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
         decoration: BoxDecoration(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: enabled ? _border : _border.withOpacity(0.4)),
+          border: Border.all(
+            color: enabled ? _border : _border.withValues(alpha: 0.4),
+          ),
         ),
         alignment: Alignment.center,
         child: Icon(
@@ -709,13 +788,19 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
   }
 
   Widget _buildRightPaneDetails(AdminUserModel user) {
-    final userBookings = _bookings.where((b) => b.buyerUserId == user.id).toList();
+    final userBookings = _bookings
+        .where((b) => b.buyerUserId == user.id)
+        .toList();
     final purchasedProperties = userBookings
         .where((b) => b.status == 'confirmed')
         .map((b) => b.propertyTitle)
         .toSet()
         .toList();
-    final currencyFormat = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currencyFormat = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
 
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
@@ -752,19 +837,13 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                     const SizedBox(height: 4),
                     Text(
                       user.email,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                     ),
                     if (user.phone != null && user.phone!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         user.phone!,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ],
@@ -813,20 +892,33 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
             ...purchasedProperties.map(
               (title) => Container(
                 margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.06),
+                  color: Colors.green.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.green.withOpacity(0.2)),
+                  border: Border.all(
+                    color: Colors.green.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: Colors.green, size: 20),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Colors.green,
+                      size: 20,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: Colors.green,
+                        ),
                       ),
                     ),
                   ],
@@ -901,18 +993,28 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                           Expanded(
                             child: Text(
                               b.propertyTitle,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
-                              color: statusColor.withOpacity(0.1),
+                              color: statusColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               statusLabel,
-                              style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
@@ -923,11 +1025,22 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                         children: [
                           Text(
                             'Metode: ${b.paymentMethod}',
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
                           ),
                           Text(
-                            currencyFormat.format(b.paymentAmount > 0 ? b.paymentAmount : b.propertyPrice),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _brown),
+                            currencyFormat.format(
+                              b.paymentAmount > 0
+                                  ? b.paymentAmount
+                                  : b.propertyPrice,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: _brown,
+                            ),
                           ),
                         ],
                       ),
@@ -958,12 +1071,20 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 value,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _brown),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: _brown,
+                ),
               ),
             ],
           ),
@@ -972,7 +1093,10 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
     );
   }
 
-  Widget _buildEmptySectionPlaceholder({required String message, required IconData icon}) {
+  Widget _buildEmptySectionPlaceholder({
+    required String message,
+    required IconData icon,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -995,7 +1119,11 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey, fontSize: 13, fontStyle: FontStyle.italic),
+            style: const TextStyle(
+              color: Colors.grey,
+              fontSize: 13,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ],
       ),
@@ -1028,7 +1156,11 @@ class _ManageBuyersPageState extends State<ManageBuyersPage> {
                 decoration: InputDecoration(
                   hintText: 'Cari nama, email atau nomor...',
                   hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey, size: 20),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: Colors.grey,
+                    size: 20,
+                  ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -1143,10 +1275,7 @@ class _UserCard extends StatelessWidget {
                 backgroundColor: const Color(0xFFFDD096),
                 child: Text(
                   user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                  style: TextStyle(
-                    color: brown,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(color: brown, fontWeight: FontWeight.bold),
                 ),
               ),
               const SizedBox(width: 12),

@@ -1,32 +1,32 @@
 // survey_shared.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // ─── THEME COLORS (BROWN & CREAM PREMIUM) ───────────────────────────────────
-const Color surveyHdrDark   = Color(0xFF633A18);
-const Color surveyHdrMid    = Color(0xFF8B5A2B);
-const Color surveyBrown    = Color(0xFF5D3614);
+const Color surveyHdrDark = Color(0xFF633A18);
+const Color surveyHdrMid = Color(0xFF8B5A2B);
+const Color surveyBrown = Color(0xFF5D3614);
 const Color surveyBrownMid = Color(0xFFB57C3A);
-const Color surveyBrownDeep= Color(0xFF4A2508);
-const Color surveyCream    = Color(0xFFFDD096);
-const Color surveyCreamBg  = Color(0xFFFAF6F0);
-const Color surveyCreamCard= Color(0xFFFFFDFB);
-const Color surveyBorder   = Color(0xFFEFE6DC);
-const Color surveyInk      = Color(0xFF2E2A26);
-const Color surveyMuted    = Color(0xFF8A7565);
-const Color surveyLight    = Color(0xFFBAA695);
-const Color surveyGreen    = Color(0xFF27AE60);
-const Color surveyGreenBg  = Color(0xFFE8F8F0);
-const Color surveyRed      = Color(0xFFC0392B);
-const Color surveyRedBg    = Color(0xFFFADBD8);
+const Color surveyBrownDeep = Color(0xFF4A2508);
+const Color surveyCream = Color(0xFFFDD096);
+const Color surveyCreamBg = Color(0xFFFAF6F0);
+const Color surveyCreamCard = Color(0xFFFFFDFB);
+const Color surveyBorder = Color(0xFFEFE6DC);
+const Color surveyInk = Color(0xFF2E2A26);
+const Color surveyMuted = Color(0xFF8A7565);
+const Color surveyLight = Color(0xFFBAA695);
+const Color surveyGreen = Color(0xFF27AE60);
+const Color surveyGreenBg = Color(0xFFE8F8F0);
+const Color surveyRed = Color(0xFFC0392B);
+const Color surveyRedBg = Color(0xFFFADBD8);
 
 // ─── STATUS ENUM ─────────────────────────────────────────────────────────────
 enum SurveyStatus {
-  pending,      // Menunggu Persetujuan
-  approved,     // Disetujui
-  completed,    // Selesai
-  rejected,     // Ditolak
-  cancelled,    // Dibatalkan
-  unknown
+  pending, // Menunggu Persetujuan
+  approved, // Disetujui
+  completed, // Selesai
+  rejected, // Ditolak
+  cancelled, // Dibatalkan
+  unknown,
 }
 
 SurveyStatus parseSurveyStatus(String? statusStr) {
@@ -102,12 +102,12 @@ class SurveyHeader extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
+                    color: Colors.white.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.arrow_back_ios_new_rounded, 
-                    color: Colors.white, 
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
                     size: 18,
                   ),
                 ),
@@ -123,9 +123,9 @@ class SurveyHeader extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white, 
-                    fontSize: 24, 
-                    fontWeight: FontWeight.bold, 
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -133,8 +133,8 @@ class SurveyHeader extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8), 
-                    fontSize: 13, 
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontSize: 13,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -165,7 +165,9 @@ class SurveyProgressTracker extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              isCancelled ? Icons.cancel_rounded : Icons.do_not_disturb_on_rounded,
+              isCancelled
+                  ? Icons.cancel_rounded
+                  : Icons.do_not_disturb_on_rounded,
               color: isCancelled ? surveyRed : const Color(0xFFBB5500),
               size: 24,
             ),
@@ -218,28 +220,36 @@ class SurveyProgressTracker extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: isDone
                               ? surveyGreenBg
-                              : (isActive ? const Color(0xFFFCEFE0) : Colors.white),
+                              : (isActive
+                                    ? const Color(0xFFFCEFE0)
+                                    : Colors.white),
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isDone
                                 ? surveyGreen
-                                : (isActive ? surveyBrown : const Color(0xFFDDD2C4)),
+                                : (isActive
+                                      ? surveyBrown
+                                      : const Color(0xFFDDD2C4)),
                             width: isActive ? 2.5 : 1.5,
                           ),
                         ),
                         child: Center(
                           child: isDone
-                              ? const Icon(Icons.check_rounded, size: 16, color: surveyGreen)
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
+                                  color: surveyGreen,
+                                )
                               : (isActive
-                                  ? Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: surveyBrown,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    )
-                                  : null),
+                                    ? Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: surveyBrown,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      )
+                                    : null),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -250,7 +260,9 @@ class SurveyProgressTracker extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 9.5,
                           height: 1.2,
-                          fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                          fontWeight: isActive
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                           color: isDone
                               ? surveyGreen
                               : (isActive ? surveyBrown : surveyLight),
@@ -280,10 +292,7 @@ class SurveyProgressTracker extends StatelessWidget {
 class SurveyStatusBadge extends StatelessWidget {
   final SurveyStatus status;
 
-  const SurveyStatusBadge({
-    super.key,
-    required this.status,
-  });
+  const SurveyStatusBadge({super.key, required this.status});
 
   @override
   Widget build(BuildContext context) {
@@ -329,10 +338,7 @@ class SurveyStatusBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -341,11 +347,7 @@ class SurveyStatusBadge extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: fg,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-        ),
+        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -385,10 +387,7 @@ class SurveyInfoChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: surveyMuted,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: surveyMuted),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -419,11 +418,7 @@ class SurveyPhotoPlaceholder extends StatelessWidget {
     return Container(
       color: const Color(0xFFEFE4D5),
       child: const Center(
-        child: Icon(
-          Icons.home_outlined,
-          size: 48,
-          color: Color(0xFFCAB39B),
-        ),
+        child: Icon(Icons.home_outlined, size: 48, color: Color(0xFFCAB39B)),
       ),
     );
   }

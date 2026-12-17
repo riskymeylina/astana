@@ -49,11 +49,19 @@ This repo uses a **single-branch multi-agent workflow**.
 - Run dependencies for the mobile app
 - Launch the Flutter app from the repo root
 - For Android emulator use `--dart-define=PUIMEY_API_BASE_URL=http://10.0.2.2:3000`
-- For local physical-phone debugging, use `--dart-define=PUIMEY_API_BASE_URL=http://<IP-LAN-PC>:3000`
+- For a physical phone on the same Wi-Fi or phone hotspot as the backend computer, leave `PUIMEY_API_BASE_URL` unset. The app scans the local subnet, checks `/api/health`, and saves the discovered server URL on the device.
 - For physical phones on any network, deploy the API behind a stable HTTPS domain and run:
   `flutter run --dart-define=PUIMEY_API_BASE_URL=https://api.example.com`
-- The build-time API URL takes priority over localhost, saved URLs, and LAN discovery, so phones do not depend on the developer PC's IP address.
+- A build-time API URL takes priority over saved URLs and LAN discovery. Do not set it to a temporary computer IP for hotspot demos, or the app will keep using that URL instead of discovering the current one.
 - The Android debug/profile builds allow cleartext HTTP so the app can reach the local API host
+
+### Demo via phone hotspot
+
+1. Connect the computer running the backend and the phone running the app to the same phone hotspot.
+2. Start the backend with `run-backend.bat`. It listens on port `3000` on the computer's network interfaces and prints its LAN addresses.
+3. Keep `PUIMEY_API_BASE_URL` unset for this demo. On the login screen, tap the server status and choose **Scan Otomatis** if the app has not connected yet.
+4. The discovered URL is saved on the phone. If the app was using USB/ADB and the cable is unplugged, reopen the app or choose **Scan Otomatis**; it will retry the saved URL, then scan the hotspot network if that URL no longer responds. You should not need to type a new IP.
+5. If discovery fails, allow Node.js/backend port `3000` through the computer's firewall on private networks, and check that the hotspot permits devices to communicate with each other.
 
 ### Backend API
 - Install Node.js dependencies in `backend/`

@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:pdf/pdf.dart';
@@ -29,8 +29,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   AdminSalesReportResult? _result;
   List<BuyerRecord> _buyerRecords = const [];
-  bool _buyerRecordsLoading = true;
-  String? _buyerRecordsError;
   bool _loading = true;
   String? _error;
 
@@ -132,13 +130,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
   }
 
   Future<void> _loadBuyerRecords() async {
-    if (mounted) {
-      setState(() {
-        _buyerRecordsLoading = true;
-        _buyerRecordsError = null;
-      });
-    }
-
     try {
       final records = <BuyerRecord>[];
       var page = 1;
@@ -159,15 +150,10 @@ class _SalesReportPageState extends State<SalesReportPage> {
       if (!mounted) return;
       setState(() {
         _buyerRecords = records;
-        _buyerRecordsLoading = false;
       });
       if (_result != null) _applyFilters();
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _buyerRecordsError = error.toString().replaceFirst('Bad state: ', '');
-        _buyerRecordsLoading = false;
-      });
+      debugPrint('SalesReportPage: failed to load buyer records: $error');
     }
   }
 
@@ -669,7 +655,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
         border: Border.all(color: _border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -737,305 +723,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHistoricalSalesTable() {
-    final sales = _filteredHistoricalSales;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Penjualan Historis (Audit)',
-          style: TextStyle(
-            color: Color(0xFF2A1508),
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Catatan historis ditampilkan di sini dan dihitung bersama transaksi '
-          'aplikasi. Data duplikat pembeli dan properti hanya dihitung sekali.',
-          style: TextStyle(color: Colors.black54, fontSize: 13),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF5C493D),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(12),
-                    topRight: Radius.circular(12),
-                  ),
-                ),
-                child: const Row(
-                  children: [
-                    _TableHeader(label: 'Tanggal Transaksi', flex: 2),
-                    _TableHeader(label: 'Pembeli', flex: 3),
-                    _TableHeader(label: 'Properti (Snapshot)', flex: 3),
-                    _TableHeader(label: 'Metode Pembayaran', flex: 2),
-                    _TableHeader(label: 'Nilai Historis', flex: 2),
-                    _TableHeader(label: 'Status', flex: 2),
-                  ],
-                ),
-              ),
-              if (sales.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: Text(
-                      'Tidak ada catatan penjualan historis untuk filter ini.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ),
-                )
-              else
-                ...sales.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final sale = entry.value;
-                  return Container(
-                    color: index.isEven
-                        ? Colors.white
-                        : const Color(0xFFFFFBF6),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            _formatDate(
-                              sale.transactionDate?.toIso8601String(),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            _cleanBuyerName(sale.buyerFullName) ?? '-',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            sale.propertyNameSnapshot,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            sale.paymentMethod ?? '-',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            _formatCurrency(
-                              (sale.transactionValue ?? 0).toDouble(),
-                            ),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            sale.statusLabel,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${sales.length} catatan historis',
-                    style: const TextStyle(fontSize: 13, color: Colors.grey),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBuyerRecordsTable() {
-    final transactionsByBuyer = <int, List<String>>{};
-    for (final transaction in _canonicalTransactions) {
-      final buyerKey = transaction.buyerKey(_buyerRecords);
-      for (final buyer in _buyerRecords) {
-        if (buyerKey != 'record:${buyer.id}') continue;
-        final properties = transactionsByBuyer.putIfAbsent(buyer.id, () => []);
-        if (!properties.contains(transaction.propertyName)) {
-          properties.add(transaction.propertyName);
-        }
-        break;
-      }
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Data Pembeli',
-                    style: TextStyle(
-                      color: Color(0xFF2A1508),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Text(
-                  _buyerRecordsLoading
-                      ? 'Memuat...'
-                      : '${_buyerRecords.length} pembeli',
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-                IconButton(
-                  tooltip: 'Muat ulang data pembeli',
-                  onPressed: _buyerRecordsLoading ? null : _loadBuyerRecords,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-          ),
-          if (_buyerRecordsError != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Text(
-                'Data pembeli gagal dimuat: $_buyerRecordsError',
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            )
-          else if (_buyerRecordsLoading)
-            const LinearProgressIndicator(minHeight: 2)
-          else if (_buyerRecords.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Text(
-                'Belum ada data pembeli.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-            )
-          else ...[
-            Container(
-              color: const Color(0xFFFAF7F4),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              child: const Row(
-                children: [
-                  _TableHeader(label: 'Nama Pembeli', flex: 4),
-                  _TableHeader(label: 'Nomor Telepon', flex: 3),
-                  _TableHeader(label: 'Kota', flex: 2),
-                  _TableHeader(label: 'Properti', flex: 4),
-                ],
-              ),
-            ),
-            ..._buyerRecords.map((buyer) {
-              final name = buyer.fullName
-                  .trim()
-                  .replaceFirst(
-                    RegExp(r'^(?:(?:ibu|bapak)\s+)+', caseSensitive: false),
-                    '',
-                  )
-                  .trim();
-              final properties = transactionsByBuyer[buyer.id] ?? const [];
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0xFFF0EAE5))),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        name,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        buyer.phone ?? '—',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        buyer.address ?? '—',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        properties.isEmpty ? '—' : properties.join(', '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ],
         ],
       ),
     );
@@ -1179,11 +866,13 @@ class _SalesReportPageState extends State<SalesReportPage> {
           mimeType:
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         );
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Laporan Excel berhasil diunduh')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal export Excel: $e')));
@@ -1404,10 +1093,12 @@ class _SalesReportPageState extends State<SalesReportPage> {
             'Laporan_Penjualan_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.pdf',
         mimeType: 'application/pdf',
       );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Laporan PDF berhasil diunduh')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal export PDF: $e')));
@@ -1430,6 +1121,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
         onLayout: (_) async => bytes,
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal mencetak laporan: $e')));
@@ -1460,7 +1152,7 @@ class _HeaderButton extends StatelessWidget {
         style: TextStyle(color: color ?? Colors.white, fontSize: 13),
       ),
       style: OutlinedButton.styleFrom(
-        side: BorderSide(color: (color ?? Colors.white).withOpacity(0.6)),
+        side: BorderSide(color: (color ?? Colors.white).withValues(alpha: 0.6)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -1559,7 +1251,7 @@ class _DropdownFilter<T> extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         DropdownButtonFormField<T>(
-          value: value,
+          initialValue: value,
           decoration: InputDecoration(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -1626,7 +1318,7 @@ class _SummaryCard extends StatelessWidget {
           border: Border.all(color: const Color(0xFFEEE5DC), width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -1643,7 +1335,7 @@ class _SummaryCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: iconColor.withOpacity(0.18),
+                    color: iconColor.withValues(alpha: 0.18),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -1880,9 +1572,11 @@ class _RecapTransactionRow extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
+                    color: statusColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: statusColor.withOpacity(0.4)),
+                    border: Border.all(
+                      color: statusColor.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     statusLabel,
@@ -1917,246 +1611,6 @@ class _RecapTransactionRow extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _TransactionRow extends StatelessWidget {
-  final PurchaseOrderModel tx;
-  final bool isEven;
-  final Map<String, String> statusLabels;
-  final Map<String, Color> statusColors;
-  final String Function(double) formatCurrency;
-  final String Function(String?, {bool withTime}) formatDate;
-  final VoidCallback onViewDetail;
-
-  const _TransactionRow({
-    required this.tx,
-    required this.isEven,
-    required this.statusLabels,
-    required this.statusColors,
-    required this.formatCurrency,
-    required this.formatDate,
-    required this.onViewDetail,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final status = tx.status;
-    final statusLabel = statusLabels[status] ?? status;
-    final statusColor = statusColors[status] ?? Colors.grey;
-    final invoiceNum = _getInvoiceNumber(tx);
-    final buyerName = _cleanBuyerName(tx.buyerNameSnapshot) ?? '';
-
-    return Container(
-      color: isEven ? Colors.white : const Color(0xFFFFFBF6),
-      child: InkWell(
-        onTap: onViewDetail,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatDate(tx.createdAt),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                    if (tx.createdAt != null)
-                      Text(
-                        _extractTime(tx.createdAt!),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  invoiceNum,
-                  style: const TextStyle(fontSize: 12, color: Colors.black87),
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: const Color(0xFFF5E0C8),
-                      child: Text(
-                        (buyerName.isNotEmpty)
-                            ? buyerName[0].toUpperCase()
-                            : '?',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF7A3B1E),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            buyerName,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (tx.buyerPhoneSnapshot != null)
-                            Text(
-                              tx.buyerPhoneSnapshot!,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5E0C8),
-                        borderRadius: BorderRadius.circular(6),
-                        image:
-                            (tx.propertyImageUrl != null &&
-                                tx.propertyImageUrl!.isNotEmpty)
-                            ? DecorationImage(
-                                image: NetworkImage(tx.propertyImageUrl!),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                      ),
-                      child:
-                          (tx.propertyImageUrl == null ||
-                              tx.propertyImageUrl!.isEmpty)
-                          ? const Icon(
-                              Icons.home_rounded,
-                              size: 18,
-                              color: Color(0xFF7A3B1E),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tx.propertyTitle,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (tx.propertyType != null)
-                            Text(
-                              tx.propertyType!,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  tx.paymentMethod,
-                  style: const TextStyle(fontSize: 13),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  formatCurrency((tx.totalPrice ?? 0).toDouble()),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: statusColor.withOpacity(0.4)),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    style: TextStyle(
-                      color: statusColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: TextButton.icon(
-                  onPressed: onViewDetail,
-                  icon: const Icon(Icons.visibility_rounded, size: 15),
-                  label: const Text('Lihat Detail'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF7A3B1E),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _extractTime(String raw) {
-    try {
-      final dt = DateTime.parse(raw).toLocal();
-      return '${DateFormat('HH:mm').format(dt)} WIB';
-    } catch (_) {
-      return '';
-    }
   }
 }
 

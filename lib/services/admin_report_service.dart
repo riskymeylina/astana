@@ -89,12 +89,13 @@ class AdminReportService {
 
   AdminSalesReportResult parseSalesReport(String body) {
     final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic>)
+    if (decoded is! Map<String, dynamic>) {
       return const AdminSalesReportResult(
         totalRevenue: 0,
         transactions: [],
         historicalSales: [],
       );
+    }
     final raw = decoded['transactions'];
     final transactions = raw is List
         ? raw
@@ -156,8 +157,9 @@ class AdminReportService {
 
   List<PurchaseOrderModel> parseTransactions(String body) {
     final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic> || decoded['transactions'] is! List)
+    if (decoded is! Map<String, dynamic> || decoded['transactions'] is! List) {
       return const [];
+    }
     return (decoded['transactions'] as List)
         .whereType<Map>()
         .map(
@@ -170,8 +172,9 @@ class AdminReportService {
   String parseMessage(String body) {
     try {
       final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic> && decoded['message'] != null)
+      if (decoded is Map<String, dynamic> && decoded['message'] != null) {
         return decoded['message'].toString();
+      }
     } catch (_) {
       return 'Terjadi kesalahan';
     }

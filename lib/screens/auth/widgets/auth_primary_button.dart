@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color _kBrown = Color(0xFF8B3E0F);
 
@@ -26,7 +26,7 @@ class AuthPrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: _kBrown,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _kBrown.withOpacity(0.5),
+          disabledBackgroundColor: _kBrown.withValues(alpha: 0.5),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(

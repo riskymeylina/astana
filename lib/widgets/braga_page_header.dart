@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable brown gradient header widget used across all pages.
 ///
@@ -47,7 +47,7 @@ class BragaPageHeader extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF5C1E04).withOpacity(0.18),
+              color: const Color(0xFF5C1E04).withValues(alpha: 0.18),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -64,7 +64,7 @@ class BragaPageHeader extends StatelessWidget {
                 height: 100,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.05),
+                  color: Colors.white.withValues(alpha: 0.05),
                 ),
               ),
             ),
@@ -77,7 +77,7 @@ class BragaPageHeader extends StatelessWidget {
                 height: 70,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.04),
+                  color: Colors.white.withValues(alpha: 0.04),
                 ),
               ),
             ),
@@ -110,7 +110,7 @@ class BragaPageHeader extends StatelessWidget {
                           subtitle,
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.white.withOpacity(0.72),
+                            color: Colors.white.withValues(alpha: 0.72),
                             height: 1.35,
                           ),
                           maxLines: 2,
@@ -142,7 +142,7 @@ class _BackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withOpacity(0.13),
+      color: Colors.white.withValues(alpha: 0.13),
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
         onTap:

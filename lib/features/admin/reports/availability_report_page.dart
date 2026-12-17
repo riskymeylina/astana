@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../services/admin_report_service.dart';
 import '../../../models/admin_models.dart';
@@ -85,8 +85,8 @@ class _AvailabilityReportPageState extends State<AvailabilityReportPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildError()
-              : _buildContent(),
+          ? _buildError()
+          : _buildContent(),
     );
   }
 
@@ -179,11 +179,7 @@ class _AvailabilityReportPageState extends State<AvailabilityReportPage> {
             ),
             const SizedBox(height: 10),
             ...result.properties.map(
-              (p) => _PropertyCard(
-                property: p,
-                border: _border,
-                brown: _brown,
-              ),
+              (p) => _PropertyCard(property: p, border: _border, brown: _brown),
             ),
           ],
         ],
@@ -222,10 +218,7 @@ class _SummaryTile extends StatelessWidget {
               ),
               Text(
                 '${summary.total} unit', // Diperbaiki dari summary.count ke summary.total
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: brown,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, color: brown),
               ),
             ],
           ),
@@ -279,7 +272,9 @@ class _PropertyCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (property.category.isNotEmpty) // Diperbaiki dari property.type ke property.category
+                if (property
+                    .category
+                    .isNotEmpty) // Diperbaiki dari property.type ke property.category
                   Text(
                     property.category,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
@@ -287,7 +282,9 @@ class _PropertyCard extends StatelessWidget {
               ],
             ),
           ),
-          _AvailabilityBadge(status: property.status.isNotEmpty ? property.status : '-'),
+          _AvailabilityBadge(
+            status: property.status.isNotEmpty ? property.status : '-',
+          ),
         ],
       ),
     );
@@ -302,7 +299,9 @@ class _AvailabilityBadge extends StatelessWidget {
     return switch (status.toLowerCase()) {
       'tersedia' || 'available' => Colors.green,
       'terjual' || 'sold' => Colors.red,
-      'dipesan' || 'booking' || 'reserved' => Colors.orange, // Menambahkan case 'booking' agar selaras dengan data internal
+      'dipesan' || 'booking' || 'reserved' =>
+        Colors
+            .orange, // Menambahkan case 'booking' agar selaras dengan data internal
       _ => Colors.grey,
     };
   }
@@ -312,9 +311,9 @@ class _AvailabilityBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: _color.withOpacity(0.1),
+        color: _color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _color.withOpacity(0.4)),
+        border: Border.all(color: _color.withValues(alpha: 0.4)),
       ),
       child: Text(
         status,

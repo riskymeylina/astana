@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color _kBrown = Color(0xFF8B3E0F);
 
@@ -18,16 +18,12 @@ class AuthFooterLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontFamily =
-        Theme.of(context).textTheme.bodyMedium?.fontFamily;
+    final fontFamily = Theme.of(context).textTheme.bodyMedium?.fontFamily;
 
     final link = RichText(
       textAlign: center ? TextAlign.center : TextAlign.start,
       text: TextSpan(
-        style: TextStyle(
-          fontFamily: fontFamily,
-          fontSize: 14,
-        ),
+        style: TextStyle(fontFamily: fontFamily, fontSize: 14),
         children: [
           TextSpan(
             text: prefixText,
@@ -35,10 +31,7 @@ class AuthFooterLink extends StatelessWidget {
           ),
           TextSpan(
             text: actionText,
-            style: const TextStyle(
-              color: _kBrown,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(color: _kBrown, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -50,7 +43,7 @@ class AuthFooterLink extends StatelessWidget {
         padding: EdgeInsets.zero,
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        overlayColor: _kBrown.withOpacity(0.08),
+        overlayColor: _kBrown.withValues(alpha: 0.08),
       ),
       child: link,
     );

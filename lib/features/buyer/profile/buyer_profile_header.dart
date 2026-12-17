@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../features/shared/profile/profile_info_card.dart';
 import 'buyer_profile_controller.dart';

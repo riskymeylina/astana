@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -89,7 +89,10 @@ class _MarketingOrdersPageState extends State<MarketingOrdersPage> {
             decorativeIcon: Icons.shopping_bag_rounded,
           ),
           Expanded(
-            child: RefreshIndicator(onRefresh: _loadOrders, child: _buildBody()),
+            child: RefreshIndicator(
+              onRefresh: _loadOrders,
+              child: _buildBody(),
+            ),
           ),
         ],
       ),
@@ -285,7 +288,10 @@ class _OrderCard extends StatelessWidget {
                   ),
                 ),
               ),
-              _StatusChip(status: order.status, paymentMethod: order.paymentMethod),
+              _StatusChip(
+                status: order.status,
+                paymentMethod: order.paymentMethod,
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -317,7 +323,8 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status, this.paymentMethod});
 
   @override
-  Widget build(BuildContext context) => StaffStatusBadge(status: status, paymentMethod: paymentMethod);
+  Widget build(BuildContext context) =>
+      StaffStatusBadge(status: status, paymentMethod: paymentMethod);
 }
 
 class _InfoRow extends StatelessWidget {

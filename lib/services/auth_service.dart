@@ -74,6 +74,53 @@ class AuthService {
 
   static Map<String, dynamic>? _session;
 
+  static Map<String, String> get _jsonHeaders => const {
+    'Content-Type': 'application/json',
+    'bypass-tunnel-reminder': '1',
+  };
+
+  /// Mengirim POST JSON dengan deteksi ulang server otomatis apabila koneksi gagal.
+  Future<http.Response> _postJsonWithReconnect(
+    String endpointPath,
+    Map<String, dynamic> payload,
+  ) async {
+    if (!AppConfig.isConnected) {
+      await AppConfig.redetect();
+    }
+
+    final encodedBody = jsonEncode(payload);
+    try {
+      final url = '$_apiBaseUrl$endpointPath';
+      debugPrint('[AUTH_DEBUG] Mengirim POST request ke $url');
+      return await http
+          .post(Uri.parse(url), headers: _jsonHeaders, body: encodedBody)
+          .timeout(_requestTimeout);
+    } catch (firstError) {
+      debugPrint(
+        '[AUTH_DEBUG] Request gagal ke $_apiBaseUrl$endpointPath ($firstError), mencoba redetect server...',
+      );
+      final reconnected = await AppConfig.redetect(force: true);
+      if (!reconnected) {
+        rethrow;
+      }
+      final retryUrl = '$_apiBaseUrl$endpointPath';
+      debugPrint('[AUTH_DEBUG] Mengulang POST request ke $retryUrl');
+      return await http
+          .post(Uri.parse(retryUrl), headers: _jsonHeaders, body: encodedBody)
+          .timeout(_requestTimeout);
+    }
+  }
+
+  ApiResponse _connectionErrorResponse() {
+    return ApiResponse(
+      statusCode: 503,
+      body: jsonEncode({
+        'message':
+            'Tidak dapat terhubung ke server (${AppConfig.serverBaseUrl}). Pastikan backend berjalan atau periksa pengaturan server.',
+      }),
+    );
+  }
+
   Future<ApiResponse> loginUser(String email, String password) async {
     debugPrint('[AUTH_DEBUG] loginUser dipanggil dengan email: $email');
     if (email.trim().isEmpty || password.isEmpty) {
@@ -85,17 +132,14 @@ class AuthService {
     }
 
     try {
-      final url = '$_apiBaseUrl/login';
-      debugPrint('[AUTH_DEBUG] Mengirim POST request ke $url');
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'email': email.trim(), 'password': password}),
-          )
-          .timeout(_requestTimeout);
+      final response = await _postJsonWithReconnect('/login', {
+        'email': email.trim(),
+        'password': password,
+      });
 
-      debugPrint('[AUTH_DEBUG] Response POST $url: Status ${response.statusCode}');
+      debugPrint(
+        '[AUTH_DEBUG] Response POST $_apiBaseUrl/login: Status ${response.statusCode}',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = _decodeJsonObject(response.body);
@@ -105,10 +149,7 @@ class AuthService {
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (e, stack) {
       debugPrint('[AUTH_DEBUG] Exception pada loginUser: $e\n$stack');
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -119,7 +160,9 @@ class AuthService {
     String? providerId,
     String? photoUrl,
   }) async {
-    debugPrint('[AUTH_DEBUG] socialLoginUser dipanggil provider: $provider, email: $email');
+    debugPrint(
+      '[AUTH_DEBUG] socialLoginUser dipanggil provider: $provider, email: $email',
+    );
     if (email.trim().isEmpty || name.trim().isEmpty) {
       return ApiResponse(
         statusCode: 400,
@@ -128,23 +171,17 @@ class AuthService {
     }
 
     try {
-      final url = '$_apiBaseUrl/social-login';
-      debugPrint('[AUTH_DEBUG] Mengirim POST request ke $url');
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'provider': provider,
-              'email': email.trim(),
-              'name': name.trim(),
-              if (providerId != null) 'providerId': providerId,
-              if (photoUrl != null) 'photoUrl': photoUrl,
-            }),
-          )
-          .timeout(_requestTimeout);
+      final response = await _postJsonWithReconnect('/social-login', {
+        'provider': provider,
+        'email': email.trim(),
+        'name': name.trim(),
+        'providerId': ?providerId,
+        'photoUrl': ?photoUrl,
+      });
 
-      debugPrint('[AUTH_DEBUG] Response POST $url: Status ${response.statusCode}');
+      debugPrint(
+        '[AUTH_DEBUG] Response POST $_apiBaseUrl/social-login: Status ${response.statusCode}',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = _decodeJsonObject(response.body);
@@ -154,10 +191,7 @@ class AuthService {
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (e, stack) {
       debugPrint('[AUTH_DEBUG] Exception pada socialLoginUser: $e\n$stack');
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -168,7 +202,9 @@ class AuthService {
     String password, {
     String role = 'pembeli',
   }) async {
-    debugPrint('[AUTH_DEBUG] registerUser dipanggil untuk: $email (role: $role)');
+    debugPrint(
+      '[AUTH_DEBUG] registerUser dipanggil untuk: $email (role: $role)',
+    );
     if (name.trim().isEmpty ||
         email.trim().isEmpty ||
         phone.trim().isEmpty ||
@@ -181,23 +217,17 @@ class AuthService {
     }
 
     try {
-      final url = '$_apiBaseUrl/register';
-      debugPrint('[AUTH_DEBUG] Mengirim POST request ke $url');
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'name': name.trim(),
-              'email': email.trim(),
-              'phone': phone.trim(),
-              'password': password,
-              'role': role,
-            }),
-          )
-          .timeout(_requestTimeout);
+      final response = await _postJsonWithReconnect('/register', {
+        'name': name.trim(),
+        'email': email.trim(),
+        'phone': phone.trim(),
+        'password': password,
+        'role': role,
+      });
 
-      debugPrint('[AUTH_DEBUG] Response POST $url: Status ${response.statusCode}');
+      debugPrint(
+        '[AUTH_DEBUG] Response POST $_apiBaseUrl/register: Status ${response.statusCode}',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = _decodeJsonObject(response.body);
@@ -207,10 +237,7 @@ class AuthService {
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (e, stack) {
       debugPrint('[AUTH_DEBUG] Exception pada registerUser: $e\n$stack');
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -223,20 +250,12 @@ class AuthService {
     }
 
     try {
-      final response = await http
-          .post(
-            Uri.parse('$_apiBaseUrl/forgot-password'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'email': email.trim()}),
-          )
-          .timeout(_requestTimeout);
-
+      final response = await _postJsonWithReconnect('/forgot-password', {
+        'email': email.trim(),
+      });
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (_) {
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -249,20 +268,13 @@ class AuthService {
     }
 
     try {
-      final response = await http
-          .post(
-            Uri.parse('$_apiBaseUrl/verify-reset-code'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
-          )
-          .timeout(_requestTimeout);
-
+      final response = await _postJsonWithReconnect('/verify-reset-code', {
+        'email': email.trim(),
+        'code': code.trim(),
+      });
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (_) {
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -281,24 +293,14 @@ class AuthService {
     }
 
     try {
-      final response = await http
-          .post(
-            Uri.parse('$_apiBaseUrl/reset-password'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'email': email.trim(),
-              'resetToken': resetToken.trim(),
-              'newPassword': newPassword,
-            }),
-          )
-          .timeout(_requestTimeout);
-
+      final response = await _postJsonWithReconnect('/reset-password', {
+        'email': email.trim(),
+        'resetToken': resetToken.trim(),
+        'newPassword': newPassword,
+      });
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (_) {
-      return ApiResponse(
-        statusCode: 500,
-        body: jsonEncode({'message': 'Tidak dapat terhubung ke backend'}),
-      );
+      return _connectionErrorResponse();
     }
   }
 
@@ -349,7 +351,9 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>?> restoreSession() async {
-    debugPrint('[AUTH_DEBUG] restoreSession dipanggil. Sesi in-memory: ${_session != null ? "Ada" : "Null"}');
+    debugPrint(
+      '[AUTH_DEBUG] restoreSession dipanggil. Sesi in-memory: ${_session != null ? "Ada" : "Null"}',
+    );
     if (_session != null) {
       debugPrint('[AUTH_DEBUG] Menggunakan sesi in-memory yang sudah ada');
       return _session;
@@ -358,7 +362,9 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_sessionStorageKey);
     final token = await _readToken();
-    debugPrint('[AUTH_DEBUG] Storage token ditemukan: ${token.isNotEmpty ? "YA" : "TIDAK"}');
+    debugPrint(
+      '[AUTH_DEBUG] Storage token ditemukan: ${token.isNotEmpty ? "YA" : "TIDAK"}',
+    );
     if ((raw == null || raw.isEmpty) && token.isEmpty) {
       debugPrint('[AUTH_DEBUG] Tidak ada sesi atau token di storage');
       return null;
@@ -369,7 +375,9 @@ class AuthService {
           ? <String, dynamic>{}
           : jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) {
-        debugPrint('[AUTH_DEBUG] Format sesi di storage tidak valid, membersihkan sesi');
+        debugPrint(
+          '[AUTH_DEBUG] Format sesi di storage tidak valid, membersihkan sesi',
+        );
         await clearSession();
         return null;
       }
@@ -419,25 +427,37 @@ class AuthService {
     };
 
     try {
+      if (!AppConfig.isConnected) {
+        await AppConfig.redetect();
+      }
       final url = '$_apiBaseUrl/me';
       debugPrint('[AUTH_DEBUG] Mengirim GET request verifikasi sesi ke $url');
       final response = await http
           .get(
             Uri.parse(url),
-            headers: {'Authorization': 'Bearer $token'},
+            headers: {
+              'Authorization': 'Bearer $token',
+              'bypass-tunnel-reminder': '1',
+            },
           )
           .timeout(_requestTimeout);
 
-      debugPrint('[AUTH_DEBUG] Response GET $url: Status ${response.statusCode}');
+      debugPrint(
+        '[AUTH_DEBUG] Response GET $url: Status ${response.statusCode}',
+      );
 
       if (response.statusCode == 401 || response.statusCode == 403) {
-        debugPrint('[AUTH_DEBUG] Token kedaluwarsa atau tidak valid, membersihkan sesi');
+        debugPrint(
+          '[AUTH_DEBUG] Token kedaluwarsa atau tidak valid, membersihkan sesi',
+        );
         await clearSession();
         return null;
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        debugPrint('[AUTH_DEBUG] Gagal verifikasi sesi (offline/server error), menggunakan sesi cache');
+        debugPrint(
+          '[AUTH_DEBUG] Gagal verifikasi sesi (offline/server error), menggunakan sesi cache',
+        );
         _session = {
           ...?_session,
           'token': token,
@@ -477,7 +497,9 @@ class AuthService {
     final resolvedRole = UserRoles.normalize(user['role']?.toString());
     final token = (data['token'] ?? '').toString();
 
-    debugPrint('[AUTH_DEBUG] saveSession dipanggil. Token disimpan: ${token.isNotEmpty ? "YA" : "TIDAK"} (Role: $resolvedRole)');
+    debugPrint(
+      '[AUTH_DEBUG] saveSession dipanggil. Token disimpan: ${token.isNotEmpty ? "YA" : "TIDAK"} (Role: $resolvedRole)',
+    );
 
     _session = {
       'token': token,

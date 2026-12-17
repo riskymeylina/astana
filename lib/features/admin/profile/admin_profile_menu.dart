@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../features/shared/profile/profile_section_title.dart';
 import '../../../features/shared/profile/profile_setting_tile.dart';
@@ -6,10 +6,7 @@ import '../../../features/shared/profile/profile_setting_tile.dart';
 class AdminProfileMenu extends StatelessWidget {
   final ProfileSectionData section;
 
-  const AdminProfileMenu({
-    super.key,
-    required this.section,
-  });
+  const AdminProfileMenu({super.key, required this.section});
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +28,7 @@ class AdminProfileMenu extends StatelessWidget {
               children: [
                 ProfileSettingTile(item: item),
                 if (item != section.items.last)
-                  const Divider(
-                    height: 1,
-                    color: Color(0xFFF0E1CF),
-                  ),
+                  const Divider(height: 1, color: Color(0xFFF0E1CF)),
               ],
             ),
           ),

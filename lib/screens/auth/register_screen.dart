@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/auth_service.dart';
 import 'utils/auth_feedback.dart';
@@ -10,6 +10,7 @@ import 'widgets/auth_footer_link.dart';
 import 'widgets/auth_page_scaffold.dart';
 import 'widgets/auth_primary_button.dart';
 import 'widgets/auth_text_field.dart';
+import 'widgets/server_status_badge.dart';
 
 // ─── Brand Palette ───────────────────────────────────────────────────────────
 const _brown = Color(0xFF6F3212);
@@ -77,7 +78,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         '[AUTH_DEBUG] Response register diterima: Status Code ${response.statusCode}',
       );
 
-      final data = jsonDecode(response.body);
+      final dynamic decoded = () {
+        try {
+          return jsonDecode(response.body);
+        } catch (_) {
+          return <String, dynamic>{};
+        }
+      }();
+      final data = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         debugPrint('[AUTH_DEBUG] Registrasi sukses');
@@ -231,6 +241,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             onPressed: _register,
             isLoading: _isLoading,
           ),
+          const SizedBox(height: 12),
+          const ServerStatusBadge(),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 4),
         ],
       ),
@@ -291,12 +303,12 @@ class _DesktopRegisterLayout extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: _brown.withOpacity(0.12),
+                      color: _brown.withValues(alpha: 0.12),
                       blurRadius: 48,
                       offset: const Offset(0, 16),
                     ),
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
@@ -617,7 +629,7 @@ class _RegisterRightFormPanel extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _brown,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor: _brown.withOpacity(0.55),
+                disabledBackgroundColor: _brown.withValues(alpha: 0.55),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -666,6 +678,10 @@ class _RegisterRightFormPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (!kIsWeb) ...[
+            const SizedBox(height: 12),
+            const ServerStatusBadge(),
+          ],
         ],
       ),
     );
@@ -710,7 +726,10 @@ class _WebTextField extends StatelessWidget {
       style: const TextStyle(fontSize: 14, color: _textDark),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: _textGrey.withOpacity(0.7), fontSize: 14),
+        hintStyle: TextStyle(
+          color: _textGrey.withValues(alpha: 0.7),
+          fontSize: 14,
+        ),
         filled: true,
         fillColor: _cream,
         contentPadding: const EdgeInsets.symmetric(
@@ -753,7 +772,10 @@ class _WebPasswordField extends StatelessWidget {
       style: const TextStyle(fontSize: 14, color: _textDark),
       decoration: InputDecoration(
         hintText: 'Masukkan kata sandi',
-        hintStyle: TextStyle(color: _textGrey.withOpacity(0.7), fontSize: 14),
+        hintStyle: TextStyle(
+          color: _textGrey.withValues(alpha: 0.7),
+          fontSize: 14,
+        ),
         filled: true,
         fillColor: _cream,
         contentPadding: const EdgeInsets.symmetric(

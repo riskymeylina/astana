@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../models/buyer_address_model.dart';
 import '../../../models/buyer_contact_model.dart';
 import '../../../services/buyer_profile_service.dart';
+import '../../../widgets/braga_page_header.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  BuyerAdministrationPage
@@ -169,49 +170,24 @@ class _BuyerAdministrationPageState extends State<BuyerAdministrationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF3E8),
-      appBar: _buildAppBar(),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _ErrorState(message: _errorMessage!, onRetry: _loadProfile)
-          : _buildForm(),
-      bottomNavigationBar: (_isLoading || _errorMessage != null)
-          ? null
-          : _buildBottomBar(),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: const Color(0xFF6B2D0E),
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Text(
-            'Detail Pribadi',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-            ),
+      body: Column(
+        children: [
+          const BragaPageHeader(
+            title: 'Detail Pribadi',
+            subtitle: 'Kelola informasi pribadi, kontak, dan alamat Anda',
           ),
-          Text(
-            'Kelola informasi pribadi, kontak, dan alamat Anda',
-            style: TextStyle(
-              fontSize: 11,
-              color: Color(0xFFEED8C4),
-              fontWeight: FontWeight.w500,
-            ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null
+                ? _ErrorState(message: _errorMessage!, onRetry: _loadProfile)
+                : _buildForm(),
           ),
         ],
       ),
-      titleSpacing: 0,
+      bottomNavigationBar: (_isLoading || _errorMessage != null)
+          ? null
+          : _buildBottomBar(),
     );
   }
 

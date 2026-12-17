@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../models/purchase_order_model.dart';
 import '../../services/admin_purchase_service.dart';
 import '../../widgets/braga_page_header.dart';
 
 class ManageBookingsPage extends StatefulWidget {
-  const ManageBookingsPage({Key? key}) : super(key: key);
+  const ManageBookingsPage({super.key});
 
   @override
   State<ManageBookingsPage> createState() => _ManageBookingsPageState();
@@ -59,7 +59,9 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
     try {
       final response = await _service.getBookings(
         status: _selectedStatus,
-        from: _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null,
+        from: _fromDate != null
+            ? DateFormat('yyyy-MM-dd').format(_fromDate!)
+            : null,
         to: _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null,
       );
 
@@ -116,9 +118,7 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -182,9 +182,7 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -215,20 +213,15 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
               ),
             )
           else if (_isLoading)
-            const Expanded(
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const Expanded(child: Center(child: CircularProgressIndicator()))
           else if (_bookings.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Text('Tidak ada pemesanan'),
-              ),
-            )
+            const Expanded(child: Center(child: Text('Tidak ada pemesanan')))
           else
             Expanded(
               child: ListView.builder(
                 itemCount: _bookings.length,
-                itemBuilder: (context, index) => _buildBookingCard(_bookings[index]),
+                itemBuilder: (context, index) =>
+                    _buildBookingCard(_bookings[index]),
               ),
             ),
         ],
@@ -248,10 +241,12 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
             hint: const Text('Pilih Status'),
             items: [
               const DropdownMenuItem(value: null, child: Text('Semua Status')),
-              ..._statusOptions.map((status) => DropdownMenuItem(
-                value: status,
-                child: Text(_statusLabels[status] ?? status),
-              )),
+              ..._statusOptions.map(
+                (status) => DropdownMenuItem(
+                  value: status,
+                  child: Text(_statusLabels[status] ?? status),
+                ),
+              ),
             ],
             onChanged: (value) {
               setState(() => _selectedStatus = value);
@@ -264,9 +259,11 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                 child: ElevatedButton.icon(
                   onPressed: () => _pickDate(true),
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(_fromDate == null
-                      ? 'Dari'
-                      : DateFormat('dd/MM/yyyy').format(_fromDate!)),
+                  label: Text(
+                    _fromDate == null
+                        ? 'Dari'
+                        : DateFormat('dd/MM/yyyy').format(_fromDate!),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -274,9 +271,11 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                 child: ElevatedButton.icon(
                   onPressed: () => _pickDate(false),
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(_toDate == null
-                      ? 'Sampai'
-                      : DateFormat('dd/MM/yyyy').format(_toDate!)),
+                  label: Text(
+                    _toDate == null
+                        ? 'Sampai'
+                        : DateFormat('dd/MM/yyyy').format(_toDate!),
+                  ),
                 ),
               ),
             ],
@@ -300,7 +299,9 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
   Future<void> _pickDate(bool isFromDate) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: isFromDate ? _fromDate ?? DateTime.now() : _toDate ?? DateTime.now(),
+      initialDate: isFromDate
+          ? _fromDate ?? DateTime.now()
+          : _toDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -351,9 +352,12 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.2),
+                    color: statusColor.withValues(alpha: 0.2),
                     border: Border.all(color: statusColor),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -408,11 +412,12 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                 ),
               ],
             ),
-            if (booking.paymentProofUrl != null && booking.paymentProofUrl!.isNotEmpty)
+            if (booking.paymentProofUrl != null &&
+                booking.paymentProofUrl!.isNotEmpty)
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.1),
+                  color: Colors.blue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -446,10 +451,7 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      booking.notes!,
-                      style: const TextStyle(fontSize: 13),
-                    ),
+                    Text(booking.notes!, style: const TextStyle(fontSize: 13)),
                   ],
                 ),
               ),
@@ -458,7 +460,9 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: booking.status == 'payment_uploaded' || booking.status == 'payment_review'
+                    onPressed:
+                        booking.status == 'payment_uploaded' ||
+                            booking.status == 'payment_review'
                         ? () => _confirmBooking(booking)
                         : null,
                     style: ElevatedButton.styleFrom(
@@ -470,7 +474,9 @@ class _ManageBookingsPageState extends State<ManageBookingsPage> {
                 ),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: booking.status == 'pending_payment' || booking.status == 'payment_uploaded'
+                    onPressed:
+                        booking.status == 'pending_payment' ||
+                            booking.status == 'payment_uploaded'
                         ? () => _rejectBooking(booking)
                         : null,
                     style: OutlinedButton.styleFrom(

@@ -1,24 +1,23 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/auth_service.dart';
 import 'utils/auth_feedback.dart';
 import 'widgets/auth_field_label.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/login_social_button.dart';
+import 'widgets/server_status_badge.dart';
 
 // ─── Brand Palette ───────────────────────────────────────────────────────────
 const _brown = Color(0xFF6F3212);
 const _brownDark = Color(0xFF4A1F09);
 const _brownMid = Color(0xFF8B3E0F);
 const _gold = Color(0xFFC78928);
-const _cream = Color(0xFFFBF8F5);
 const _creamDark = Color(0xFFF5EDE0);
 const _textDark = Color(0xFF1A1A1A);
 const _textGrey = Color(0xFF7A7A7A);
-const _border = Color(0xFFE0D0C0);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -69,7 +68,16 @@ class _LoginScreenState extends State<LoginScreen> {
         '[AUTH_DEBUG] Response login diterima: Status Code ${response.statusCode}',
       );
 
-      final data = jsonDecode(response.body);
+      final dynamic decoded = () {
+        try {
+          return jsonDecode(response.body);
+        } catch (_) {
+          return <String, dynamic>{};
+        }
+      }();
+      final data = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
 
       if (response.statusCode == 200) {
         final userName = data['user']?['name'] ?? 'Pengguna';
@@ -160,7 +168,16 @@ class _LoginScreenState extends State<LoginScreen> {
         providerId: defaultProviderId,
       );
 
-      final data = jsonDecode(response.body);
+      final dynamic decoded = () {
+        try {
+          return jsonDecode(response.body);
+        } catch (_) {
+          return <String, dynamic>{};
+        }
+      }();
+      final data = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final userName = data['user']?['name'] ?? defaultName;
@@ -297,12 +314,12 @@ class _DesktopLoginLayout extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: _brown.withOpacity(0.12),
+                      color: _brown.withValues(alpha: 0.12),
                       blurRadius: 48,
                       offset: const Offset(0, 16),
                     ),
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
@@ -648,7 +665,7 @@ class _RightFormPanel extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _brown,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor: _brown.withOpacity(0.6),
+                disabledBackgroundColor: _brown.withValues(alpha: 0.6),
                 elevation: 0,
                 shadowColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
@@ -741,6 +758,10 @@ class _RightFormPanel extends StatelessWidget {
               ),
             ),
           ),
+          if (!kIsWeb) ...[
+            const SizedBox(height: 12),
+            const ServerStatusBadge(),
+          ],
         ],
       ),
     );
@@ -775,79 +796,6 @@ class _DesktopFieldLabel extends StatelessWidget {
                 ),
               ]
             : [],
-      ),
-    );
-  }
-}
-
-class _DesktopTextField extends StatelessWidget {
-  const _DesktopTextField({
-    required this.controller,
-    required this.hintText,
-    required this.prefixIcon,
-    this.keyboardType,
-    this.isPassword = false,
-    this.isPasswordVisible = false,
-    this.onTogglePassword,
-  });
-
-  final TextEditingController controller;
-  final String hintText;
-  final IconData prefixIcon;
-  final TextInputType? keyboardType;
-  final bool isPassword;
-  final bool isPasswordVisible;
-  final VoidCallback? onTogglePassword;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      obscureText: isPassword && !isPasswordVisible,
-      style: const TextStyle(fontSize: 14, color: _textDark),
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 16, right: 10),
-          child: Icon(prefixIcon, size: 20, color: Colors.grey.shade400),
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 48,
-          minHeight: 48,
-        ),
-        suffixIcon: isPassword
-            ? IconButton(
-                icon: Icon(
-                  isPasswordVisible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
-                  color: Colors.grey.shade400,
-                ),
-                onPressed: onTogglePassword,
-                splashRadius: 20,
-              )
-            : null,
-        filled: true,
-        fillColor: _cream,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border, width: 1.2),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border, width: 1.2),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _brownMid, width: 1.8),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
       ),
     );
   }
@@ -943,8 +891,8 @@ class _MobileLoginLayout extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Colors.black.withOpacity(0.15),
-                                      Colors.black.withOpacity(0.05),
+                                      Colors.black.withValues(alpha: 0.15),
+                                      Colors.black.withValues(alpha: 0.05),
                                     ],
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
@@ -967,7 +915,7 @@ class _MobileLoginLayout extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
+                          color: Colors.black.withValues(alpha: 0.06),
                           blurRadius: 20,
                           offset: const Offset(0, -4),
                         ),
@@ -1104,7 +1052,7 @@ class _MobileFormContent extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: _brown,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: _brown.withOpacity(0.6),
+              disabledBackgroundColor: _brown.withValues(alpha: 0.6),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
@@ -1182,7 +1130,9 @@ class _MobileFormContent extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: MediaQuery.of(context).padding.bottom + 20),
+        const SizedBox(height: 12),
+        const ServerStatusBadge(),
+        SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
       ],
     );
   }

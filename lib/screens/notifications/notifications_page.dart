@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -26,9 +26,11 @@ String _shortDate(String? value) {
   try {
     final dt = DateTime.parse(raw).toLocal();
     final now = DateTime.now();
-    final diff = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(dt.year, dt.month, dt.day))
-        .inDays;
+    final diff = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(dt.year, dt.month, dt.day)).inDays;
     if (diff == 0) return DateFormat('HH:mm').format(dt);
     if (diff == 1) return 'Kemarin ${DateFormat('HH:mm').format(dt)}';
     return DateFormat('d MMM').format(dt);
@@ -39,7 +41,8 @@ String _shortDate(String? value) {
 
 /// Groups notifications into: Hari ini / Kemarin / Minggu ini / Lebih lama
 Map<String, List<NotificationModel>> _groupByDay(
-    List<NotificationModel> items) {
+  List<NotificationModel> items,
+) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final yesterday = today.subtract(const Duration(days: 1));
@@ -81,13 +84,13 @@ Map<String, List<NotificationModel>> _groupByDay(
 }
 
 // ─── Colour palette (matches app brown/cream theme) ───────────────────────────
-const _kBrown      = Color(0xFF6E340B);
-const _kCreamBg    = Color(0xFFFFF6EC);
-const _kCreamCard  = Color(0xFFFFF1DD);
-const _kBorder     = Color(0xFFE7D9C8);
-const _kInk        = Color(0xFF1F1A15);
-const _kMuted      = Color(0xFF6A5948);
-const _kRed        = Color(0xFFE96868);
+const _kBrown = Color(0xFF6E340B);
+const _kCreamBg = Color(0xFFFFF6EC);
+const _kCreamCard = Color(0xFFFFF1DD);
+const _kBorder = Color(0xFFE7D9C8);
+const _kInk = Color(0xFF1F1A15);
+const _kMuted = Color(0xFF6A5948);
+const _kRed = Color(0xFFE96868);
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  NotificationsPage
@@ -153,8 +156,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (!mounted) return;
     if (response.statusCode >= 200 && response.statusCode < 300) {
       setState(() {
-        _notifications =
-            _notificationService.parseNotifications(response.body);
+        _notifications = _notificationService.parseNotifications(response.body);
         _isLoading = false;
       });
       return;
@@ -180,25 +182,30 @@ class _NotificationsPageState extends State<NotificationsPage> {
       _notifications = List<NotificationModel>.from(_notifications)
         ..removeAt(index);
     });
-    final response =
-        await _notificationService.deleteNotification(notification.id);
+    final response = await _notificationService.deleteNotification(
+      notification.id,
+    );
     if (!mounted) return;
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${notification.title} dihapus')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${notification.title} dihapus')));
       return;
     }
     setState(() {
       _notifications = List<NotificationModel>.from(_notifications)
         ..insert(index, notification);
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_notificationService.parseMessage(response.body))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_notificationService.parseMessage(response.body))),
+    );
   }
 
   Future<void> _openNotification(NotificationModel notification) async {
     // 1. Optimistic local update
-    final updatedLocal = notification.copyWith(readAt: DateTime.now().toIso8601String());
+    final updatedLocal = notification.copyWith(
+      readAt: DateTime.now().toIso8601String(),
+    );
     setState(() {
       _notifications = _notifications
           .map((item) => item.id == notification.id ? updatedLocal : item)
@@ -231,20 +238,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
     });
     final messenger = ScaffoldMessenger.of(context);
     if (status.isGranted) {
-      messenger
-          .showSnackBar(const SnackBar(content: Text('Izin notifikasi aktif')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Izin notifikasi aktif')),
+      );
       return;
     }
     if (status.isPermanentlyDenied) {
-      messenger.showSnackBar(SnackBar(
-        content: const Text(
-            'Izin notifikasi diblokir. Buka pengaturan untuk mengaktifkan.'),
-        action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Izin notifikasi diblokir. Buka pengaturan untuk mengaktifkan.',
+          ),
+          action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
+        ),
+      );
       return;
     }
     messenger.showSnackBar(
-        const SnackBar(content: Text('Izin notifikasi belum diberikan')));
+      const SnackBar(content: Text('Izin notifikasi belum diberikan')),
+    );
   }
 
   IconData _iconForType(String type) {
@@ -285,7 +297,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
               // Handle
               Center(
                 child: Container(
-                  width: 40, height: 4,
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: const Color(0xFFDDD0C2),
                     borderRadius: BorderRadius.circular(2),
@@ -296,31 +309,42 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Row(
                 children: [
                   Container(
-                    width: 52, height: 52,
+                    width: 52,
+                    height: 52,
                     decoration: BoxDecoration(
-                      color: _colorForType(notification.type)
-                          .withOpacity(0.1),
+                      color: _colorForType(
+                        notification.type,
+                      ).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(_iconForType(notification.type),
-                        color: _colorForType(notification.type), size: 24),
+                    child: Icon(
+                      _iconForType(notification.type),
+                      color: _colorForType(notification.type),
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(notification.title,
-                        style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            color: _kInk)),
+                    child: Text(
+                      notification.title,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        color: _kInk,
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              Text(formatNotificationDate(notification.createdAt),
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      color: _kMuted,
-                      fontWeight: FontWeight.w600)),
+              Text(
+                formatNotificationDate(notification.createdAt),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: _kMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -330,9 +354,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: _kBorder),
                 ),
-                child: Text(notification.message,
-                    style: const TextStyle(
-                        fontSize: 14.5, height: 1.5, color: _kInk)),
+                child: Text(
+                  notification.message,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.5,
+                    color: _kInk,
+                  ),
+                ),
               ),
               if (notification.actionUrl != null) ...[
                 const SizedBox(height: 18),
@@ -348,12 +377,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       backgroundColor: _kBrown,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       elevation: 0,
                     ),
-                    child: const Text('Lihat Detail',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 15)),
+                    child: const Text(
+                      'Lihat Detail',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -368,13 +402,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final role = (AuthService().getSession()?['role'] ?? '')
         .toString()
         .toLowerCase();
-    final isStaffOrAdmin = role == 'staf' || role == 'admin' || role == 'marketing';
+    final isStaffOrAdmin =
+        role == 'staf' || role == 'admin' || role == 'marketing';
 
     String route = actionUrl;
     if (actionUrl == '/consultations') {
       route = '/consultation';
-    } else if (actionUrl == '/surveys' || actionUrl == '/buyer-survey-requests') {
-      route = isStaffOrAdmin ? '/marketing-survey-requests' : '/buyer-survey-requests';
+    } else if (actionUrl == '/surveys' ||
+        actionUrl == '/buyer-survey-requests') {
+      route = isStaffOrAdmin
+          ? '/marketing-survey-requests'
+          : '/buyer-survey-requests';
     } else if (actionUrl == '/purchases' || actionUrl == '/purchase-status') {
       route = isStaffOrAdmin ? '/marketing-orders' : '/purchase-status';
     }
@@ -392,7 +430,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Detail notifikasi sudah dibuka')));
+      const SnackBar(content: Text('Detail notifikasi sudah dibuka')),
+    );
   }
 
   // ─── Build ─────────────────────────────────────────────────────────────────
@@ -506,7 +545,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
           builder: (ctx) {
             return StatefulBuilder(
               builder: (ctx, setSheetState) {
-                final isGranted = _notificationPermissionStatus?.isGranted ?? false;
+                final isGranted =
+                    _notificationPermissionStatus?.isGranted ?? false;
                 return SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
@@ -514,7 +554,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 40, height: 4,
+                          width: 40,
+                          height: 4,
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDDD0C2),
@@ -524,13 +565,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         Row(
                           children: [
                             Container(
-                              width: 48, height: 48,
+                              width: 48,
+                              height: 48,
                               decoration: BoxDecoration(
                                 color: _kCreamCard,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(Icons.notifications_active_rounded,
-                                  color: _kBrown, size: 24),
+                              child: const Icon(
+                                Icons.notifications_active_rounded,
+                                color: _kBrown,
+                                size: 24,
+                              ),
                             ),
                             const SizedBox(width: 16),
                             const Expanded(
@@ -558,7 +603,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             ),
                             Switch.adaptive(
                               value: isGranted,
-                              activeColor: _kBrown,
+                              activeThumbColor: _kBrown,
                               onChanged: (bool value) async {
                                 if (value) {
                                   await _requestNotificationPermission();
@@ -568,19 +613,33 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   final result = await showDialog<bool>(
                                     context: context,
                                     builder: (c) => AlertDialog(
-                                      title: const Text('Nonaktifkan Notifikasi'),
+                                      title: const Text(
+                                        'Nonaktifkan Notifikasi',
+                                      ),
                                       content: const Text(
-                                          'Untuk menonaktifkan notifikasi, Anda harus mengubahnya di pengaturan aplikasi.'),
+                                        'Untuk menonaktifkan notifikasi, Anda harus mengubahnya di pengaturan aplikasi.',
+                                      ),
                                       actions: [
                                         TextButton(
-                                          onPressed: () => Navigator.pop(c, false),
-                                          style: TextButton.styleFrom(foregroundColor: _kMuted),
+                                          onPressed: () =>
+                                              Navigator.pop(c, false),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: _kMuted,
+                                          ),
                                           child: const Text('Batal'),
                                         ),
                                         TextButton(
-                                          onPressed: () => Navigator.pop(c, true),
-                                          style: TextButton.styleFrom(foregroundColor: _kBrown),
-                                          child: const Text('Pengaturan', style: TextStyle(fontWeight: FontWeight.bold)),
+                                          onPressed: () =>
+                                              Navigator.pop(c, true),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: _kBrown,
+                                          ),
+                                          child: const Text(
+                                            'Pengaturan',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -654,7 +713,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 children: [
                   Center(
                     child: Container(
-                      width: 40, height: 4,
+                      width: 40,
+                      height: 4,
                       decoration: BoxDecoration(
                         color: const Color(0xFFDDD0C2),
                         borderRadius: BorderRadius.circular(2),
@@ -663,13 +723,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ),
                   const SizedBox(height: 24),
                   Container(
-                    width: 72, height: 72,
+                    width: 72,
+                    height: 72,
                     decoration: BoxDecoration(
                       color: _kCreamCard,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.inventory_2_outlined,
-                        color: _kBrown, size: 36),
+                    child: const Icon(
+                      Icons.inventory_2_outlined,
+                      color: _kBrown,
+                      size: 36,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -700,12 +764,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         backgroundColor: _kBrown,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         elevation: 0,
                       ),
-                      child: const Text('Tutup',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 15)),
+                      child: const Text(
+                        'Tutup',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -872,24 +941,17 @@ class _DayHeader extends StatelessWidget {
       padding: EdgeInsets.only(top: isWide ? 0 : 4, bottom: 6),
       child: Row(
         children: [
-          Text(label,
-              style: TextStyle(
-                fontSize: isWide ? 17 : 16,
-                fontWeight: FontWeight.w900,
-                color: _kInk,
-              )),
-          const SizedBox(width: 12),
-          Container(
-            width: 24,
-            height: 2,
-            color: const Color(0xFFF0A23A),
-          ),
-          Expanded(
-            child: Container(
-              height: 1, 
-              color: const Color(0xFFEBE0D3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isWide ? 17 : 16,
+              fontWeight: FontWeight.w900,
+              color: _kInk,
             ),
           ),
+          const SizedBox(width: 12),
+          Container(width: 24, height: 2, color: const Color(0xFFF0A23A)),
+          Expanded(child: Container(height: 1, color: const Color(0xFFEBE0D3))),
         ],
       ),
     );
@@ -927,9 +989,7 @@ class _NotificationCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(isWide ? 16 : 18),
             border: Border.all(
-              color: isUnread
-                  ? const Color(0xFFF0C97A)
-                  : _kBorder,
+              color: isUnread ? const Color(0xFFF0C97A) : _kBorder,
               width: isUnread ? 1.5 : 1,
             ),
           ),
@@ -941,7 +1001,7 @@ class _NotificationCard extends StatelessWidget {
                 width: isWide ? 46 : 50,
                 height: isWide ? 46 : 50,
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.1),
+                  color: iconColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(isWide ? 12 : 14),
                 ),
                 child: _NotificationAvatar(
@@ -955,30 +1015,38 @@ class _NotificationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(notification.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: isWide ? 14.5 : 15,
-                          color: _kInk,
-                        )),
+                    Text(
+                      notification.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: isWide ? 14.5 : 15,
+                        color: _kInk,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(notification.message,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13,
-                            height: 1.35,
-                            color: _kMuted,
-                            fontWeight: FontWeight.w500)),
+                    Text(
+                      notification.message,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: _kMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     if (isWide) ...[
                       const SizedBox(height: 6),
-                      Text(formatNotificationDate(notification.createdAt),
-                          style: const TextStyle(
-                              fontSize: 11.5,
-                              color: _kMuted,
-                              fontWeight: FontWeight.w500)),
+                      Text(
+                        formatNotificationDate(notification.createdAt),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: _kMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -991,21 +1059,30 @@ class _NotificationCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 8, height: 8,
+                        width: 8,
+                        height: 8,
                         decoration: BoxDecoration(
-                          color: isUnread ? const Color(0xFFF0A23A) : const Color(0xFFC4B5A5),
+                          color: isUnread
+                              ? const Color(0xFFF0A23A)
+                              : const Color(0xFFC4B5A5),
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(_shortDate(notification.createdAt),
-                          style: const TextStyle(
-                              fontSize: 12,
-                              color: _kMuted,
-                              fontWeight: FontWeight.w500)),
+                      Text(
+                        _shortDate(notification.createdAt),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: _kMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                       const SizedBox(width: 6),
-                      Icon(Icons.chevron_right_rounded,
-                          color: _kMuted.withOpacity(0.8), size: 18),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: _kMuted.withValues(alpha: 0.8),
+                        size: 18,
+                      ),
                     ],
                   ),
                 ],
@@ -1041,10 +1118,11 @@ class _NotificationAvatar extends StatelessWidget {
     if (url != null && url.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: Image.network(url,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                Icon(icon, color: iconColor, size: 22)),
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Icon(icon, color: iconColor, size: 22),
+        ),
       );
     }
     return Icon(icon, color: iconColor, size: 22);
@@ -1087,8 +1165,7 @@ class _LoadingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _kBorder),
       ),
-      child: const Center(
-          child: CircularProgressIndicator(color: _kBrown)),
+      child: const Center(child: CircularProgressIndicator(color: _kBrown)),
     );
   }
 }
@@ -1123,16 +1200,21 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: 64, color: const Color(0xFFD4C4B0)),
           const SizedBox(height: 16),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: _kInk)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: _kInk,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text(message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13.5, color: _kMuted)),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13.5, color: _kMuted),
+          ),
           if (actionLabel != null && onPressed != null) ...[
             const SizedBox(height: 20),
             ElevatedButton(
@@ -1142,12 +1224,17 @@ class _EmptyState extends StatelessWidget {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 28, vertical: 12),
+                  horizontal: 28,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-              child: Text(actionLabel!,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(
+                actionLabel!,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
           ],
         ],

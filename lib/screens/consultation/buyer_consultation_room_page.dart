@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/consultation_service.dart';
 import '../../widgets/braga_page_header.dart';

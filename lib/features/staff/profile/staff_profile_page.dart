@@ -2,7 +2,7 @@
 // STAFF PROFILE PAGE
 // ===============================
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'staff_profile_controller.dart';
 import 'staff_profile_header.dart';
@@ -56,7 +56,7 @@ class _StaffProfilePageState extends State<StaffProfilePage> {
   }
 
   void _showEditSheet(BuildContext ctx, StaffProfileController c) {
-    final nameCtrl  = TextEditingController(text: c.userName);
+    final nameCtrl = TextEditingController(text: c.userName);
     final phoneCtrl = TextEditingController(text: c.phone);
     final emailCtrl = TextEditingController(text: c.email);
 
@@ -65,7 +65,7 @@ class _StaffProfilePageState extends State<StaffProfilePage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _EditProfileSheet(
-        nameCtrl:  nameCtrl,
+        nameCtrl: nameCtrl,
         phoneCtrl: phoneCtrl,
         emailCtrl: emailCtrl,
       ),
@@ -94,11 +94,7 @@ class _PageTitle extends StatelessWidget {
         SizedBox(height: 6),
         Text(
           'Kelola informasi akun, kontak kerja, dan akses fitur penjualan.',
-          style: TextStyle(
-            fontSize: 13,
-            color: Color(0xFF8A7563),
-            height: 1.4,
-          ),
+          style: TextStyle(fontSize: 13, color: Color(0xFF8A7563), height: 1.4),
         ),
       ],
     );
@@ -161,10 +157,14 @@ class _OperationalMenuRow extends StatelessWidget {
 
         if (isMobile) {
           return Column(
-            children: items.map((item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _MenuCard(data: item),
-            )).toList(),
+            children: items
+                .map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _MenuCard(data: item),
+                  ),
+                )
+                .toList(),
           );
         }
 
@@ -222,7 +222,7 @@ class _MenuCard extends StatelessWidget {
           border: Border.all(color: const Color(0xFFEDE0D4)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFCB7D2A).withOpacity(0.05),
+              color: const Color(0xFFCB7D2A).withValues(alpha: 0.05),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -237,7 +237,7 @@ class _MenuCard extends StatelessWidget {
               child: Icon(
                 data.watermarkIcon,
                 size: 110,
-                color: data.iconColor.withOpacity(0.08),
+                color: data.iconColor.withValues(alpha: 0.08),
               ),
             ),
 
@@ -258,11 +258,7 @@ class _MenuCard extends StatelessWidget {
                           color: data.iconBg,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          data.icon,
-                          size: 24,
-                          color: data.iconColor,
-                        ),
+                        child: Icon(data.icon, size: 24, color: data.iconColor),
                       ),
 
                       Container(
@@ -351,10 +347,7 @@ class _AksesFiturCard extends StatelessWidget {
 
           const Text(
             'Akses cepat ke fitur pendukung akun dan sistem.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF8A7563),
-            ),
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A7563)),
           ),
 
           const SizedBox(height: 16),
@@ -366,13 +359,17 @@ class _AksesFiturCard extends StatelessWidget {
 
               if (isMobile) {
                 return Column(
-                  children: menus.map((m) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _AksesTile(
-                      menu: m,
-                      onTap: () => _handleMenuTap(context, m),
-                    ),
-                  )).toList(),
+                  children: menus
+                      .map(
+                        (m) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _AksesTile(
+                            menu: m,
+                            onTap: () => _handleMenuTap(context, m),
+                          ),
+                        ),
+                      )
+                      .toList(),
                 );
               }
 
@@ -409,9 +406,7 @@ class _AksesFiturCard extends StatelessWidget {
             'Keluar',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
-          content: const Text(
-            'Apakah Anda yakin ingin logout dari akun ini?',
-          ),
+          content: const Text('Apakah Anda yakin ingin logout dari akun ini?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -435,11 +430,7 @@ class _AksesFiturCard extends StatelessWidget {
       if (confirm == true) {
         await controller.logout();
         if (context.mounted) {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            '/login',
-            (_) => false,
-          );
+          Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
         }
       }
       return;
@@ -484,11 +475,7 @@ class _AksesTile extends StatelessWidget {
                 color: menu.iconBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                menu.icon,
-                size: 20,
-                color: menu.iconColor,
-              ),
+              child: Icon(menu.icon, size: 20, color: menu.iconColor),
             ),
 
             const SizedBox(width: 12),

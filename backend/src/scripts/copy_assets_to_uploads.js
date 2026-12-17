@@ -4,41 +4,34 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '../../../');
 const assetsDir = path.join(repoRoot, 'assets', 'images');
 const uploadsDir = path.join(repoRoot, 'backend', 'uploads', 'properties');
-
-const filesToCopy = [
-  '1.jpg',
-  '2.jpg',
-  '3.jpg',
-  '4.jpg',
-  '5.jpg',
-  'home.jpg',
-  'splash.jpg',
-  'dapur.jpg',
-  'kamar mandi.jpg',
-  'kamar tidur 1.jpg',
-  'kamar tidur 2.jpg',
-  'ruang eluarga.jpg',
-  'ruang tamu.jpg',
-  'home atas.jpg'
-];
+const ALLOWED_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
 async function copyFiles() {
   try {
+    if (!fs.existsSync(assetsDir)) {
+      console.error('Folder assets/images tidak ditemukan:', assetsDir);
+      process.exit(1);
+    }
+
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
-    for (const file of filesToCopy) {
-      const src = path.join(assetsDir, file);
-      const dest = path.join(uploadsDir, file);
-      if (!fs.existsSync(src)) {
-        console.warn('Source missing:', src);
-        continue;
-      }
+    const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
+    let copied = 0;
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const ext = path.extname(entry.name).toLowerCase();
+      if (!ALLOWED_EXT.has(ext)) continue;
+
+      const src = path.join(assetsDir, entry.name);
+      const dest = path.join(uploadsDir, entry.name);
       fs.copyFileSync(src, dest);
-      console.log('Copied', file);
+      copied += 1;
     }
-    console.log('Asset copy complete');
+
+    console.log(`Berhasil menyalin ${copied} file gambar ke ${uploadsDir}`);
   } catch (err) {
     console.error('Error copying assets:', err);
     process.exit(1);

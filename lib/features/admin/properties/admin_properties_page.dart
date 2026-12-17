@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../models/admin_models.dart';
@@ -38,7 +38,12 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
     'Booking',
     'Terjual',
   ];
-  static const _sortOptions = ['Terbaru', 'Terlama', 'Harga Tertinggi', 'Harga Terendah'];
+  static const _sortOptions = [
+    'Terbaru',
+    'Terlama',
+    'Harga Tertinggi',
+    'Harga Terendah',
+  ];
 
   @override
   void initState() {
@@ -112,10 +117,7 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
       if (_selectedStatus == 'Terjual') filterDbStatus = 'sold';
 
       result = result
-          .where(
-            (p) =>
-                p.status.toLowerCase() == filterDbStatus,
-          )
+          .where((p) => p.status.toLowerCase() == filterDbStatus)
           .toList();
     }
 
@@ -171,7 +173,9 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
         content: Row(
           children: [
             Icon(
-              isError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+              isError
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_rounded,
               color: Colors.white,
               size: 18,
             ),
@@ -188,8 +192,9 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
             ),
           ],
         ),
-        backgroundColor:
-            isError ? const Color(0xFFC74C4C) : const Color(0xFF4C7C4C),
+        backgroundColor: isError
+            ? const Color(0xFFC74C4C)
+            : const Color(0xFF4C7C4C),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -220,7 +225,8 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
             padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
             child: BragaPageHeader(
               title: 'Kelola Data Properti',
-              subtitle: 'Kelola, pantau, dan perbarui seluruh data properti Anda dengan mudah.',
+              subtitle:
+                  'Kelola, pantau, dan perbarui seluruh data properti Anda dengan mudah.',
               onBack: () => Navigator.maybePop(context),
             ),
           ),
@@ -240,9 +246,7 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
           ),
 
           // ── List ─────────────────────────────────────────────────────────────
-          Expanded(
-            child: _buildBody(),
-          ),
+          Expanded(child: _buildBody()),
         ],
       ),
       floatingActionButton: _buildFAB(),
@@ -254,14 +258,12 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
       return const _PropertyListSkeleton();
     }
     if (_errorMessage != null) {
-      return _ErrorState(
-        message: _errorMessage!,
-        onRetry: _loadProperties,
-      );
+      return _ErrorState(message: _errorMessage!, onRetry: _loadProperties);
     }
     if (_filteredProperties.isEmpty) {
       return _EmptyState(
-        isFiltered: _searchController.text.isNotEmpty ||
+        isFiltered:
+            _searchController.text.isNotEmpty ||
             _selectedStatus != 'Semua Status',
         onReset: () {
           _searchController.clear();
@@ -548,10 +550,7 @@ class _PropertyListItem extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        _PropertyMenuButton(
-                          onEdit: onEdit,
-                          onDelete: onDelete,
-                        ),
+                        _PropertyMenuButton(onEdit: onEdit, onDelete: onDelete),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -843,7 +842,11 @@ class _PropertyMenuButton extends StatelessWidget {
           height: 42,
           child: Row(
             children: const [
-              Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFC74C4C)),
+              Icon(
+                Icons.delete_outline_rounded,
+                size: 16,
+                color: Color(0xFFC74C4C),
+              ),
               SizedBox(width: 10),
               Text(
                 'Hapus Properti',
@@ -931,10 +934,7 @@ class _EmptyState extends StatelessWidget {
                   ? 'Coba ubah filter atau kata pencarian Anda'
                   : 'Tambahkan properti pertama Anda',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF9E856C),
-              ),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF9E856C)),
             ),
             if (isFiltered) ...[
               const SizedBox(height: 16),

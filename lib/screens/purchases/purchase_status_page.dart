@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -100,7 +100,10 @@ class _PurchaseStatusPageState extends State<PurchaseStatusPage> {
                   colors: [Color(0xFFF8F3EC), Color(0xFFFDFBF8)],
                 ),
               ),
-              child: RefreshIndicator(onRefresh: _loadOrders, child: _buildBody()),
+              child: RefreshIndicator(
+                onRefresh: _loadOrders,
+                child: _buildBody(),
+              ),
             ),
           ),
         ],
@@ -177,34 +180,35 @@ class _PurchaseStatusPageState extends State<PurchaseStatusPage> {
           ),
         ),
         const SizedBox(height: 12),
-        ..._orders.skip(1).map(
-          (order) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _PurchaseStatusTile(
-              order: order,
-              formatDate: _formatDate,
-              formatPrice: _formatPrice,
-              onOpenDetail: () => Navigator.pushNamed(
-                context,
-                '/purchase-detail',
-                arguments: order.id,
-              ).then((_) => _loadOrders()),
-              onUploadProof: order.canUploadProof
-                  ? () => Navigator.pushNamed(
-                      context,
-                      '/upload-payment',
-                      arguments: order,
-                    ).then((_) => _loadOrders())
-                  : null,
+        ..._orders
+            .skip(1)
+            .map(
+              (order) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _PurchaseStatusTile(
+                  order: order,
+                  formatDate: _formatDate,
+                  formatPrice: _formatPrice,
+                  onOpenDetail: () => Navigator.pushNamed(
+                    context,
+                    '/purchase-detail',
+                    arguments: order.id,
+                  ).then((_) => _loadOrders()),
+                  onUploadProof: order.canUploadProof
+                      ? () => Navigator.pushNamed(
+                          context,
+                          '/upload-payment',
+                          arguments: order,
+                        ).then((_) => _loadOrders())
+                      : null,
+                ),
+              ),
             ),
-          ),
-        ),
         const SizedBox(height: 22),
         const _SupportCard(),
       ],
     );
   }
-
 }
 
 class _StatusHeroCard extends StatelessWidget {
@@ -238,7 +242,7 @@ class _StatusHeroCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE6DACB)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF8E4E16).withOpacity(0.06),
+            color: const Color(0xFF8E4E16).withValues(alpha: 0.06),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -406,8 +410,8 @@ class _StatusHeroCard extends StatelessWidget {
               child: Text(
                 onUploadProof == null
                     ? order.isCancelled
-                        ? 'Pesanan Dibatalkan'
-                        : 'Bukti Sedang Diproses'
+                          ? 'Pesanan Dibatalkan'
+                          : 'Bukti Sedang Diproses'
                     : 'Upload Bukti Pembayaran',
                 style: const TextStyle(
                   fontSize: 13,
@@ -571,10 +575,7 @@ class _PurchaseStatusTile extends StatelessWidget {
 }
 
 class _StatusInfoCard extends StatelessWidget {
-  const _StatusInfoCard({
-    required this.title,
-    required this.rows,
-  });
+  const _StatusInfoCard({required this.title, required this.rows});
 
   final String title;
   final List<Widget> rows;
@@ -707,7 +708,10 @@ class _StatusSummaryRow extends StatelessWidget {
     return _StatusInfoCard(
       title: 'Status Pembayaran',
       rows: [
-        _InfoRow(label: 'Total Pembayaran', value: formatPrice(order.payableAmount)),
+        _InfoRow(
+          label: 'Total Pembayaran',
+          value: formatPrice(order.payableAmount),
+        ),
         _InfoRow(label: 'Metode Pembayaran', value: order.paymentMethod),
         _InfoRow(label: 'Batas Bayar', value: formatDate(order.paymentDueAt)),
         _InfoRow(label: 'Status', value: statusLabel(order.status)),
@@ -795,7 +799,10 @@ class _SupportCard extends StatelessWidget {
               onPressed: () => Navigator.pushNamed(context, '/consultation'),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF8E4E16),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -1146,7 +1153,7 @@ class _TimelineStep extends StatelessWidget {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.14),
+            color: color.withValues(alpha: 0.14),
             shape: BoxShape.circle,
           ),
           child: Icon(data.icon, size: 17, color: color),

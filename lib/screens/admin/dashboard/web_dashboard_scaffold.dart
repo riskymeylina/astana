@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'views/staff_dashboard_main_view.dart';
 import '../../../services/auth_service.dart';
 import 'web_sidebar.dart';
@@ -16,7 +16,7 @@ import '../../notifications/notifications_page.dart';
 class WebDashboardScaffold extends StatefulWidget {
   final int initialIndex;
 
-  const WebDashboardScaffold({Key? key, this.initialIndex = 0}) : super(key: key);
+  const WebDashboardScaffold({super.key, this.initialIndex = 0});
 
   @override
   State<WebDashboardScaffold> createState() => _WebDashboardScaffoldState();
@@ -59,13 +59,16 @@ class _WebDashboardScaffoldState extends State<WebDashboardScaffold> {
     }
   }
 
-Widget _buildContent() {
+  Widget _buildContent() {
     // Determine view based on role
     final isStaff = _userRole.toLowerCase().contains('staf');
     if (isStaff) {
       switch (_selectedIndex) {
         case 0:
-          return StaffDashboardMainView(userName: _userName, userRole: _userRole);
+          return StaffDashboardMainView(
+            userName: _userName,
+            userRole: _userRole,
+          );
         case 1:
           return const MarketingSurveyRequestsPage();
         case 2:
@@ -75,7 +78,10 @@ Widget _buildContent() {
         case 4:
           return const MarketingTransactionRecapPage();
         default:
-          return StaffDashboardMainView(userName: _userName, userRole: _userRole);
+          return StaffDashboardMainView(
+            userName: _userName,
+            userRole: _userRole,
+          );
       }
     }
     // Default admin view
@@ -97,9 +103,6 @@ Widget _buildContent() {
     }
   }
 
-
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,9 +116,7 @@ Widget _buildContent() {
             userRole: _userRole,
             onLogout: _onLogout,
           ),
-          Expanded(
-            child: _buildContent(),
-          ),
+          Expanded(child: _buildContent()),
         ],
       ),
     );

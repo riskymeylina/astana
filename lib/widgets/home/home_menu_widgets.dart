@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'home_models.dart';
 
@@ -102,85 +102,87 @@ class HomeProfileMenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE7CCAE)),
+        side: const BorderSide(color: Color(0xFFE7CCAE)),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE9C9),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 18, color: const Color(0xFF8E4E16)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF3A2B1F),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ...items.asMap().entries.map((entry) {
-            final index = entry.key;
-            final item = entry.value;
-            return Column(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Row(
               children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-                  minLeadingWidth: 24,
-                  leading: Icon(
-                    item.icon,
-                    size: 18,
-                    color: const Color(0xFF8A5525),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE9C9),
+                    borderRadius: BorderRadius.circular(9),
                   ),
-                  title: Text(
-                    item.label,
+                  child: Icon(icon, size: 18, color: const Color(0xFF8E4E16)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
                     style: const TextStyle(
-                      fontSize: 13.8,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF574332),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF3A2B1F),
                     ),
                   ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFFB88D65),
-                  ),
-                  onTap: () {
-                    if (item.route != null && item.route!.isNotEmpty) {
-                      Navigator.pushNamed(context, item.route!);
-                      return;
-                    }
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${item.label} akan dibuat bertahap.'),
-                      ),
-                    );
-                  },
                 ),
-                if (index != items.length - 1)
-                  const Divider(height: 1, color: Color(0xFFF0E1CF)),
               ],
-            );
-          }),
-        ],
+            ),
+            const SizedBox(height: 8),
+            ...items.asMap().entries.map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+              return Column(
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+                    minLeadingWidth: 24,
+                    leading: Icon(
+                      item.icon,
+                      size: 18,
+                      color: const Color(0xFF8A5525),
+                    ),
+                    title: Text(
+                      item.label,
+                      style: const TextStyle(
+                        fontSize: 13.8,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF574332),
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFFB88D65),
+                    ),
+                    onTap: () {
+                      if (item.route != null && item.route!.isNotEmpty) {
+                        Navigator.pushNamed(context, item.route!);
+                        return;
+                      }
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${item.label} akan dibuat bertahap.'),
+                        ),
+                      );
+                    },
+                  ),
+                  if (index != items.length - 1)
+                    const Divider(height: 1, color: Color(0xFFF0E1CF)),
+                ],
+              );
+            }),
+          ],
+        ),
       ),
     );
   }

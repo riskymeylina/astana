@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../services/auth_service.dart';
 
@@ -59,9 +59,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                body['message'] ?? 'Gagal mengunggah foto profil.',
-              ),
+              content: Text(body['message'] ?? 'Gagal mengunggah foto profil.'),
               backgroundColor: Colors.red,
             ),
           );
@@ -104,7 +102,10 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
                 ),
                 const SizedBox(height: 12),
                 ListTile(
-                  leading: const Icon(Icons.photo_library_rounded, color: Color(0xFF8E4E16)),
+                  leading: const Icon(
+                    Icons.photo_library_rounded,
+                    color: Color(0xFF8E4E16),
+                  ),
                   title: const Text('Pilih dari Galeri'),
                   onTap: () {
                     Navigator.pop(context);
@@ -112,7 +113,10 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.photo_camera_rounded, color: Color(0xFF8E4E16)),
+                  leading: const Icon(
+                    Icons.photo_camera_rounded,
+                    color: Color(0xFF8E4E16),
+                  ),
                   title: const Text('Ambil dari Kamera'),
                   onTap: () {
                     Navigator.pop(context);

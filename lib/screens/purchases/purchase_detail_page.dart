@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -237,7 +237,7 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1F7A45).withOpacity(0.12),
+                    color: const Color(0xFF1F7A45).withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -395,7 +395,7 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFC0392B).withOpacity(0.10),
+                    color: const Color(0xFFC0392B).withValues(alpha: 0.10),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -712,7 +712,7 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF5C1E04).withOpacity(0.18),
+              color: const Color(0xFF5C1E04).withValues(alpha: 0.18),
               blurRadius: 24,
               offset: const Offset(0, 12),
             ),
@@ -726,9 +726,11 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.16),
+                  color: Colors.white.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withOpacity(0.12)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
                 ),
                 child: const Icon(
                   Icons.arrow_back,
@@ -1640,7 +1642,7 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
                             colors: [
-                              Colors.black.withOpacity(0.55),
+                              Colors.black.withValues(alpha: 0.55),
                               Colors.transparent,
                             ],
                           ),
@@ -2108,7 +2110,7 @@ class _Card extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (trailing != null) trailing!,
+                  ?trailing,
                 ],
               ),
             ),

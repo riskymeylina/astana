@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/property_model.dart';
 import '../../services/property_service.dart';
 import '../../widgets/braga_page_header.dart';
 import '../../widgets/property_filter_sheet.dart';
+import '../../widgets/property_image.dart';
 
 class PropertySearchPage extends StatefulWidget {
   final String? initialQuery;
@@ -127,11 +128,13 @@ class _PropertySearchPageState extends State<PropertySearchPage> {
       filters.add('Kategori: ${widget.initialCategory}');
     }
     if (widget.brand?.isNotEmpty == true) filters.add(widget.brand!);
-    
+
     if (_selectedStatus != null) {
       final s = _selectedStatus!.toLowerCase();
       if (s == 'available' || s == 'tersedia') filters.add('Status: Tersedia');
-      if (s == 'booking' || s == 'sedang dibooking') filters.add('Status: Dipesan');
+      if (s == 'booking' || s == 'sedang dibooking') {
+        filters.add('Status: Dipesan');
+      }
       if (s == 'sold' || s == 'terjual') filters.add('Status: Terjual');
     }
     if (_minPrice != null && _maxPrice != null) {
@@ -155,8 +158,12 @@ class _PropertySearchPageState extends State<PropertySearchPage> {
     }
     if (_selectedSortBy != null && _selectedSortBy != 'latest') {
       if (widget.title != 'Harga Terjangkau') {
-        if (_selectedSortBy == 'price_low') filters.add('Urutan: Harga Terendah');
-        if (_selectedSortBy == 'price_high') filters.add('Urutan: Harga Tertinggi');
+        if (_selectedSortBy == 'price_low') {
+          filters.add('Urutan: Harga Terendah');
+        }
+        if (_selectedSortBy == 'price_high') {
+          filters.add('Urutan: Harga Tertinggi');
+        }
       }
     }
     return filters;
@@ -291,7 +298,9 @@ class _PropertyResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = property.gallery.isNotEmpty ? property.gallery.first.imageUrl : '';
+    final imageUrl = property.gallery.isNotEmpty
+        ? property.gallery.first.imageUrl
+        : '';
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(18),
@@ -308,25 +317,18 @@ class _PropertyResultCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        width: 88,
-                        height: 88,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 88,
-                          height: 88,
-                          color: const Color(0xFFF0E0CF),
-                          child: const Icon(Icons.image_not_supported_rounded),
-                        ),
-                      )
-                    : Container(
-                        width: 88,
-                        height: 88,
-                        color: const Color(0xFFF0E0CF),
-                        child: const Icon(Icons.apartment_rounded),
-                      ),
+                child: PropertyImage(
+                  imageUrl: imageUrl,
+                  width: 88,
+                  height: 88,
+                  fit: BoxFit.cover,
+                  placeholder: Container(
+                    width: 88,
+                    height: 88,
+                    color: const Color(0xFFF0E0CF),
+                    child: const Icon(Icons.image_not_supported_rounded),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

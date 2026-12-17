@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'models/purchase_order_model.dart';
@@ -134,18 +134,13 @@ Route<dynamic> _buildGuardedRoute({
 }) {
   final routeName = settings.name ?? '';
   if (_publicRoutes.contains(routeName)) {
-    return MaterialPageRoute(
-      settings: settings,
-      builder: builder,
-    );
+    return MaterialPageRoute(settings: settings, builder: builder);
   }
 
   return MaterialPageRoute(
     settings: settings,
-    builder: (context) => GuardedRouteWidget(
-      settings: settings,
-      builder: builder,
-    ),
+    builder: (context) =>
+        GuardedRouteWidget(settings: settings, builder: builder),
   );
 }
 
@@ -180,9 +175,7 @@ class _GuardedRouteWidgetState extends State<GuardedRouteWidget> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
@@ -190,8 +183,7 @@ class _GuardedRouteWidgetState extends State<GuardedRouteWidget> {
         final session = snapshot.data;
 
         final hasSession =
-            session != null &&
-            (session['token'] ?? '').toString().isNotEmpty;
+            session != null && (session['token'] ?? '').toString().isNotEmpty;
 
         final isVerified =
             (session?['sessionState'] ?? '').toString() ==
@@ -242,7 +234,10 @@ class _GuardedRouteWidgetState extends State<GuardedRouteWidget> {
         };
 
         if (staffAllowedMarketingRoutes.contains(routeName)) {
-          if (role == 'marketing' || role == 'staf' || role == 'staff' || role == 'admin') {
+          if (role == 'marketing' ||
+              role == 'staf' ||
+              role == 'staff' ||
+              role == 'admin') {
             return widget.builder(context);
           }
           return _errorPage('Anda tidak memiliki akses ke halaman ini');
@@ -257,7 +252,10 @@ class _GuardedRouteWidgetState extends State<GuardedRouteWidget> {
           return _errorPage('Akses Admin Ditolak');
         }
 
-        if (isStaffRoute && role != 'staff' && role != 'staf' && role != 'admin') {
+        if (isStaffRoute &&
+            role != 'staff' &&
+            role != 'staf' &&
+            role != 'admin') {
           return _errorPage('Akses Staf Ditolak');
         }
 
@@ -324,9 +322,7 @@ class MyApp extends StatelessWidget {
       title: 'Penjualan Properti',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFFDD096),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFDD096)),
         fontFamily: 'TomatoGrotesk',
         textTheme: Typography.blackMountainView.apply(
           fontFamily: 'TomatoGrotesk',
@@ -340,17 +336,13 @@ class MyApp extends StatelessWidget {
 
           if (propertyId == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'ID properti tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('ID properti tidak ditemukan'),
             );
           }
 
           return _buildGuardedRoute(
             settings: settings,
-            builder: (_) => PropertyDetailPage(
-              propertyId: propertyId,
-            ),
+            builder: (_) => PropertyDetailPage(propertyId: propertyId),
           );
         }
 
@@ -388,7 +380,9 @@ class MyApp extends StatelessWidget {
 
               if (propertyId != null || propertyTitle != null) {
                 if (role != UserRoles.pembeli) {
-                  return _errorPage('Akses Konsultasi Properti Hanya untuk Pembeli');
+                  return _errorPage(
+                    'Akses Konsultasi Properti Hanya untuk Pembeli',
+                  );
                 }
                 return ConsultationPage(
                   propertyId: propertyId,
@@ -424,17 +418,14 @@ class MyApp extends StatelessWidget {
 
           if (consultationId == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data konsultasi tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data konsultasi tidak ditemukan'),
             );
           }
 
           return _buildGuardedRoute(
             settings: settings,
-            builder: (_) => ConsultationDetailPage(
-              consultationId: consultationId,
-            ),
+            builder: (_) =>
+                ConsultationDetailPage(consultationId: consultationId),
           );
         }
 
@@ -454,9 +445,7 @@ class MyApp extends StatelessWidget {
 
           if (propertyId is! int || propertyTitle is! String) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data properti tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data properti tidak ditemukan'),
             );
           }
 
@@ -484,9 +473,7 @@ class MyApp extends StatelessWidget {
 
           if (args == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data survei tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data survei tidak ditemukan'),
             );
           }
 
@@ -494,11 +481,11 @@ class MyApp extends StatelessWidget {
           final propertyId = args['propertyId'];
           final propertyTitle = args['propertyTitle'];
 
-          if (surveyId is! int || propertyId is! int || propertyTitle is! String) {
+          if (surveyId is! int ||
+              propertyId is! int ||
+              propertyTitle is! String) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Parameter survei tidak valid',
-              ),
+              builder: (_) => _errorPage('Parameter survei tidak valid'),
             );
           }
 
@@ -518,9 +505,7 @@ class MyApp extends StatelessWidget {
 
           if (args == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data properti tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data properti tidak ditemukan'),
             );
           }
 
@@ -541,17 +526,13 @@ class MyApp extends StatelessWidget {
 
           if (order == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data pemesanan tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data pemesanan tidak ditemukan'),
             );
           }
 
           return _buildGuardedRoute(
             settings: settings,
-            builder: (_) => UploadPaymentPage(
-              order: order,
-            ),
+            builder: (_) => UploadPaymentPage(order: order),
           );
         }
 
@@ -561,17 +542,13 @@ class MyApp extends StatelessWidget {
 
           if (purchaseId == null) {
             return MaterialPageRoute(
-              builder: (_) => _errorPage(
-                'Data pemesanan tidak ditemukan',
-              ),
+              builder: (_) => _errorPage('Data pemesanan tidak ditemukan'),
             );
           }
 
           return _buildGuardedRoute(
             settings: settings,
-            builder: (_) => PurchaseDetailPage(
-              purchaseId: purchaseId,
-            ),
+            builder: (_) => PurchaseDetailPage(purchaseId: purchaseId),
           );
         }
 
@@ -597,10 +574,10 @@ class MyApp extends StatelessWidget {
           '/reset-password': (_) => const ResetPasswordScreen(),
 
           '/home': (context) {
-            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-            return HomePage(
-              initialIndex: args?['selectedIndex'] as int? ?? 0,
-            );
+            final args =
+                ModalRoute.of(context)?.settings.arguments
+                    as Map<String, dynamic>?;
+            return HomePage(initialIndex: args?['selectedIndex'] as int? ?? 0);
           },
 
           '/dashboard': (_) => const WebDashboardScaffold(),
@@ -625,16 +602,21 @@ class MyApp extends StatelessWidget {
           '/property-preferences': (_) => const PropertyPreferencesPage(),
           '/buyer-administration': (_) => const BuyerAdministrationPage(),
           '/buyer-survey-requests': (_) => const BuyerSurveyRequestsPage(),
-          '/marketing-survey-requests': (_) => const MarketingSurveyRequestsPage(),
-          '/buyer-consultation-requests': (_) => const BuyerConsultationRequestsPage(),
+          '/marketing-survey-requests': (_) =>
+              const MarketingSurveyRequestsPage(),
+          '/buyer-consultation-requests': (_) =>
+              const BuyerConsultationRequestsPage(),
           '/manage-consultations': (_) => const ManageConsultationsPage(),
           '/staff/konsultasi': (_) => const ManageConsultationsPage(),
           '/purchase-status': (_) => const PurchaseStatusPage(),
           '/manage-purchases': (_) => const ManagePurchasesPage(),
           '/marketing-orders': (_) => const MarketingOrdersPage(),
-          '/marketing-property-availability': (_) => const MarketingPropertyAvailabilityPage(),
-          '/staff/ketersediaan-properti': (_) => const MarketingPropertyAvailabilityPage(),
-          '/marketing-transaction-recap': (_) => const MarketingTransactionRecapPage(),
+          '/marketing-property-availability': (_) =>
+              const MarketingPropertyAvailabilityPage(),
+          '/staff/ketersediaan-properti': (_) =>
+              const MarketingPropertyAvailabilityPage(),
+          '/marketing-transaction-recap': (_) =>
+              const MarketingTransactionRecapPage(),
 
           // PERBAIKAN ROUTE: 'const' sekarang valid kembali karena class target sukses ter-import
           '/admin/properties': (_) => const AdminPropertiesPage(),
@@ -646,23 +628,18 @@ class MyApp extends StatelessWidget {
           '/admin/reports/global': (_) => const GlobalReportPage(),
           '/admin/reports/sales': (_) => const SalesReportPage(),
           '/admin/reports/availability': (_) => const AvailabilityReportPage(),
-              '/admin/transactions': (_) => const TransactionsPage(),
+          '/admin/transactions': (_) => const TransactionsPage(),
         };
 
         final builder = builders[settings.name];
 
         if (builder == null) {
           return MaterialPageRoute(
-            builder: (_) => _errorPage(
-              'Halaman tidak ditemukan',
-            ),
+            builder: (_) => _errorPage('Halaman tidak ditemukan'),
           );
         }
 
-        return _buildGuardedRoute(
-          settings: settings,
-          builder: builder,
-        );
+        return _buildGuardedRoute(settings: settings, builder: builder);
       },
     );
   }

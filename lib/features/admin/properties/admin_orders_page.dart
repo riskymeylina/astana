@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:math' as math;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -198,12 +198,16 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
   int get _totalConfirmed =>
       _allOrders.where((o) => o.status == OrderStatus.dikonfirmasi).length;
-  int get _totalPending =>
-      _allOrders.where((o) => o.status == OrderStatus.sedangDiverifikasi || o.status == OrderStatus.pending).length;
+  int get _totalPending => _allOrders
+      .where(
+        (o) =>
+            o.status == OrderStatus.sedangDiverifikasi ||
+            o.status == OrderStatus.pending,
+      )
+      .length;
   int get _totalCancelled =>
       _allOrders.where((o) => o.status == OrderStatus.dibatalkan).length;
-  int get _totalValue =>
-      _allOrders.fold(0, (sum, o) => sum + o.orderValue);
+  int get _totalValue => _allOrders.fold(0, (sum, o) => sum + o.orderValue);
 
   String _formatCurrency(int value) {
     final formatted = value.toString().replaceAllMapped(
@@ -278,8 +282,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                     onStatusChanged: (v) =>
                         setState(() => _selectedStatus = v ?? _selectedStatus),
                     onPaymentMethodChanged: (v) => setState(
-                      () => _selectedPaymentMethod =
-                          v ?? _selectedPaymentMethod,
+                      () =>
+                          _selectedPaymentMethod = v ?? _selectedPaymentMethod,
                     ),
                     onApply: () => setState(() => _currentPage = 1),
                     onReset: () => setState(() {
@@ -428,16 +432,9 @@ class _OrdersHeroBanner extends StatelessWidget {
         child: Stack(
           children: [
             // Decorative background
-            Positioned.fill(
-              child: CustomPaint(painter: _HeroBgPainter()),
-            ),
+            Positioned.fill(child: CustomPaint(painter: _HeroBgPainter())),
             // Icons on right
-            const Positioned(
-              right: 16,
-              top: 0,
-              bottom: 0,
-              child: _HeroIcons(),
-            ),
+            const Positioned(right: 16, top: 0, bottom: 0, child: _HeroIcons()),
             // Content
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 140, 20),
@@ -561,9 +558,7 @@ class _HeroIconBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
       ),
       child: Icon(icon, color: Colors.white.withValues(alpha: 0.7), size: 18),
     );
@@ -1190,9 +1185,7 @@ class _OrdersTable extends StatelessWidget {
             decoration: const BoxDecoration(
               color: Color(0xFFFAF5F0),
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFECDDCC)),
-              ),
+              border: Border(bottom: BorderSide(color: Color(0xFFECDDCC))),
             ),
             child: const Row(
               children: [
@@ -1273,9 +1266,7 @@ class _OrderRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(
-                bottom: BorderSide(color: Color(0xFFF4EAE0)),
-              ),
+            : const Border(bottom: BorderSide(color: Color(0xFFF4EAE0))),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1611,13 +1602,13 @@ class _PaymentStatusBadge extends StatelessWidget {
     final bg = isLunas
         ? const Color(0xFFE6F7EE)
         : isMenunggu
-            ? const Color(0xFFFFF5E0)
-            : const Color(0xFFFFEAEA);
+        ? const Color(0xFFFFF5E0)
+        : const Color(0xFFFFEAEA);
     final fg = isLunas
         ? const Color(0xFF2D9B5A)
         : isMenunggu
-            ? const Color(0xFFD48A00)
-            : const Color(0xFFC74C4C);
+        ? const Color(0xFFD48A00)
+        : const Color(0xFFC74C4C);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
@@ -1627,11 +1618,7 @@ class _PaymentStatusBadge extends StatelessWidget {
       ),
       child: Text(
         status,
-        style: TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }
@@ -1670,9 +1657,11 @@ class _PaginationRow extends StatelessWidget {
     } else {
       pages.add(1);
       if (currentPage > 3) pages.add(null); // ellipsis
-      for (int i = math.max(2, currentPage - 1);
-          i <= math.min(totalPages - 1, currentPage + 1);
-          i++) {
+      for (
+        int i = math.max(2, currentPage - 1);
+        i <= math.min(totalPages - 1, currentPage + 1);
+        i++
+      ) {
         pages.add(i);
       }
       if (currentPage < totalPages - 2) pages.add(null); // ellipsis
@@ -1690,16 +1679,16 @@ class _PaginationRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _PageButton(
-              child: const Icon(
-                Icons.chevron_left_rounded,
-                size: 18,
-                color: Color(0xFF6B5240),
-              ),
               isActive: false,
               isDisabled: currentPage == 1,
               onTap: () {
                 if (currentPage > 1) onPageChanged(currentPage - 1);
               },
+              child: const Icon(
+                Icons.chevron_left_rounded,
+                size: 18,
+                color: Color(0xFF6B5240),
+              ),
             ),
             const SizedBox(width: 6),
             ...pages.map((p) {
@@ -1719,6 +1708,9 @@ class _PaginationRow extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: _PageButton(
+                  isActive: p == currentPage,
+                  isDisabled: false,
+                  onTap: () => onPageChanged(p),
                   child: Text(
                     p.toString(),
                     style: TextStyle(
@@ -1729,23 +1721,20 @@ class _PaginationRow extends StatelessWidget {
                           : const Color(0xFF6B5240),
                     ),
                   ),
-                  isActive: p == currentPage,
-                  isDisabled: false,
-                  onTap: () => onPageChanged(p),
                 ),
               );
             }),
             _PageButton(
-              child: const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: Color(0xFF6B5240),
-              ),
               isActive: false,
               isDisabled: currentPage == totalPages,
               onTap: () {
                 if (currentPage < totalPages) onPageChanged(currentPage + 1);
               },
+              child: const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: Color(0xFF6B5240),
+              ),
             ),
           ],
         ),
@@ -1779,13 +1768,11 @@ class _PageButton extends StatelessWidget {
           color: isActive
               ? const Color(0xFF2F2318)
               : isDisabled
-                  ? const Color(0xFFF4EAE0)
-                  : Colors.white,
+              ? const Color(0xFFF4EAE0)
+              : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isActive
-                ? const Color(0xFF2F2318)
-                : const Color(0xFFECDDCC),
+            color: isActive ? const Color(0xFF2F2318) : const Color(0xFFECDDCC),
           ),
         ),
         child: Center(child: child),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/purchase_order_model.dart';
@@ -70,7 +70,7 @@ class TransactionDetailPage extends StatelessWidget {
       context: context,
       barrierDismissible: true,
       builder: (ctx) => Scaffold(
-        backgroundColor: Colors.black.withOpacity(0.92),
+        backgroundColor: Colors.black.withValues(alpha: 0.92),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -233,10 +233,10 @@ class TransactionDetailPage extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: statusColor.withOpacity(0.12),
+                                    color: statusColor.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: statusColor.withOpacity(0.4),
+                                      color: statusColor.withValues(alpha: 0.4),
                                     ),
                                   ),
                                   child: Text(
@@ -963,7 +963,7 @@ class InvoicePrintPage extends StatelessWidget {
             border: Border.all(color: _border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -1355,9 +1355,9 @@ class _InvoiceStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.6)),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
       ),
       child: Text(
         label,

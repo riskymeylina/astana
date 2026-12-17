@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../models/admin_models.dart';
@@ -101,10 +101,7 @@ class _DashboardMainViewState extends State<DashboardMainView> {
               },
               tooltip: 'Notifikasi',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(
-                width: 40,
-                height: 40,
-              ),
+              constraints: const BoxConstraints.tightFor(width: 40, height: 40),
               icon: const Icon(
                 Icons.notifications_none_rounded,
                 color: Color(0xFF3E1E09),
@@ -178,9 +175,7 @@ class _DashboardMainViewState extends State<DashboardMainView> {
         _globalReport?.totalBuyers ??
         0;
     final int totalTransaksi =
-        _globalReport?.soldUnits ??
-        _globalReport?.confirmedTransactions ??
-        0;
+        _globalReport?.soldUnits ?? _globalReport?.confirmedTransactions ?? 0;
     final double totalPendapatan = _globalReport?.totalRevenue ?? 0;
 
     List<DashboardPropertyListItem> recentProperties = [];
@@ -222,195 +217,192 @@ class _DashboardMainViewState extends State<DashboardMainView> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Selamat datang, ${widget.userName}',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF3E1E09),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Berikut adalah ringkasan aktivitas penjualan properti hari ini.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF6F5F53),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    _buildNotificationButton(context),
+                    const SizedBox(width: 16),
+                    // Tanggal — read-only (non-clickable)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
                         children: [
                           Text(
-                            'Selamat datang, ${widget.userName}',
+                            today,
                             style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                               color: Color(0xFF3E1E09),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Berikut adalah ringkasan aktivitas penjualan properti hari ini.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF6F5F53),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
                         ],
                       ),
-                      Row(
-                        children: [
-                          _buildNotificationButton(context),
-                          const SizedBox(width: 16),
-                          // Tanggal — read-only (non-clickable)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  today,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF3E1E09),
-                                  ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+
+            // Summary Cards Row 1: Properti
+            Row(
+              children: [
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Total Properti',
+                    value: '$totalProperti',
+                    badge: 'Portofolio',
+                    badgeColor: const Color(0xFF6F3212),
+                    subtitle: 'Semua unit terdaftar',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Tersedia',
+                    value: '$totalTersedia',
+                    badge: 'Siap Huni',
+                    badgeColor: const Color(0xFF16794C),
+                    subtitle: '$totalTersedia dari $totalProperti unit',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Booking',
+                    value: '$totalBooking',
+                    badge: 'Proses',
+                    badgeColor: const Color(0xFFC78928),
+                    subtitle: '$totalBooking dalam verifikasi',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Terjual',
+                    value: '$totalTerjual',
+                    badge: 'Sah BAST',
+                    badgeColor: const Color(0xFFB03A2E),
+                    subtitle: '$totalTerjual unit terjual',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Summary Cards Row 2: Bisnis
+            Row(
+              children: [
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Pembeli Bertransaksi',
+                    value: '$totalPembeli',
+                    badge: 'Pembeli',
+                    subtitle: 'Pembeli dengan transaksi',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DashboardSummaryCard(
+                    title: 'Transaksi Terjual',
+                    value: '$totalTransaksi',
+                    badge: 'Selesai',
+                    subtitle: 'Transaksi sukses',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  flex: 2,
+                  child: DashboardSummaryCard(
+                    title: 'Total Pendapatan',
+                    value:
+                        'Rp ${NumberFormat('#,###', 'id_ID').format(totalPendapatan)}',
+                    badge: 'Omzet Lunas',
+                    subtitle: 'Akumulasi transaksi offline & online sah',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Middle Row: Chart & Recent Properties
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  flex: 2,
+                  child: SizedBox(height: 320, child: DashboardChartSection()),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  flex: 1,
+                  child: SizedBox(
+                    height: 320,
+                    child: DashboardListSection(
+                      title: 'Properti Terbaru',
+                      onSeeAll: () {
+                        Navigator.pushNamed(context, '/admin/properties');
+                      },
+                      items: recentProperties.isEmpty
+                          ? const [
+                              Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(16.0),
+                                  child: Text('Belum ada properti'),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Summary Cards Row 1: Properti
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Total Properti',
-                          value: '$totalProperti',
-                          badge: 'Portofolio',
-                          badgeColor: const Color(0xFF6F3212),
-                          subtitle: 'Semua unit terdaftar',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Tersedia',
-                          value: '$totalTersedia',
-                          badge: 'Siap Huni',
-                          badgeColor: const Color(0xFF16794C),
-                          subtitle: '$totalTersedia dari $totalProperti unit',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Booking',
-                          value: '$totalBooking',
-                          badge: 'Proses',
-                          badgeColor: const Color(0xFFC78928),
-                          subtitle: '$totalBooking dalam verifikasi',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Terjual',
-                          value: '$totalTerjual',
-                          badge: 'Sah BAST',
-                          badgeColor: const Color(0xFFB03A2E),
-                          subtitle: '$totalTerjual unit terjual',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Summary Cards Row 2: Bisnis
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Pembeli Bertransaksi',
-                          value: '$totalPembeli',
-                          badge: 'Pembeli',
-                          subtitle: 'Pembeli dengan transaksi',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: DashboardSummaryCard(
-                          title: 'Transaksi Terjual',
-                          value: '$totalTransaksi',
-                          badge: 'Selesai',
-                          subtitle: 'Transaksi sukses',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 2,
-                        child: DashboardSummaryCard(
-                          title: 'Total Pendapatan',
-                          value:
-                              'Rp ${NumberFormat('#,###', 'id_ID').format(totalPendapatan)}',
-                          badge: 'Omzet Lunas',
-                          subtitle: 'Akumulasi transaksi offline & online sah',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Middle Row: Chart & Recent Properties
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Expanded(
-                        flex: 2,
-                        child: SizedBox(
-                          height: 320,
-                          child: DashboardChartSection(),
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        flex: 1,
-                        child: SizedBox(
-                          height: 320,
-                          child: DashboardListSection(
-                            title: 'Properti Terbaru',
-                            onSeeAll: () {
-                              Navigator.pushNamed(context, '/admin/properties');
-                            },
-                            items: recentProperties.isEmpty
-                                ? const [
-                                    Center(
-                                      child: Padding(
-                                        padding: EdgeInsets.all(16.0),
-                                        child: Text('Belum ada properti'),
-                                      ),
-                                    ),
-                                  ]
-                                : recentProperties,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Statistics Donut (Activities removed)
-                  Center(
-                    child: SizedBox(
-                      height: 360,
-                      child: DashboardDonutChart(properties: _properties),
+                              ),
+                            ]
+                          : recentProperties,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Statistics Donut (Activities removed)
+            Center(
+              child: SizedBox(
+                height: 360,
+                child: DashboardDonutChart(properties: _properties),
+              ),
+            ),
+          ],
         ),
       ),
     );

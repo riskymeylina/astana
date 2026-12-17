@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../features/shared/profile/profile_setting_tile.dart';
 import '../../../services/auth_service.dart';
@@ -12,8 +12,7 @@ class BuyerProfileController {
   String get email => session?['email']?.toString() ?? '-';
   String get roleLabel =>
       UserRoles.label(session?['role']?.toString() ?? UserRoles.pembeli);
-  String get accountStatus =>
-      _isVerified ? 'Akun Aktif' : 'Sesi Offline';
+  String get accountStatus => _isVerified ? 'Akun Aktif' : 'Sesi Offline';
   bool get _isVerified =>
       session?['sessionState']?.toString() == SessionState.verified;
 
@@ -28,48 +27,47 @@ class BuyerProfileController {
         .toUpperCase();
   }
 
-  String? get avatarUrl =>
-      _authService.resolveProfilePhotoUrl(
-        session?['profilePhotoPath']?.toString(),
-      );
+  String? get avatarUrl => _authService.resolveProfilePhotoUrl(
+    session?['profilePhotoPath']?.toString(),
+  );
 
   // Sections utama (tanpa logout)
   List<ProfileSectionData> get sections => [
-        ProfileSectionData(
-          title: 'Akun & Data Diri',
-          items: const [
-            ProfileSettingTileData(
-              label: 'Data Pribadi',
-              subtitle: 'Kelola data pribadi, kontak, dan alamat Anda',
-              icon: Icons.person_rounded,
-              route: '/buyer-administration',
-            ),
-            ProfileSettingTileData(
-              label: 'Preferensi Properti',
-              subtitle: 'Atur preferensi pencarian properti Anda',
-              icon: Icons.house_rounded,
-              route: '/property-preferences',
-            ),
-          ],
+    ProfileSectionData(
+      title: 'Akun & Data Diri',
+      items: const [
+        ProfileSettingTileData(
+          label: 'Data Pribadi',
+          subtitle: 'Kelola data pribadi, kontak, dan alamat Anda',
+          icon: Icons.person_rounded,
+          route: '/buyer-administration',
         ),
-        ProfileSectionData(
-          title: 'Aktivitas Pembelian',
-          items: const [
-            ProfileSettingTileData(
-              label: 'Pengajuan Survei',
-              subtitle: 'Lihat dan kelola jadwal survei',
-              icon: Icons.event_available_rounded,
-              route: '/buyer-survey-requests',
-            ),
-            ProfileSettingTileData(
-              label: 'Status Pemesanan',
-              subtitle: 'Pantau status pemesanan properti Anda',
-              icon: Icons.assignment_turned_in_rounded,
-              route: '/purchase-status',
-            ),
-          ],
+        ProfileSettingTileData(
+          label: 'Preferensi Properti',
+          subtitle: 'Atur preferensi pencarian properti Anda',
+          icon: Icons.house_rounded,
+          route: '/property-preferences',
         ),
-      ];
+      ],
+    ),
+    ProfileSectionData(
+      title: 'Aktivitas Pembelian',
+      items: const [
+        ProfileSettingTileData(
+          label: 'Pengajuan Survei',
+          subtitle: 'Lihat dan kelola jadwal survei',
+          icon: Icons.event_available_rounded,
+          route: '/buyer-survey-requests',
+        ),
+        ProfileSettingTileData(
+          label: 'Status Pemesanan',
+          subtitle: 'Pantau status pemesanan properti Anda',
+          icon: Icons.assignment_turned_in_rounded,
+          route: '/purchase-status',
+        ),
+      ],
+    ),
+  ];
 
   // Item logout terpisah
   static const ProfileSettingTileData logoutItem = ProfileSettingTileData(

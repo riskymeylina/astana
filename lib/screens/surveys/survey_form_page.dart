@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -83,7 +83,10 @@ class _SurveyFormPageState extends State<SurveyFormPage> {
 
     // Set fallback/default for _toTime
     final defaultMins = _fromTime.hour * 60 + _fromTime.minute + 90;
-    _toTime = TimeOfDay(hour: (defaultMins ~/ 60) % 24, minute: defaultMins % 60);
+    _toTime = TimeOfDay(
+      hour: (defaultMins ~/ 60) % 24,
+      minute: defaultMins % 60,
+    );
 
     if (widget.initialRequestedTime != null) {
       try {
@@ -295,8 +298,9 @@ class _SurveyFormPageState extends State<SurveyFormPage> {
       'Jumlah pengunjung: $_visitors',
       'Rentang kedatangan: ${_fmtTime(_fromTime)} – ${_fmtTime(_toTime)} WIB',
     ];
-    if (_notesCtrl.text.trim().isNotEmpty)
+    if (_notesCtrl.text.trim().isNotEmpty) {
       notesParts.add(_notesCtrl.text.trim());
+    }
 
     dynamic resp;
     if (widget.initialSurveyId != null) {
@@ -320,8 +324,9 @@ class _SurveyFormPageState extends State<SurveyFormPage> {
 
     if (resp.statusCode >= 200 && resp.statusCode < 300) {
       await _showSuccess();
-      if (mounted)
+      if (mounted) {
         Navigator.pushReplacementNamed(context, '/buyer-survey-requests');
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -348,7 +353,7 @@ class _SurveyFormPageState extends State<SurveyFormPage> {
                 width: 68,
                 height: 68,
                 decoration: BoxDecoration(
-                  color: _cream.withOpacity(0.35),
+                  color: _cream.withValues(alpha: 0.35),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -633,7 +638,7 @@ class _PropertyCard extends StatelessWidget {
         border: Border.all(color: _border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -651,8 +656,7 @@ class _PropertyCard extends StatelessWidget {
                   ? Image.network(
                       thumbnail,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const _PropThumbPlaceholder(),
+                      errorBuilder: (_, _, _) => const _PropThumbPlaceholder(),
                     )
                   : const _PropThumbPlaceholder(),
             ),
@@ -804,7 +808,7 @@ class _TimePickerFields extends StatelessWidget {
                 width: 16,
                 height: 2,
                 decoration: BoxDecoration(
-                  color: _muted.withOpacity(0.4),
+                  color: _muted.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(1),
                 ),
               ),
@@ -825,7 +829,7 @@ class _TimePickerFields extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: _cream.withOpacity(0.28),
+            color: _cream.withValues(alpha: 0.28),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: _border),
           ),
@@ -1035,7 +1039,7 @@ class _CompactCalendar extends StatelessWidget {
                   color: isSel
                       ? _brown
                       : isToday
-                      ? _cream.withOpacity(0.55)
+                      ? _cream.withValues(alpha: 0.55)
                       : Colors.transparent,
                   shape: BoxShape.circle,
                 ),
@@ -1226,7 +1230,7 @@ class _SummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: _brown.withOpacity(0.22),
+            color: _brown.withValues(alpha: 0.22),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -1262,7 +1266,7 @@ class _SummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Text(
@@ -1388,7 +1392,7 @@ class _SectionCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: _cream.withOpacity(0.45),
+                  color: _cream.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, size: 15, color: _brownDeep),

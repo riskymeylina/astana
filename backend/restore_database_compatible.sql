@@ -79,8 +79,7 @@ INSERT INTO `properties` (`id_property`, `title`, `category`, `location`, `price
 (11, 'Astana Green Living', 'rumah', 'Bugisan, Prambanan, Klaten', 385000000, 'Tersedia', '2026-06-10 11:51:48', '2026-06-28 04:00:17'),
 (12, 'Astana Garden House', 'rumah', 'Kebondalem Kidul, Prambanan, Klaten', 450000000, 'Tersedia', '2026-06-10 11:51:48', '2026-06-10 11:51:49'),
 (13, 'Astana Family Residence', 'rumah', 'Tlogo, Prambanan, Klaten', 520000000, 'Tersedia', '2026-06-10 11:51:48', '2026-06-10 11:51:49'),
-(14, 'Astana Premium Residence', 'rumah', 'Manisrenggo, Klaten', 650000000, 'Tersedia', '2026-06-10 11:51:48', '2026-06-28 04:00:17'),
-(18, 'Kampus UTY', 'Rumah/Perumahan', 'Sleman, DIY', 1500000000, 'Tersedia', '2026-06-30 15:32:24', '2026-06-30 16:56:15');
+(14, 'Astana Premium Residence', 'rumah', 'Manisrenggo, Klaten', 650000000, 'Tersedia', '2026-06-10 11:51:48', '2026-06-28 04:00:17');
 
 -- ----------------------------------------------------------------------------
 -- 3. Tabel property_gallery_images

@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'purchase_theme.dart';
@@ -137,7 +137,7 @@ class _PaymentProofPreviewState extends State<PaymentProofPreview>
                 child: Container(
                   padding: const EdgeInsets.all(PurchaseTheme.spacing10),
                   decoration: BoxDecoration(
-                    color: PurchaseTheme.success.withOpacity(0.95),
+                    color: PurchaseTheme.success.withValues(alpha: 0.95),
                     borderRadius: BorderRadius.circular(
                       PurchaseTheme.radiusMedium,
                     ),
@@ -183,9 +183,9 @@ class _PaymentProofPreviewState extends State<PaymentProofPreview>
             width: double.infinity,
             padding: const EdgeInsets.all(PurchaseTheme.spacing12),
             decoration: BoxDecoration(
-              color: _qualityColor!.withOpacity(0.08),
+              color: _qualityColor!.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(PurchaseTheme.radiusMedium),
-              border: Border.all(color: _qualityColor!.withOpacity(0.2)),
+              border: Border.all(color: _qualityColor!.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [

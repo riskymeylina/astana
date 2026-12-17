@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -152,29 +152,33 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
   }
 
   String _formatPrice(double price) => NumberFormat.currency(
-        locale: 'id_ID',
-        symbol: 'Rp ',
-        decimalDigits: 0,
-      ).format(price);
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  ).format(price);
 
   Future<void> _confirmOrder(PurchaseOrderModel order) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Konfirmasi Pemesanan',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Konfirmasi Pemesanan',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         content: Text(
           'Konfirmasi pemesanan "${order.propertyTitle}" oleh ${order.buyerNameSnapshot}?',
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF1F7A45)),
+              backgroundColor: const Color(0xFF1F7A45),
+            ),
             child: const Text('Konfirmasi'),
           ),
         ],
@@ -182,10 +186,13 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
     );
     if (confirmed != true || !mounted) return;
     final response = await _purchaseService.updateOrderStatus(
-        purchaseId: order.id, status: 'confirmed');
+      purchaseId: order.id,
+      status: 'confirmed',
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_purchaseService.parseMessage(response.body))));
+      SnackBar(content: Text(_purchaseService.parseMessage(response.body))),
+    );
     if (response.statusCode >= 200 && response.statusCode < 300) _loadOrders();
   }
 
@@ -195,13 +202,16 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Tolak Pemesanan',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Tolak Pemesanan',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-                'Tolak pemesanan "${order.propertyTitle}" oleh ${order.buyerNameSnapshot}?'),
+              'Tolak pemesanan "${order.propertyTitle}" oleh ${order.buyerNameSnapshot}?',
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: reasonController,
@@ -216,20 +226,23 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, null),
-              child: const Text('Batal')),
+            onPressed: () => Navigator.pop(ctx, null),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             onPressed: () {
               final text = reasonController.text.trim();
               if (text.isEmpty) {
-                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                    content: Text('Alasan penolakan wajib diisi')));
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(content: Text('Alasan penolakan wajib diisi')),
+                );
                 return;
               }
               Navigator.pop(ctx, text);
             },
             style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFC0392B)),
+              backgroundColor: const Color(0xFFC0392B),
+            ),
             child: const Text('Tolak'),
           ),
         ],
@@ -237,12 +250,14 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
     );
     if (reason == null || !mounted) return;
     final response = await _purchaseService.updateOrderStatus(
-        purchaseId: order.id,
-        status: 'rejected',
-        rejectionReason: reason);
+      purchaseId: order.id,
+      status: 'rejected',
+      rejectionReason: reason,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_purchaseService.parseMessage(response.body))));
+      SnackBar(content: Text(_purchaseService.parseMessage(response.body))),
+    );
     if (response.statusCode >= 200 && response.statusCode < 300) _loadOrders();
   }
 
@@ -270,11 +285,9 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
     );
   }
 
-
   // ── FILTER BAR (search + date + bulan + tahun + terapkan) ─────────────────
   Widget _buildFilterBar() {
-    final years =
-        List<int>.generate(8, (i) => DateTime.now().year - i);
+    final years = List<int>.generate(8, (i) => DateTime.now().year - i);
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -291,13 +304,21 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
                   _currentPage = 1;
                 }),
                 decoration: InputDecoration(
-                  hintText: 'Cari transaksi (nama pembeli / properti / no. pemesanan)...',
+                  hintText:
+                      'Cari transaksi (nama pembeli / properti / no. pemesanan)...',
                   hintStyle: const TextStyle(
-                      fontSize: 12, color: Color(0xFFBBBBBB)),
-                  prefixIcon: const Icon(Icons.search_rounded,
-                      size: 18, color: Color(0xFF999999)),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    fontSize: 12,
+                    color: Color(0xFFBBBBBB),
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: Color(0xFF999999),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 0,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: Color(0xFFDDDDDD)),
@@ -318,12 +339,18 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
           ),
           const SizedBox(width: 10),
           // Tanggal awal
-          _buildCompactDateField('Tanggal awal', _filterFrom,
-              () => _pickDate(isFrom: true)),
+          _buildCompactDateField(
+            'Tanggal awal',
+            _filterFrom,
+            () => _pickDate(isFrom: true),
+          ),
           const SizedBox(width: 8),
           // Tanggal akhir
-          _buildCompactDateField('Tanggal akhir', _filterTo,
-              () => _pickDate(isFrom: false)),
+          _buildCompactDateField(
+            'Tanggal akhir',
+            _filterTo,
+            () => _pickDate(isFrom: false),
+          ),
           const SizedBox(width: 8),
           // Bulan
           _buildCompactDropdown<int?>(
@@ -332,13 +359,16 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
             items: [
               const DropdownMenuItem(value: null, child: Text('Semua bulan')),
               ...List.generate(
-                  12,
-                  (i) => DropdownMenuItem(
-                      value: i + 1,
-                      child: Text(_isLocaleReady
-                          ? DateFormat.MMMM('id_ID')
-                              .format(DateTime(2024, i + 1))
-                          : '${i + 1}'))),
+                12,
+                (i) => DropdownMenuItem(
+                  value: i + 1,
+                  child: Text(
+                    _isLocaleReady
+                        ? DateFormat.MMMM('id_ID').format(DateTime(2024, i + 1))
+                        : '${i + 1}',
+                  ),
+                ),
+              ),
             ],
             onChanged: (v) => setState(() => _filterMonth = v),
           ),
@@ -348,10 +378,10 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
             label: 'Tahun',
             value: _filterYear,
             items: [
-              const DropdownMenuItem(
-                  value: null, child: Text('Semua tahun')),
-              ...years.map((y) =>
-                  DropdownMenuItem(value: y, child: Text('$y'))),
+              const DropdownMenuItem(value: null, child: Text('Semua tahun')),
+              ...years.map(
+                (y) => DropdownMenuItem(value: y, child: Text('$y')),
+              ),
             ],
             onChanged: (v) => setState(() => _filterYear = v),
           ),
@@ -364,14 +394,18 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF8B4513),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 0,
+                ),
               ),
               icon: const Icon(Icons.filter_alt_rounded, size: 16),
-              label: const Text('Terapkan',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 13)),
+              label: const Text(
+                'Terapkan',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
             ),
           ),
         ],
@@ -380,12 +414,15 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
   }
 
   Widget _buildCompactDateField(
-      String label, DateTime? value, VoidCallback onTap) {
+    String label,
+    DateTime? value,
+    VoidCallback onTap,
+  ) {
     final formatted = value == null
         ? null
         : (_isLocaleReady
-            ? DateFormat('dd/MM/yyyy').format(value)
-            : '${value.day}/${value.month}/${value.year}');
+              ? DateFormat('dd/MM/yyyy').format(value)
+              : '${value.day}/${value.month}/${value.year}');
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -399,16 +436,20 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_today_outlined,
-                size: 14, color: Color(0xFF8B4513)),
+            const Icon(
+              Icons.calendar_today_outlined,
+              size: 14,
+              color: Color(0xFF8B4513),
+            ),
             const SizedBox(width: 6),
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 9, color: Color(0xFF999999))),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 9, color: Color(0xFF999999)),
+                ),
                 Text(
                   formatted ?? 'Pilih tanggal',
                   style: TextStyle(
@@ -422,8 +463,11 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
               ],
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.keyboard_arrow_down_rounded,
-                size: 14, color: Color(0xFF999999)),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 14,
+              color: Color(0xFF999999),
+            ),
           ],
         ),
       ),
@@ -448,28 +492,36 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style:
-                  const TextStyle(fontSize: 9, color: Color(0xFF999999))),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 9, color: Color(0xFF999999)),
+          ),
           DropdownButtonHideUnderline(
             child: SizedBox(
               height: 22,
               child: DropdownButton<T?>(
                 value: value,
                 isDense: true,
-                icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                    size: 14, color: Color(0xFF999999)),
-                hint: Text(label,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFBBBBBB))),
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 14,
+                  color: Color(0xFF999999),
+                ),
+                hint: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFBBBBBB),
+                  ),
+                ),
                 items: items,
                 onChanged: onChanged,
                 style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A1A1A)),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A1A1A),
+                ),
               ),
             ),
           ),
@@ -481,15 +533,17 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
   Future<void> _pickDate({required bool isFrom}) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate:
-          (isFrom ? _filterFrom : _filterTo) ?? DateTime.now(),
+      initialDate: (isFrom ? _filterFrom : _filterTo) ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
     if (picked == null || !mounted) return;
     setState(() {
-      if (isFrom) _filterFrom = picked;
-      else _filterTo = picked;
+      if (isFrom) {
+        _filterFrom = picked;
+      } else {
+        _filterTo = picked;
+      }
     });
   }
 
@@ -517,11 +571,11 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 9),
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF8B4513)
-                        : Colors.white,
+                    color: isSelected ? const Color(0xFF8B4513) : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isSelected
@@ -554,7 +608,9 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? Colors.white.withAlpha(50)
@@ -566,9 +622,7 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.white,
+                              color: isSelected ? Colors.white : Colors.white,
                             ),
                           ),
                         ),
@@ -601,7 +655,9 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
             title: 'Gagal memuat data',
             subtitle: _errorMessage!,
             action: TextButton(
-                onPressed: _loadOrders, child: const Text('Coba lagi')),
+              onPressed: _loadOrders,
+              child: const Text('Coba lagi'),
+            ),
           ),
         ],
       );
@@ -626,28 +682,29 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        ..._pagedOrders.map((order) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _OrderCard(
-                order: order,
-                formatDate: _formatDate,
-                formatDateShort: _formatDateShort,
-                formatTime: _formatTime,
-                formatPrice: _formatPrice,
-                onConfirm:
-                    (order.isPaymentUploaded ||
-                            order.isPaymentReview ||
-                            ((order.paymentMethod == 'Cash Payment' ||
-                                    order.paymentMethod == 'QRIS') &&
-                                order.status == 'pending_payment'))
-                        ? () => _confirmOrder(order)
-                        : null,
-                onReject:
-                    (order.isPaymentUploaded || order.isPaymentReview)
-                        ? () => _rejectOrder(order)
-                        : null,
-              ),
-            )),
+        ..._pagedOrders.map(
+          (order) => Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _OrderCard(
+              order: order,
+              formatDate: _formatDate,
+              formatDateShort: _formatDateShort,
+              formatTime: _formatTime,
+              formatPrice: _formatPrice,
+              onConfirm:
+                  (order.isPaymentUploaded ||
+                      order.isPaymentReview ||
+                      ((order.paymentMethod == 'Cash Payment' ||
+                              order.paymentMethod == 'QRIS') &&
+                          order.status == 'pending_payment'))
+                  ? () => _confirmOrder(order)
+                  : null,
+              onReject: (order.isPaymentUploaded || order.isPaymentReview)
+                  ? () => _rejectOrder(order)
+                  : null,
+            ),
+          ),
+        ),
         _buildPaginationFooter(),
       ],
     );
@@ -671,14 +728,16 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
         children: [
           Icon(icon, size: 48, color: iconColor),
           const SizedBox(height: 12),
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 6),
-          Text(subtitle,
-              textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontSize: 13, color: Color(0xFF888888))),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF888888)),
+          ),
           if (action != null) ...[const SizedBox(height: 12), action],
         ],
       ),
@@ -696,8 +755,7 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
         children: [
           Text(
             'Menampilkan $start - $end dari $total pemesanan',
-            style:
-                const TextStyle(fontSize: 12, color: Color(0xFF888888)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF888888)),
           ),
           const Spacer(),
           _PaginationBtn(
@@ -718,29 +776,26 @@ class _ManagePurchasesPageState extends State<ManagePurchasesPage> {
                   height: 32,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isActive
-                        ? const Color(0xFF8B4513)
-                        : Colors.white,
+                    color: isActive ? const Color(0xFF8B4513) : Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                        color: isActive
-                            ? const Color(0xFF8B4513)
-                            : const Color(0xFFDDDDDD)),
+                      color: isActive
+                          ? const Color(0xFF8B4513)
+                          : const Color(0xFFDDDDDD),
+                    ),
                   ),
                   child: Text(
                     '$page',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: isActive
-                          ? Colors.white
-                          : const Color(0xFF555555),
+                      color: isActive ? Colors.white : const Color(0xFF555555),
                     ),
                   ),
                 ),
               ),
             );
-          }).take(5).toList(),
+          }).take(5),
           if (_totalPages > 5)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
@@ -786,7 +841,10 @@ class _OrderCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFEFEFEF)),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x06000000), blurRadius: 8, offset: Offset(0, 2))
+            color: Color(0x06000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -805,8 +863,11 @@ class _OrderCard extends StatelessWidget {
                     width: 120,
                     height: 88,
                     color: const Color(0xFFEDE0D4),
-                    child: const Icon(Icons.home_outlined,
-                        color: Color(0xFF8B4513), size: 36),
+                    child: const Icon(
+                      Icons.home_outlined,
+                      color: Color(0xFF8B4513),
+                      size: 36,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -837,14 +898,19 @@ class _OrderCard extends StatelessWidget {
                       // Lokasi
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined,
-                              size: 13, color: Color(0xFF888888)),
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 13,
+                            color: Color(0xFF888888),
+                          ),
                           const SizedBox(width: 3),
                           Expanded(
                             child: Text(
                               order.propertyLocation,
                               style: const TextStyle(
-                                  fontSize: 12, color: Color(0xFF888888)),
+                                fontSize: 12,
+                                color: Color(0xFF888888),
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -868,7 +934,9 @@ class _OrderCard extends StatelessWidget {
                           Text(
                             '${formatDateShort(order.createdAt)} • ${formatTime(order.createdAt)}',
                             style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF888888)),
+                              fontSize: 11,
+                              color: Color(0xFF888888),
+                            ),
                           ),
                         ],
                       ),
@@ -900,30 +968,39 @@ class _OrderCard extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.person_outline_rounded,
-                          size: 16, color: Color(0xFF888888)),
+                      const Icon(
+                        Icons.person_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF888888),
+                      ),
                       const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Pembeli',
-                              style: TextStyle(
-                                  fontSize: 11, color: Color(0xFF888888))),
+                          const Text(
+                            'Pembeli',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF888888),
+                            ),
+                          ),
                           Text(
                             order.buyerNameSnapshot,
                             style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF1A1A1A)),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1A1A1A),
+                            ),
                           ),
                           Text(
                             [
-                              if ((order.buyerPhoneSnapshot ?? '')
-                                  .isNotEmpty)
+                              if ((order.buyerPhoneSnapshot ?? '').isNotEmpty)
                                 order.buyerPhoneSnapshot!,
                             ].join(' • '),
                             style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF888888)),
+                              fontSize: 11,
+                              color: Color(0xFF888888),
+                            ),
                           ),
                         ],
                       ),
@@ -941,20 +1018,26 @@ class _OrderCard extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF1F7A45),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           minimumSize: Size.zero,
-                          tapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                         icon: const Icon(
-                            Icons.check_circle_outline_rounded,
-                            size: 14),
-                        label: const Text('Konfirmasi',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700)),
+                          Icons.check_circle_outline_rounded,
+                          size: 14,
+                        ),
+                        label: const Text(
+                          'Konfirmasi',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     // Minta Klarifikasi / Tolak
                     if (onReject != null)
@@ -962,22 +1045,25 @@ class _OrderCard extends StatelessWidget {
                         onPressed: onReject,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           minimumSize: Size.zero,
-                          tapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           foregroundColor: const Color(0xFFE65C00),
-                          side: const BorderSide(
-                              color: Color(0xFFE65C00)),
+                          side: const BorderSide(color: Color(0xFFE65C00)),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        icon: const Icon(Icons.help_outline_rounded,
-                            size: 14),
-                        label: const Text('Minta Klarifikasi',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600)),
+                        icon: const Icon(Icons.help_outline_rounded, size: 14),
+                        label: const Text(
+                          'Minta Klarifikasi',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -1003,8 +1089,7 @@ class _OrderCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF8B4513),
                   borderRadius: BorderRadius.circular(6),
@@ -1012,14 +1097,16 @@ class _OrderCard extends StatelessWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.receipt_outlined,
-                        color: Colors.white, size: 12),
+                    Icon(Icons.receipt_outlined, color: Colors.white, size: 12),
                     SizedBox(width: 4),
-                    Text('Informasi Pembayaran',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white)),
+                    Text(
+                      'Informasi Pembayaran',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1031,7 +1118,9 @@ class _OrderCard extends StatelessWidget {
               // Total transfer (navy box)
               Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 12),
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E2A5A),
                   borderRadius: BorderRadius.circular(10),
@@ -1039,11 +1128,14 @@ class _OrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Total Transfer',
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFFBBC8E8),
-                            fontWeight: FontWeight.w500)),
+                    const Text(
+                      'Total Transfer',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFFBBC8E8),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       formatPrice(order.payableAmount),
@@ -1117,44 +1209,50 @@ class _OrderCard extends StatelessWidget {
             Icon(icon, size: 12, color: const Color(0xFF888888)),
             const SizedBox(width: 4),
             Expanded(
-              child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 10, color: Color(0xFF888888)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 10, color: Color(0xFF888888)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 3),
-        Text(value,
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1A1A1A)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1A1A1A),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         if (sub.isNotEmpty)
-          Text(sub,
-              style: const TextStyle(
-                  fontSize: 11, color: Color(0xFF888888))),
+          Text(
+            sub,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+          ),
         if (hasButton && context != null) ...[
           const SizedBox(height: 6),
           OutlinedButton.icon(
             onPressed: () {},
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               foregroundColor: const Color(0xFF1E5FAF),
               side: const BorderSide(color: Color(0xFF1E5FAF)),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6)),
+                borderRadius: BorderRadius.circular(6),
+              ),
             ),
             icon: const Icon(Icons.visibility_outlined, size: 12),
-            label: const Text('Lihat Bukti',
-                style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w700)),
+            label: const Text(
+              'Lihat Bukti',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ],
@@ -1164,8 +1262,7 @@ class _OrderCard extends StatelessWidget {
   Widget _buildStatusBadge(String status) {
     final style = _statusStyle(status);
     return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: style.bg,
         borderRadius: BorderRadius.circular(20),
@@ -1175,11 +1272,14 @@ class _OrderCard extends StatelessWidget {
         children: [
           Icon(style.icon, size: 12, color: style.fg),
           const SizedBox(width: 4),
-          Text(style.label,
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: style.fg)),
+          Text(
+            style.label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: style.fg,
+            ),
+          ),
         ],
       ),
     );
@@ -1192,11 +1292,14 @@ class _OrderCard extends StatelessWidget {
         color: const Color(0xFFF0E8DE),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(text,
-          style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF8B4513))),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF8B4513),
+        ),
+      ),
     );
   }
 }
@@ -1207,51 +1310,58 @@ class _StatusStyle {
   final Color bg;
   final Color fg;
   final IconData icon;
-  const _StatusStyle(
-      {required this.label,
-      required this.bg,
-      required this.fg,
-      required this.icon});
+  const _StatusStyle({
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.icon,
+  });
 }
 
 _StatusStyle _statusStyle(String status) {
   switch (status) {
     case 'confirmed':
       return const _StatusStyle(
-          label: 'Dikonfirmasi',
-          bg: Color(0xFFE6F6EC),
-          fg: Color(0xFF1F7A45),
-          icon: Icons.check_circle_outline_rounded);
+        label: 'Dikonfirmasi',
+        bg: Color(0xFFE6F6EC),
+        fg: Color(0xFF1F7A45),
+        icon: Icons.check_circle_outline_rounded,
+      );
     case 'rejected':
       return const _StatusStyle(
-          label: 'Ditolak',
-          bg: Color(0xFFFCE8E6),
-          fg: Color(0xFFC0392B),
-          icon: Icons.cancel_outlined);
+        label: 'Ditolak',
+        bg: Color(0xFFFCE8E6),
+        fg: Color(0xFFC0392B),
+        icon: Icons.cancel_outlined,
+      );
     case 'cancelled':
       return const _StatusStyle(
-          label: 'Dibatalkan',
-          bg: Color(0xFFF1F1F1),
-          fg: Color(0xFF6B7280),
-          icon: Icons.do_not_disturb_on_outlined);
+        label: 'Dibatalkan',
+        bg: Color(0xFFF1F1F1),
+        fg: Color(0xFF6B7280),
+        icon: Icons.do_not_disturb_on_outlined,
+      );
     case 'payment_uploaded':
       return const _StatusStyle(
-          label: 'Bukti Diunggah',
-          bg: Color(0xFFE3EFFD),
-          fg: Color(0xFF1E5FAF),
-          icon: Icons.cloud_upload_outlined);
+        label: 'Bukti Diunggah',
+        bg: Color(0xFFE3EFFD),
+        fg: Color(0xFF1E5FAF),
+        icon: Icons.cloud_upload_outlined,
+      );
     case 'payment_review':
       return const _StatusStyle(
-          label: 'Sedang Diverifikasi',
-          bg: Color(0xFFFFF3E0),
-          fg: Color(0xFFE65C00),
-          icon: Icons.remove_red_eye_outlined);
+        label: 'Sedang Diverifikasi',
+        bg: Color(0xFFFFF3E0),
+        fg: Color(0xFFE65C00),
+        icon: Icons.remove_red_eye_outlined,
+      );
     default:
       return const _StatusStyle(
-          label: 'Menunggu Pembayaran',
-          bg: Color(0xFFFFF3D9),
-          fg: Color(0xFF9A6700),
-          icon: Icons.hourglass_empty_rounded);
+        label: 'Menunggu Pembayaran',
+        bg: Color(0xFFFFF3D9),
+        fg: Color(0xFF9A6700),
+        icon: Icons.hourglass_empty_rounded,
+      );
   }
 }
 
@@ -1260,8 +1370,11 @@ class _PaginationBtn extends StatelessWidget {
   final IconData icon;
   final bool enabled;
   final VoidCallback onTap;
-  const _PaginationBtn(
-      {required this.icon, required this.enabled, required this.onTap});
+  const _PaginationBtn({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1272,17 +1385,16 @@ class _PaginationBtn extends StatelessWidget {
         height: 32,
         decoration: BoxDecoration(
           border: Border.all(
-              color: enabled
-                  ? const Color(0xFFDDDDDD)
-                  : const Color(0xFFEEEEEE)),
+            color: enabled ? const Color(0xFFDDDDDD) : const Color(0xFFEEEEEE),
+          ),
           borderRadius: BorderRadius.circular(8),
           color: enabled ? Colors.white : const Color(0xFFF9F9F9),
         ),
-        child: Icon(icon,
-            size: 20,
-            color: enabled
-                ? const Color(0xFF1A1A1A)
-                : const Color(0xFFCCCCCC)),
+        child: Icon(
+          icon,
+          size: 20,
+          color: enabled ? const Color(0xFF1A1A1A) : const Color(0xFFCCCCCC),
+        ),
       ),
     );
   }

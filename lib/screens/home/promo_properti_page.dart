@@ -1,7 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/property_model.dart';
 import '../../services/property_service.dart';
+import '../../widgets/property_image.dart';
+
+const _bgWarm = Color(0xFFF6ECE0);
+const _surfaceCream = Color(0xFFFFFBF6);
+const _brownDark = Color(0xFF2F2318);
+const _brownBrand = Color(0xFF6F3212);
+const _brownMid = Color(0xFF8E4E16);
+const _goldAccent = Color(0xFFF2A927);
+const _borderSoft = Color(0xFFE8D8C4);
+const _textMuted = Color(0xFF7A6653);
 
 class PromoPropertiPage extends StatefulWidget {
   const PromoPropertiPage({super.key});
@@ -12,15 +22,23 @@ class PromoPropertiPage extends StatefulWidget {
 
 class _PromoPropertiPageState extends State<PromoPropertiPage> {
   final PropertyService _propertyService = PropertyService();
+  final PageController _heroPageController = PageController();
 
   bool _isLoading = true;
   String? _errorMessage;
   List<PropertyModel> _properties = const [];
+  int _selectedHeroImageIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _loadProperties();
+  }
+
+  @override
+  void dispose() {
+    _heroPageController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadProperties() async {
@@ -30,6 +48,8 @@ class _PromoPropertiPageState extends State<PromoPropertiPage> {
     });
 
     final response = await _propertyService.getProperties();
+    if (!mounted) return;
+
     if (response.statusCode < 200 || response.statusCode >= 300) {
       setState(() {
         _errorMessage = _propertyService.parseMessage(response.body);
@@ -40,6 +60,7 @@ class _PromoPropertiPageState extends State<PromoPropertiPage> {
 
     setState(() {
       _properties = _propertyService.parseProperties(response.body);
+      _selectedHeroImageIndex = 0;
       _isLoading = false;
     });
   }
@@ -48,128 +69,163 @@ class _PromoPropertiPageState extends State<PromoPropertiPage> {
 
   PropertyModel? get _heroProperty {
     if (_orderedProperties.isEmpty) return null;
+    // Prioritaskan properti yang statusnya Tersedia sebagai sorotan utama jika ada
+    for (final p in _orderedProperties) {
+      if (p.status == 'available') return p;
+    }
     return _orderedProperties.first;
   }
 
-  List<PropertyModel> get _galleryProperties {
-    if (_orderedProperties.length <= 1) return const [];
-    return _orderedProperties.sublist(1);
+  List<PropertyModel> get _otherProperties {
+    final hero = _heroProperty;
+    if (hero == null) return const [];
+    return _orderedProperties.where((p) => p.id != hero.id).toList();
+  }
+
+  void _handleBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacementNamed('/home');
+    }
   }
 
   void _openPropertyDetail(PropertyModel property) {
     Navigator.pushNamed(context, '/property-detail', arguments: property.id);
   }
 
+  void _selectHeroImage(int index) {
+    setState(() => _selectedHeroImageIndex = index);
+    if (_heroPageController.hasClients) {
+      _heroPageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final heroProperty = _heroProperty;
+    final otherProperties = _otherProperties;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3E8DA),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF8E4E16)),
-            )
-          : _errorMessage != null
-          ? _PromoStateMessage(
-              message: _errorMessage!,
-              onPressed: _loadProperties,
-            )
-          : heroProperty == null
-          ? _PromoStateMessage(
-              message: 'Belum ada properti promo tersedia',
-              onPressed: _loadProperties,
-            )
-          : Column(
-              children: [
-                // ── Top bar (outside scroll) ──────────────────────────────
-                _PromoTopBar(
-                  totalCount: _orderedProperties.length,
-                  onBack: () => Navigator.of(context).maybePop(),
-                ),
-                // ── Scrollable body ───────────────────────────────────────
-                Expanded(
-                  child: RefreshIndicator(
+      backgroundColor: _bgWarm,
+      body: Column(
+        children: [
+          _PromoTopBar(
+            totalCount: _orderedProperties.length,
+            onBack: _handleBack,
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(color: _brownMid),
+                  )
+                : _errorMessage != null
+                ? _PromoStateMessage(
+                    message: _errorMessage!,
+                    onPressed: _loadProperties,
+                  )
+                : heroProperty == null
+                ? _PromoStateMessage(
+                    message: 'Belum ada properti promo tersedia',
+                    onPressed: _loadProperties,
+                  )
+                : RefreshIndicator(
                     onRefresh: _loadProperties,
-                    color: const Color(0xFF8E4E16),
+                    color: _brownMid,
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _PromoHeroSection(property: heroProperty),
+                          const SizedBox(height: 4),
+                          _PromoHeroSection(
+                            property: heroProperty,
+                            pageController: _heroPageController,
+                            currentIndex: _selectedHeroImageIndex,
+                            onPageChanged: (index) {
+                              setState(() => _selectedHeroImageIndex = index);
+                            },
+                          ),
+                          const SizedBox(height: 18),
                           Container(
-                              width: double.infinity,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFFFBF6),
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: _surfaceCream,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(28),
                               ),
+                            ),
+                            child: SafeArea(
+                              top: false,
                               child: Padding(
-                                padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  22,
+                                  18,
+                                  28,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // Title + pills + quick cards + button
                                     _PromoTitleBlock(
                                       property: heroProperty,
                                       propertyService: _propertyService,
                                       onOpenDetail: () =>
                                           _openPropertyDetail(heroProperty),
                                     ),
-                                    const SizedBox(height: 22),
-
-                                    // ── Fasilitas ──────────────────────────
-                                    _PromoSectionHeader(
-                                      title: 'Fasilitas',
-                                      subtitle:
-                                          'Sorotan cepat untuk unit promo ini',
+                                    const SizedBox(height: 24),
+                                    const _PromoSectionHeader(
+                                      title: 'Fasilitas Unggulan',
+                                      subtitle: 'Kelengkapan unit dan kawasan',
                                     ),
                                     const SizedBox(height: 12),
-                                    _PromoFacilityRow(
-                                      property: heroProperty,
-                                    ),
-                                    const SizedBox(height: 18),
-
-                                    // ── Promo Banner ───────────────────────
-                                    _PromoBannerCard(property: heroProperty),
-                                    const SizedBox(height: 22),
-
-                                    // ── Galeri Properti ────────────────────
-                                    _PromoSectionHeader(
+                                    _PromoFacilityRow(property: heroProperty),
+                                    const SizedBox(height: 20),
+                                    const _PromoBannerCard(),
+                                    const SizedBox(height: 24),
+                                    const _PromoSectionHeader(
                                       title: 'Galeri Properti',
                                       subtitle:
-                                          'Foto lengkap unit dan lingkungan',
+                                          'Ketuk foto untuk pratinjau di atas',
                                     ),
                                     const SizedBox(height: 12),
-                                    _PromoGalleryRow(property: heroProperty),
-                                    const SizedBox(height: 22),
-
-                                    // ── Promo Lainnya ──────────────────────
-                                    _PromoSectionHeader(
-                                      title: 'Promo lainnya',
+                                    _PromoGalleryRow(
+                                      property: heroProperty,
+                                      selectedIndex: _selectedHeroImageIndex,
+                                      onSelectImage: _selectHeroImage,
+                                    ),
+                                    const SizedBox(height: 26),
+                                    const _PromoSectionHeader(
+                                      title: 'Promo Lainnya',
                                       subtitle:
-                                          'Pilihan properti serupa di katalog',
+                                          'Pilihan unit menarik di katalog kami',
                                     ),
                                     const SizedBox(height: 12),
-                                    if (_galleryProperties.isEmpty)
+                                    if (otherProperties.isEmpty)
                                       _PromoEmptyGallery(
                                         onRetry: _loadProperties,
                                       )
                                     else
                                       GridView.builder(
-                                        itemCount: _galleryProperties.length,
+                                        itemCount: otherProperties.length,
                                         shrinkWrap: true,
                                         physics:
                                             const NeverScrollableScrollPhysics(),
                                         gridDelegate:
                                             const SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: 2,
-                                          mainAxisSpacing: 12,
-                                          crossAxisSpacing: 12,
-                                          childAspectRatio: 0.82,
-                                        ),
+                                              crossAxisCount: 2,
+                                              mainAxisSpacing: 12,
+                                              crossAxisSpacing: 12,
+                                              childAspectRatio: 0.76,
+                                            ),
                                         itemBuilder: (context, index) {
                                           final property =
-                                              _galleryProperties[index];
+                                              otherProperties[index];
                                           return _PromoGalleryCard(
                                             property: property,
                                             propertyService: _propertyService,
@@ -181,22 +237,21 @@ class _PromoPropertiPageState extends State<PromoPropertiPage> {
                                   ],
                                 ),
                               ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                ),
-                // ── Bottom Nav ────────────────────────────────────────────
-                const _BottomNavBar(),
-              ],
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TOP BAR  (back button + title + promo count pill)
+// TOP BAR (tombol panah kembali + judul + jumlah promo)
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoTopBar extends StatelessWidget {
   const _PromoTopBar({required this.totalCount, required this.onBack});
@@ -209,73 +264,88 @@ class _PromoTopBar extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
-            // Back button
             _RoundIconButton(
               icon: Icons.arrow_back_rounded,
+              tooltip: 'Kembali',
               onTap: onBack,
               backgroundColor: Colors.white,
-              iconColor: const Color(0xFF2F2318),
-              size: 40,
-              borderColor: const Color(0xFFE8D1B4),
+              iconColor: _brownDark,
+              size: 42,
+              borderColor: _borderSoft,
             ),
             const SizedBox(width: 12),
-            // Title
-            Expanded(
+            const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
                     'Promo Properti',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF2F2318),
-                      height: 1.1,
+                      color: _brownDark,
+                      height: 1.15,
                     ),
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Promo terbaik yang sedang berlangsung',
+                    'Penawaran terbaik hari ini',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF7A5C3A),
+                      fontWeight: FontWeight.w600,
+                      color: _textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            // Count pill
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0xFFE8D1B4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.card_giftcard_rounded,
-                    size: 15,
-                    color: Color(0xFF8E4E16),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '$totalCount Promo',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF8E4E16),
+            if (totalCount > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: _borderSoft),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_offer_rounded,
+                      size: 14,
+                      color: _brownMid,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$totalCount Unit',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: _brownMid,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -284,189 +354,279 @@ class _PromoTopBar extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HERO SECTION  (full-width image with overlay — no back btn, handled by TopBar)
+// HERO SECTION (kartu foto swipeable dengan indikator & tombol panah slide)
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoHeroSection extends StatelessWidget {
-  const _PromoHeroSection({required this.property});
+  const _PromoHeroSection({
+    required this.property,
+    required this.pageController,
+    required this.currentIndex,
+    required this.onPageChanged,
+  });
 
   final PropertyModel property;
+  final PageController pageController;
+  final int currentIndex;
+  final ValueChanged<int> onPageChanged;
 
-  String get _displayImageUrl {
-    if (property.gallery.isNotEmpty &&
-        property.gallery.first.imageUrl.isNotEmpty) {
-      return property.gallery.first.imageUrl;
-    }
-    return '';
-  }
-
-  String get _heroSubtitle {
-    final pieces = <String>[
-      property.location,
-      property.category,
-      property.statusLabel,
-    ];
-    return pieces.join(' • ');
+  List<String> get _images {
+    final list = property.gallery
+        .where((g) => g.imageUrl.trim().isNotEmpty)
+        .map((g) => g.imageUrl)
+        .toList();
+    return list.isEmpty ? const [''] : list;
   }
 
   @override
   Widget build(BuildContext context) {
-    final heroHeight = (MediaQuery.of(context).size.height * 0.42)
-        .clamp(280.0, 380.0)
+    final images = _images;
+    final heroHeight = (MediaQuery.of(context).size.height * 0.36)
+        .clamp(250.0, 340.0)
         .toDouble();
+    final safeIndex = currentIndex.clamp(0, images.length - 1);
 
-    return SizedBox(
-      height: heroHeight,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Image with rounded TOP corners (like a card)
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        height: heroHeight,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 20,
+              offset: Offset(0, 10),
             ),
-            child: Image.network(
-              _displayImageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFFF0DCC0),
-                child: const Center(
-                  child: Icon(
-                    Icons.image_not_supported_rounded,
-                    color: Color(0xFF8E4E16),
-                    size: 42,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Gradient overlay (also clipped with rounded top)
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.15),
-                    Colors.black.withValues(alpha: 0.15),
-                    Colors.black.withValues(alpha: 0.68),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Top-right: "Promo Saat Ini" pill
-          Positioned(
-            top: 14,
-            right: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Text('🔥', style: TextStyle(fontSize: 13)),
-                  SizedBox(width: 5),
-                  Text(
-                    'Promo Saat Ini',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF8E4E16),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Bottom info
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 28,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Category pill
-                _InfoPill(
-                  label: property.category.toUpperCase(),
-                  filled: true,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  property.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    height: 1.05,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      color: Colors.white70,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        _heroSubtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PageView.builder(
+                controller: pageController,
+                itemCount: images.length,
+                onPageChanged: onPageChanged,
+                itemBuilder: (context, index) {
+                  return PropertyImage(
+                    imageUrl: images[index],
+                    fit: BoxFit.cover,
+                    placeholder: Container(
+                      color: const Color(0xFFF0DCC0),
+                      child: const Center(
+                        child: Icon(
+                          Icons.image_not_supported_rounded,
+                          color: _brownMid,
+                          size: 42,
                         ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.45, 1.0],
+                      colors: [
+                        Colors.black.withValues(alpha: 0.22),
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.72),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 14,
+                left: 14,
+                right: 14,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: _InfoPill(
+                        label: property.category.toUpperCase(),
+                        filled: true,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x18000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 15,
+                            color: Color(0xFFE05D1B),
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Promo Saat Ini',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: _brownMid,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                // Dot indicators
-                Row(
-                  children: [
-                    _dot(active: true),
-                    const SizedBox(width: 5),
-                    _dot(),
-                    const SizedBox(width: 5),
-                    _dot(),
-                  ],
+              ),
+              if (images.length > 1) ...[
+                Positioned(
+                  left: 10,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _RoundIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip: 'Foto sebelumnya',
+                      onTap: () {
+                        final prev = safeIndex > 0
+                            ? safeIndex - 1
+                            : images.length - 1;
+                        pageController.animateToPage(
+                          prev,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      backgroundColor: Colors.black.withValues(alpha: 0.36),
+                      iconColor: Colors.white,
+                      size: 34,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _RoundIconButton(
+                      icon: Icons.chevron_right_rounded,
+                      tooltip: 'Foto berikutnya',
+                      onTap: () {
+                        final next = safeIndex < images.length - 1
+                            ? safeIndex + 1
+                            : 0;
+                        pageController.animateToPage(
+                          next,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      backgroundColor: Colors.black.withValues(alpha: 0.36),
+                      iconColor: Colors.white,
+                      size: 34,
+                    ),
+                  ),
                 ),
               ],
-            ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      property.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        height: 1.15,
+                        shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (images.length > 1)
+                          Row(
+                            children: List.generate(
+                              images.length > 6 ? 6 : images.length,
+                              (index) {
+                                final isActive =
+                                    index ==
+                                    (safeIndex %
+                                        (images.length > 6
+                                            ? 6
+                                            : images.length));
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  margin: const EdgeInsets.only(right: 5),
+                                  width: isActive ? 20 : 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: isActive
+                                        ? Colors.white
+                                        : Colors.white.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        const Spacer(),
+                        if (images.length > 1)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${safeIndex + 1}/${images.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dot({bool active = false}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: active ? 18 : 7,
-      height: 7,
-      decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.white38,
-        borderRadius: BorderRadius.circular(999),
+        ),
       ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TITLE BLOCK  (name, desc, pills, quick cards, button)
+// TITLE BLOCK (ringkasan harga, alamat utuh, kartu info sejajar, & tombol CTA)
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoTitleBlock extends StatelessWidget {
   const _PromoTitleBlock({
@@ -481,73 +641,172 @@ class _PromoTitleBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isAvailable = property.status == 'available';
+    final statusColor = isAvailable
+        ? const Color(0xFF1F9D6B)
+        : property.status == 'booking'
+        ? const Color(0xFFD9821E)
+        : const Color(0xFFC94A4A);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          property.title,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF2F2318),
-            height: 1.1,
+        // Kartu harga & lokasi
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _borderSoft),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Harga Promo Spesial',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: _textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          propertyService.formatPrice(property.price),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: _brownBrand,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      property.statusLabel,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (property.location.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(height: 1, color: Color(0xFFF2E6D8)),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6E7D5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        size: 16,
+                        color: _brownMid,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        property.location,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF574332),
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 14),
-        // Pills row
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            _PricePill(label: propertyService.formatPrice(property.price)),
-            if (property.location.isNotEmpty)
-              _IconLabelPill(
-                icon: Icons.location_on_rounded,
-                label: property.location,
+        const SizedBox(height: 12),
+        // Kartu info sejajar dengan tinggi sama rata
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _QuickFeatureCard(
+                  icon: Icons.apartment_rounded,
+                  title: 'Klaster / Kategori',
+                  value: property.category,
+                ),
               ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: _QuickFeatureCard(
+                  icon: Icons.verified_rounded,
+                  title: 'Ketersediaan',
+                  value: property.statusLabel,
+                  valueColor: statusColor,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
-        // Quick cards
-        Row(
-          children: [
-            Expanded(
-              child: _QuickFeatureCard(
-                icon: Icons.verified_rounded,
-                title: 'Status',
-                value: property.statusLabel,
-                valueColor: const Color(0xFF2BAC76),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickFeatureCard(
-                icon: Icons.place_rounded,
-                title: 'Lokasi',
-                value: property.location,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Lihat Detail button – full width
         SizedBox(
           width: double.infinity,
-          child: ElevatedButton.icon(
+          child: ElevatedButton(
             onPressed: onOpenDetail,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF2B04B),
+              backgroundColor: _brownBrand,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 15),
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            icon: const Icon(Icons.visibility_rounded, size: 18),
-            label: const Text(
-              'Lihat Detail',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Lihat Detail Properti',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+                SizedBox(width: 8),
+                Icon(Icons.arrow_forward_rounded, size: 18),
+              ],
             ),
           ),
         ),
@@ -555,7 +814,6 @@ class _PromoTitleBlock extends StatelessWidget {
     );
   }
 }
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FASILITAS ROW
@@ -568,51 +826,23 @@ class _PromoFacilityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final facilities = <_FacilityItem>[
-
-      _FacilityItem(
-        icon: Icons.directions_car_rounded,
-        label: 'Carport',
-      ),
-
-      _FacilityItem(
-        icon: Icons.security_rounded,
-        label: 'Security',
-      ),
-
-      _FacilityItem(
-        icon: Icons.park_rounded,
-        label: 'Taman',
-      ),
-
-      _FacilityItem(
-        icon: Icons.water_drop_rounded,
-        label: 'Air Bersih',
-      ),
-
-      _FacilityItem(
-        icon: Icons.bolt_rounded,
-        label: 'Listrik',
-      ),
-
-      _FacilityItem(
-        icon: Icons.home_work_rounded,
-        label: property.category,
-      ),
+      const _FacilityItem(icon: Icons.directions_car_rounded, label: 'Carport'),
+      const _FacilityItem(icon: Icons.security_rounded, label: 'Keamanan 24J'),
+      const _FacilityItem(icon: Icons.park_rounded, label: 'Taman Asri'),
+      const _FacilityItem(icon: Icons.water_drop_rounded, label: 'Air Bersih'),
+      const _FacilityItem(icon: Icons.bolt_rounded, label: 'Listrik Siap'),
+      _FacilityItem(icon: Icons.home_work_rounded, label: property.category),
     ];
 
     return SizedBox(
-      height: 108,
+      height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: facilities.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final item = facilities[index];
-
-          return _FacilityTile(
-            icon: item.icon,
-            label: item.label,
-          );
+          return _FacilityTile(icon: item.icon, label: item.label);
         },
       ),
     );
@@ -620,20 +850,14 @@ class _PromoFacilityRow extends StatelessWidget {
 }
 
 class _FacilityItem {
-  const _FacilityItem({
-    required this.icon,
-    required this.label,
-  });
+  const _FacilityItem({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
 }
 
 class _FacilityTile extends StatelessWidget {
-  const _FacilityTile({
-    required this.icon,
-    required this.label,
-  });
+  const _FacilityTile({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -641,20 +865,15 @@ class _FacilityTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 82,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 12,
-      ),
+      width: 90,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFE7D4BD),
-        ),
+        border: Border.all(color: _borderSoft),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x12000000),
+            color: Color(0x0A000000),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -667,14 +886,10 @@ class _FacilityTile extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFE8CC),
+              color: const Color(0xFFFFEBD2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF8E4E16),
-              size: 20,
-            ),
+            child: Icon(icon, color: _brownMid, size: 20),
           ),
           const SizedBox(height: 8),
           Text(
@@ -685,8 +900,8 @@ class _FacilityTile extends StatelessWidget {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF6B5744),
-              height: 1.3,
+              color: Color(0xFF574332),
+              height: 1.2,
             ),
           ),
         ],
@@ -696,93 +911,91 @@ class _FacilityTile extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PROMO BANNER CARD  (discount badge + text + countdown + gift emoji)
+// PROMO BANNER CARD
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoBannerCard extends StatelessWidget {
-  const _PromoBannerCard({required this.property});
-
-  final PropertyModel property;
+  const _PromoBannerCard();
 
   @override
   Widget build(BuildContext context) {
-    final badgeText = 'Promo Spesial!';
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E0),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF4E2), Color(0xFFFFE8C8)],
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF2C97A), width: 1.5),
+        border: Border.all(color: const Color(0xFFF2C97A), width: 1.4),
       ),
       child: Row(
         children: [
-          // Red discount badge
           Container(
-            width: 50,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFF4444),
-              shape: BoxShape.circle,
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: _brownBrand,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: const Center(
-              child: Text(
-                '%',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
+            child: const Icon(
+              Icons.percent_rounded,
+              color: Colors.white,
+              size: 24,
             ),
           ),
           const SizedBox(width: 14),
-          // Text
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  badgeText,
-                  style: const TextStyle(
-                    fontSize: 15,
+                const Text(
+                  'Penawaran Terbatas Bulan Ini',
+                  style: TextStyle(
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF2F2318),
+                    color: _brownDark,
                   ),
                 ),
                 const SizedBox(height: 3),
                 const Text(
-                  'Dapatkan harga terbaik untuk unit terbatas.',
+                  'Booking unit pilihan sekarang untuk mengamankan harga terbaik.',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     color: Color(0xFF6B5744),
                     height: 1.4,
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Timer pill
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2B04B).withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFFF2B04B)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-                  child: Row(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _goldAccent),
+                  ),
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(
                         Icons.access_time_rounded,
                         size: 13,
-                        color: Color(0xFF8E4E16),
+                        color: _brownMid,
                       ),
                       SizedBox(width: 5),
-                      Text(
-                        'Berakhir dalam 12 hari',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF8E4E16),
+                      Flexible(
+                        child: Text(
+                          'Berakhir dalam 12 hari',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: _brownMid,
+                          ),
                         ),
                       ),
                     ],
@@ -791,8 +1004,6 @@ class _PromoBannerCard extends StatelessWidget {
               ],
             ),
           ),
-          // Gift emoji
-          const Text('🎁', style: TextStyle(fontSize: 46)),
         ],
       ),
     );
@@ -800,17 +1011,23 @@ class _PromoBannerCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GALLERY ROW  (horizontal photo thumbnails from property.gallery)
+// GALLERY ROW (thumbnail interaktif yang mengubah preview di hero)
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoGalleryRow extends StatelessWidget {
-  const _PromoGalleryRow({required this.property});
+  const _PromoGalleryRow({
+    required this.property,
+    required this.selectedIndex,
+    required this.onSelectImage,
+  });
 
   final PropertyModel property;
+  final int selectedIndex;
+  final ValueChanged<int> onSelectImage;
 
   @override
   Widget build(BuildContext context) {
     final images = property.gallery
-        .where((g) => g.imageUrl.isNotEmpty)
+        .where((g) => g.imageUrl.trim().isNotEmpty)
         .map((g) => g.imageUrl)
         .toList();
 
@@ -819,29 +1036,40 @@ class _PromoGalleryRow extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 90,
+      height: 88,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: images.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              images[index],
-              width: 110,
-              height: 90,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                width: 110,
-                height: 90,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3DDC2),
-                  borderRadius: BorderRadius.circular(14),
+          final isSelected = index == selectedIndex;
+          return GestureDetector(
+            onTap: () => onSelectImage(index),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 112,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isSelected ? _brownBrand : Colors.transparent,
+                  width: 2,
                 ),
-                child: const Icon(
-                  Icons.image_not_supported_rounded,
-                  color: Color(0xFF8E4E16),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: PropertyImage(
+                  imageUrl: images[index],
+                  width: 112,
+                  height: 88,
+                  fit: BoxFit.cover,
+                  placeholder: Container(
+                    color: const Color(0xFFF3DDC2),
+                    child: const Icon(
+                      Icons.image_not_supported_rounded,
+                      color: _brownMid,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -853,44 +1081,34 @@ class _PromoGalleryRow extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SECTION HEADER  (title + subtitle + "Lihat semua →")
+// SECTION HEADER
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoSectionHeader extends StatelessWidget {
-  const _PromoSectionHeader({
-    required this.title,
-    required this.subtitle,
-  });
+  const _PromoSectionHeader({required this.title, required this.subtitle});
 
   final String title;
   final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF2F2318),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF7A6653),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: _brownDark,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: _textMuted,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -899,7 +1117,7 @@ class _PromoSectionHeader extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GALLERY GRID CARD  (used in "Promo Lainnya" 2-column grid)
+// GALLERY GRID CARD ("Promo Lainnya" 2 kolom)
 // ─────────────────────────────────────────────────────────────────────────────
 class _PromoGalleryCard extends StatelessWidget {
   const _PromoGalleryCard({
@@ -922,69 +1140,89 @@ class _PromoGalleryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
+    final isAvailable = property.status == 'available';
+    final statusBg = isAvailable
+        ? const Color(0xFFE7F7F0)
+        : const Color(0xFFF7EAE2);
+    final statusFg = isAvailable
+        ? const Color(0xFF1F9D6B)
+        : const Color(0xFF8E4E16);
+
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x12000000),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 14,
+            offset: Offset(0, 6),
           ),
+        ],
+      ),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: _borderSoft),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        _displayImageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: const Color(0xFFF3DDC2),
-                          child: const Center(
-                            child: Icon(
-                              Icons.image_not_supported_rounded,
-                              color: Color(0xFF8E4E16),
-                            ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PropertyImage(
+                      imageUrl: _displayImageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: Container(
+                        color: const Color(0xFFF3DDC2),
+                        child: const Center(
+                          child: Icon(
+                            Icons.image_not_supported_rounded,
+                            color: _brownMid,
                           ),
                         ),
                       ),
-                      Container(
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.38),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.40),
-                              Colors.transparent,
-                            ],
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          property.statusLabel,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: statusFg,
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 10,
-                        bottom: 10,
-                        child: const _InfoPill(
-                          label: 'Promo',
-                          filled: true,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               Padding(
@@ -994,12 +1232,13 @@ class _PromoGalleryCard extends StatelessWidget {
                   children: [
                     Text(
                       property.title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF2F2318),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
+                        color: _brownDark,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1008,9 +1247,9 @@ class _PromoGalleryCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF786351),
+                        color: _textMuted,
                         fontWeight: FontWeight.w600,
-                        fontSize: 11.5,
+                        fontSize: 11,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1022,16 +1261,24 @@ class _PromoGalleryCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFF8E4E16),
+                              color: _brownBrand,
                               fontWeight: FontWeight.w900,
                               fontSize: 12.5,
                             ),
                           ),
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 12,
-                          color: Color(0xFFB08963),
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6E7D5),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 11,
+                            color: _brownMid,
+                          ),
                         ),
                       ],
                     ),
@@ -1042,74 +1289,6 @@ class _PromoGalleryCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BOTTOM NAV BAR
-// ─────────────────────────────────────────────────────────────────────────────
-class _BottomNavBar extends StatelessWidget {
-  const _BottomNavBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE8D1B4))),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: const [
-              _NavItem(icon: Icons.home_outlined, label: 'Beranda'),
-              _NavItem(icon: Icons.explore_outlined, label: 'Jelajah'),
-
-              _NavItem(
-                icon: Icons.chat_bubble_outline_rounded,
-                label: 'Konsultasi',
-              ),
-              _NavItem(icon: Icons.person_outline_rounded, label: 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-  }) : isActive = false;
-
-  final IconData icon;
-  final String label;
-  final bool isActive;
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        isActive ? const Color(0xFFF2B04B) : const Color(0xFFB08963);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 24, color: color),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1137,6 +1316,7 @@ class _QuickFeatureCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _borderSoft),
       ),
       child: Row(
         children: [
@@ -1144,35 +1324,36 @@ class _QuickFeatureCard extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: const Color(0xFFF3E0C7),
+              color: const Color(0xFFF6E7D5),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: const Color(0xFF8E4E16), size: 18),
+            child: Icon(icon, color: _brownMid, size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF8B7158),
+                    color: _textMuted,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w900,
-                    color: valueColor ?? const Color(0xFF2E2218),
+                    color: valueColor ?? _brownDark,
                   ),
                 ),
               ],
@@ -1184,7 +1365,6 @@ class _QuickFeatureCard extends StatelessWidget {
   }
 }
 
-/// Translucent/filled pill — used on hero image (filled=true) and in content area
 class _InfoPill extends StatelessWidget {
   const _InfoPill({required this.label, this.filled = false});
 
@@ -1194,90 +1374,32 @@ class _InfoPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
         color: filled
-            ? Colors.white.withValues(alpha: 0.18)
+            ? Colors.black.withValues(alpha: 0.38)
             : const Color(0xFFF4E3CC),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: filled
-              ? Colors.white.withValues(alpha: 0.28)
+              ? Colors.white.withValues(alpha: 0.35)
               : const Color(0xFFE0C6A5),
         ),
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 11.5,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: filled ? Colors.white : const Color(0xFF7D4A1D),
+          color: filled ? Colors.white : _brownMid,
         ),
       ),
     );
   }
 }
 
-/// Orange price pill
-class _PricePill extends StatelessWidget {
-  const _PricePill({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2A927),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w900,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-/// Small pill with leading icon
-class _IconLabelPill extends StatelessWidget {
-  const _IconLabelPill({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4E3CC),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFE0C6A5)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: const Color(0xFF7D4A1D)),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF7D4A1D),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Circular icon button (used in TopBar)
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({
     required this.icon,
@@ -1286,6 +1408,7 @@ class _RoundIconButton extends StatelessWidget {
     required this.iconColor,
     required this.size,
     this.borderColor,
+    this.tooltip,
   });
 
   final IconData icon;
@@ -1294,16 +1417,18 @@ class _RoundIconButton extends StatelessWidget {
   final Color iconColor;
   final double size;
   final Color? borderColor;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final button = Material(
       color: backgroundColor,
       shape: CircleBorder(
         side: borderColor != null
             ? BorderSide(color: borderColor!)
             : BorderSide.none,
       ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -1314,6 +1439,9 @@ class _RoundIconButton extends StatelessWidget {
         ),
       ),
     );
+
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -1333,15 +1461,11 @@ class _PromoEmptyGallery extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8EFE4),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE6CFB4)),
+        border: Border.all(color: _borderSoft),
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.photo_library_outlined,
-            color: Color(0xFF8E4E16),
-            size: 30,
-          ),
+          const Icon(Icons.photo_library_outlined, color: _brownMid, size: 30),
           const SizedBox(height: 8),
           const Text(
             'Belum ada promo lain untuk ditampilkan.',
@@ -1373,11 +1497,7 @@ class _PromoStateMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.home_work_rounded,
-              size: 48,
-              color: Color(0xFF8E4E16),
-            ),
+            const Icon(Icons.home_work_rounded, size: 48, color: _brownMid),
             const SizedBox(height: 14),
             Text(
               message,
@@ -1392,7 +1512,7 @@ class _PromoStateMessage extends StatelessWidget {
             ElevatedButton(
               onPressed: onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8E4E16),
+                backgroundColor: _brownMid,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Muat Ulang'),

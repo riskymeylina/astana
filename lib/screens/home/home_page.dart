@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +17,7 @@ import '../../widgets/property_filter_sheet.dart';
 import '../../widgets/bottom_nav_section.dart';
 import '../../widgets/home/home_cards.dart';
 import '../../widgets/home/home_menu_widgets.dart';
+import '../../widgets/property_image.dart';
 import '../../features/buyer/profile/buyer_profile_page.dart';
 import '../../features/staff/profile/staff_profile_page.dart';
 import '../../features/admin/profile/admin_profile_page.dart';
@@ -48,8 +49,11 @@ class _HomePageState extends State<HomePage> {
   late int _selectedNavIndex = widget.initialIndex;
   int _activePromoIndex = 0;
   int _unreadNotificationCount = 0;
-  late String _userName = (AuthService().getSession()?['name'] ?? 'Pengguna').toString();
-  late String _userRole = UserRoles.normalize(AuthService().getSession()?['role']?.toString());
+  late String _userName = (AuthService().getSession()?['name'] ?? 'Pengguna')
+      .toString();
+  late String _userRole = UserRoles.normalize(
+    AuthService().getSession()?['role']?.toString(),
+  );
   String _userLocation = 'Mendeteksi lokasi...';
   bool _isSessionVerified = false;
   bool _isLoadingProperties = true;
@@ -71,7 +75,6 @@ class _HomePageState extends State<HomePage> {
       }
     } catch (_) {}
   }
-
 
   void _openPropertyDetail(PropertyModel property) {
     Navigator.pushNamed(context, '/property-detail', arguments: property.id);
@@ -111,8 +114,6 @@ class _HomePageState extends State<HomePage> {
     _syncPromoAutoScroll();
   }
 
-
-
   void _openPropertySearch({
     String? query,
     String? brand,
@@ -128,10 +129,10 @@ class _HomePageState extends State<HomePage> {
       arguments: {
         if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
         if (brand != null && brand.trim().isNotEmpty) 'brand': brand.trim(),
-        if (minPrice != null) 'minPrice': minPrice,
-        if (maxPrice != null) 'maxPrice': maxPrice,
-        if (status != null) 'status': status,
-        if (sortBy != null) 'sortBy': sortBy,
+        'minPrice': ?minPrice,
+        'maxPrice': ?maxPrice,
+        'status': ?status,
+        'sortBy': ?sortBy,
         'title': title,
       },
     );
@@ -229,8 +230,6 @@ class _HomePageState extends State<HomePage> {
       _advancePromoPage();
     });
   }
-
-
 
   @override
   void initState() {
@@ -503,8 +502,7 @@ class _HomePageState extends State<HomePage> {
 
   bool get _isMarketing => _userRole == UserRoles.staf;
   bool get _isAdmin => _userRole == UserRoles.admin;
-  bool get _useSidebarNavigation =>
-      kIsWeb && (_isAdmin || _isMarketing);
+  bool get _useSidebarNavigation => kIsWeb && (_isAdmin || _isMarketing);
 
   void _goToRoute(String route) {
     if (route == '/home') {
@@ -553,9 +551,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showFilterSheet() async {
-    final result = await PropertyFilterSheet.show(
-      context,
-    );
+    final result = await PropertyFilterSheet.show(context);
 
     if (result != null && mounted) {
       _openPropertySearch(
@@ -655,9 +651,7 @@ class _HomePageState extends State<HomePage> {
           // ── Properti Unggulan ──
           _buildSectionHeaderWithAction(
             title: 'Properti Unggulan',
-            onAction: () => _openPropertySearch(
-              title: 'Properti Unggulan',
-            ),
+            onAction: () => _openPropertySearch(title: 'Properti Unggulan'),
           ),
           const SizedBox(height: 10),
           if (_isLoadingProperties)
@@ -789,8 +783,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
-
   Widget _buildRoleTabThree() {
     if (_isAdmin) {
       return HomeSimpleTabView(
@@ -842,7 +834,11 @@ class _HomePageState extends State<HomePage> {
             ),
             child: IconButton(
               onPressed: _openSideMenu,
-              icon: const Icon(Icons.menu_rounded, size: 20, color: Colors.white),
+              icon: const Icon(
+                Icons.menu_rounded,
+                size: 20,
+                color: Colors.white,
+              ),
               padding: EdgeInsets.zero,
               splashRadius: 20,
             ),
@@ -1179,7 +1175,6 @@ class _HomePageState extends State<HomePage> {
     return const BuyerProfilePage();
   }
 
-
   String get _currentDateText {
     return DateFormat('d MMMM y', 'id_ID').format(DateTime.now());
   }
@@ -1207,7 +1202,7 @@ class _HomePageState extends State<HomePage> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF5C1E04).withOpacity(0.18),
+                  color: const Color(0xFF5C1E04).withValues(alpha: 0.18),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -1245,7 +1240,7 @@ class _HomePageState extends State<HomePage> {
                 Icon(
                   Icons.explore_rounded,
                   size: 48,
-                  color: Colors.white.withOpacity(0.08),
+                  color: Colors.white.withValues(alpha: 0.08),
                 ),
               ],
             ),
@@ -1261,7 +1256,7 @@ class _HomePageState extends State<HomePage> {
               borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -1285,7 +1280,10 @@ class _HomePageState extends State<HomePage> {
                       hintStyle: TextStyle(fontSize: 13, color: Colors.black38),
                       isDense: true,
                     ),
-                    style: const TextStyle(fontSize: 13.5, color: Colors.black87),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1314,9 +1312,7 @@ class _HomePageState extends State<HomePage> {
           _ExploreSectionHeader(
             title: 'Properti Unggulan',
             actionLabel: 'Lihat Semua',
-            onActionTap: () => _openPropertySearch(
-              title: 'Properti Unggulan',
-            ),
+            onActionTap: () => _openPropertySearch(title: 'Properti Unggulan'),
           ),
           const SizedBox(height: 10),
           if (featured.isEmpty)
@@ -1395,7 +1391,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-
 class _ExploreSectionHeader extends StatelessWidget {
   const _ExploreSectionHeader({
     required this.title,
@@ -1434,190 +1429,6 @@ class _ExploreSectionHeader extends StatelessWidget {
   }
 }
 
-class _ExploreFeaturedPropertyCard extends StatelessWidget {
-  const _ExploreFeaturedPropertyCard({
-    required this.property,
-    required this.propertyService,
-    required this.onTap,
-  });
-
-  final PropertyModel property;
-  final PropertyService propertyService;
-  final VoidCallback onTap;
-
-  String get _imageUrl {
-    if (property.gallery.isNotEmpty &&
-        property.gallery.first.imageUrl.isNotEmpty) {
-      return property.gallery.first.imageUrl;
-    }
-    return '';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 220,
-      child: Card(
-        color: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFF2EBE4)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image container with stack
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1.5,
-                    child: Image.network(
-                      _imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        color: const Color(0xFFF0E0CF),
-                      ),
-                    ),
-                  ),
-                  // Category badge (white pill, left)
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        property.category.toLowerCase(),
-                        style: const TextStyle(
-                          color: Color(0xFF2F2318),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Featured badge (brown pill with gold star, right)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF5E2F0D),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFF8C15A),
-                            size: 11,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            (property.id % 2 == 1) ? 'Featured' : 'New',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      property.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2F2318),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 12,
-                          color: Color(0xFF8E4E16),
-                        ),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            property.location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF786351),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Text(
-                          propertyService.formatPrice(property.price),
-                          style: const TextStyle(
-                            color: Color(0xFFCB7D2A),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
-                            border: Border.all(color: const Color(0xFFECDDCC)),
-                          ),
-                          child: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: Color(0xFF6E340B),
-                            size: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ExploreCompactPropertyCard extends StatelessWidget {
   const _ExploreCompactPropertyCard({
     required this.property,
@@ -1652,7 +1463,7 @@ class _ExploreCompactPropertyCard extends StatelessWidget {
             border: Border.all(color: const Color(0xFFE6D4BC)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.02),
+                color: Colors.black.withValues(alpha: 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1665,10 +1476,10 @@ class _ExploreCompactPropertyCard extends StatelessWidget {
                 child: SizedBox(
                   width: 80,
                   height: 80,
-                  child: Image.network(
-                    _imageUrl,
+                  child: PropertyImage(
+                    imageUrl: _imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
+                    placeholder: Container(
                       color: const Color(0xFFF0E0CF),
                       child: const Icon(
                         Icons.image_not_supported_rounded,
@@ -1705,7 +1516,6 @@ class _ExploreCompactPropertyCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-
                   ],
                 ),
               ),

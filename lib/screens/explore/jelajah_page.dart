@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/property_model.dart';
 import '../../services/property_service.dart';
+import '../../widgets/property_image.dart';
 
 class JelajahPage extends StatefulWidget {
   const JelajahPage({super.key});
@@ -76,7 +77,7 @@ class _JelajahPageState extends State<JelajahPage> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF5C1E04).withOpacity(0.18),
+                      color: const Color(0xFF5C1E04).withValues(alpha: 0.18),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -114,7 +115,7 @@ class _JelajahPageState extends State<JelajahPage> {
                     Icon(
                       Icons.explore_rounded,
                       size: 48,
-                      color: Colors.white.withOpacity(0.08),
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ],
                 ),
@@ -132,7 +133,7 @@ class _JelajahPageState extends State<JelajahPage> {
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -374,7 +375,7 @@ class _PromoBanner extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFFFDFB0).withOpacity(0.4),
+                color: const Color(0xFFFFDFB0).withValues(alpha: 0.4),
               ),
             ),
           ),
@@ -386,7 +387,7 @@ class _PromoBanner extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFFFDFB0).withOpacity(0.3),
+                color: const Color(0xFFFFDFB0).withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -403,7 +404,7 @@ class _PromoBanner extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF8C42).withOpacity(0.2),
+                        color: const Color(0xFFFF8C42).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Icon(
@@ -462,7 +463,7 @@ class _PromoBanner extends StatelessWidget {
             top: 0,
             bottom: 0,
             child: Center(
-              child: Container(width: 90, height: 90, child: _GiftBoxWidget()),
+              child: SizedBox(width: 90, height: 90, child: _GiftBoxWidget()),
             ),
           ),
         ],
@@ -490,7 +491,7 @@ class _GiftBoxPainter extends CustomPainter {
     final lidPaint = Paint()..color = const Color(0xFFD4712A);
     final ribbonPaint = Paint()..color = const Color(0xFFF5A855);
     final bowPaint = Paint()..color = const Color(0xFFF5A855);
-    final shinePaint = Paint()..color = Colors.white.withOpacity(0.3);
+    final shinePaint = Paint()..color = Colors.white.withValues(alpha: 0.3);
 
     // Lid
     final lidRect = RRect.fromRectAndRadius(
@@ -590,7 +591,7 @@ class _PropertyListCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -610,13 +611,12 @@ class _PropertyListCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    property.gallery.isNotEmpty
+                  PropertyImage(
+                    imageUrl: property.gallery.isNotEmpty
                         ? property.gallery.first.imageUrl
                         : '',
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        Container(color: const Color(0xFFF0DCC0)),
+                    placeholder: Container(color: const Color(0xFFF0DCC0)),
                   ),
                   // Category badge
                   Positioned(

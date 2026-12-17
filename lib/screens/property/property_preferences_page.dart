@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/property_preferences_model.dart';
 import '../../services/property_preferences_service.dart';
@@ -50,7 +50,7 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
   bool _isLoading = true;
   bool _isSaving = false;
   String? _errorMessage;
-  List<String> _selectedFacilities = [
+  final List<String> _selectedFacilities = [
     'Carport / Garage',
     'Taman',
     'Keamanan 24 Jam',

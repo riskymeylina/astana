@@ -1,8 +1,56 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/property_model.dart';
 import '../../services/property_service.dart';
 import 'home_models.dart';
+
+String? _localPropertyImageAsset(String imageUrl) {
+  final uri = Uri.tryParse(imageUrl);
+  if (uri == null || uri.pathSegments.isEmpty) {
+    return null;
+  }
+
+  final filename = uri.pathSegments.last;
+  if (filename.isEmpty ||
+      filename == '.' ||
+      filename == '..' ||
+      filename.contains('/') ||
+      filename.contains(r'\')) {
+    return null;
+  }
+
+  return 'assets/images/$filename';
+}
+
+Widget _propertyImage(
+  String imageUrl, {
+  required BoxFit fit,
+  required Widget fallback,
+  double? width,
+  double? height,
+}) {
+  final fallbackAsset = _localPropertyImageAsset(imageUrl);
+
+  return Image.network(
+    imageUrl,
+    width: width,
+    height: height,
+    fit: fit,
+    errorBuilder: (_, _, _) {
+      if (fallbackAsset == null) {
+        return fallback;
+      }
+
+      return Image.asset(
+        fallbackAsset,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, _, _) => fallback,
+      );
+    },
+  );
+}
 
 class HomeOfficeBranchCard extends StatelessWidget {
   final HomeOfficeBranch branch;
@@ -146,7 +194,9 @@ class HomePromoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = property.gallery.isNotEmpty ? property.gallery.first.imageUrl : '';
+    final imageUrl = property.gallery.isNotEmpty
+        ? property.gallery.first.imageUrl
+        : '';
     return Padding(
       padding: const EdgeInsets.only(right: 10),
       child: InkWell(
@@ -168,11 +218,10 @@ class HomePromoCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
+                _propertyImage(
                   imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      Container(color: const Color(0xFFF0DCC0)),
+                  fallback: Container(color: const Color(0xFFF0DCC0)),
                 ),
                 Container(color: Colors.black.withValues(alpha: 0.28)),
                 Padding(
@@ -183,6 +232,8 @@ class HomePromoCard extends StatelessWidget {
                     children: [
                       Text(
                         property.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
@@ -211,17 +262,24 @@ class HomePromoCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               property.location,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          Text(
-                            priceLabel,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                          Flexible(
+                            child: Text(
+                              priceLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
@@ -264,7 +322,9 @@ class HomePropertyGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final property = properties[index];
-        final imageUrl = property.gallery.isNotEmpty ? property.gallery.first.imageUrl : '';
+        final imageUrl = property.gallery.isNotEmpty
+            ? property.gallery.first.imageUrl
+            : '';
         return InkWell(
           onTap: () => onTap(property),
           borderRadius: BorderRadius.circular(14),
@@ -282,11 +342,11 @@ class HomePropertyGrid extends StatelessWidget {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(13),
                     ),
-                    child: Image.network(
+                    child: _propertyImage(
                       imageUrl,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                      fallback: Container(
                         color: const Color(0xFFFFE8C5),
                         child: const Center(
                           child: Icon(

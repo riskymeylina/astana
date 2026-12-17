@@ -1,13 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileSectionData {
   final String title;
   final List<ProfileSettingTileData> items;
 
-  const ProfileSectionData({
-    required this.title,
-    required this.items,
-  });
+  const ProfileSectionData({required this.title, required this.items});
 }
 
 class ProfileSettingTileData {
@@ -29,10 +26,7 @@ class ProfileSettingTileData {
 class ProfileSettingTile extends StatelessWidget {
   final ProfileSettingTileData item;
 
-  const ProfileSettingTile({
-    super.key,
-    required this.item,
-  });
+  const ProfileSettingTile({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
@@ -70,18 +64,18 @@ class ProfileSettingTile extends StatelessWidget {
         Icons.chevron_right_rounded,
         color: Color(0xFFB88D65),
       ),
-      onTap: item.onTap ?? () {
-        if (item.route != null && item.route!.isNotEmpty) {
-          Navigator.pushNamed(context, item.route!);
-          return;
-        }
+      onTap:
+          item.onTap ??
+          () {
+            if (item.route != null && item.route!.isNotEmpty) {
+              Navigator.pushNamed(context, item.route!);
+              return;
+            }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${item.label} akan dibuat bertahap.'),
-          ),
-        );
-      },
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('${item.label} akan dibuat bertahap.')),
+            );
+          },
     );
   }
 }

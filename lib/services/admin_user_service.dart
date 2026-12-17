@@ -71,8 +71,9 @@ class AdminUserService {
 
   List<AdminUserModel> parseUsers(String body) {
     final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic> || decoded['users'] is! List)
+    if (decoded is! Map<String, dynamic> || decoded['users'] is! List) {
       return const [];
+    }
     return (decoded['users'] as List)
         .whereType<Map>()
         .map((item) => AdminUserModel.fromJson(Map<String, dynamic>.from(item)))
@@ -82,8 +83,9 @@ class AdminUserService {
   String parseMessage(String body) {
     try {
       final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic> && decoded['message'] != null)
+      if (decoded is Map<String, dynamic> && decoded['message'] != null) {
         return decoded['message'].toString();
+      }
     } catch (_) {
       return 'Terjadi kesalahan';
     }

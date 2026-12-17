@@ -17,16 +17,16 @@ class AdminBuyerRecordService {
     int page = 1,
     int limit = 20,
   }) async {
-    final params = <String, String>{
-      'page': '$page',
-      'limit': '$limit',
-    };
-    if (search != null && search.trim().isNotEmpty) params['search'] = search.trim();
+    final params = <String, String>{'page': '$page', 'limit': '$limit'};
+    if (search != null && search.trim().isNotEmpty) {
+      params['search'] = search.trim();
+    }
     if (dataSource != null) params['dataSource'] = dataSource;
-    if (verificationStatus != null) params['verificationStatus'] = verificationStatus;
+    if (verificationStatus != null) {
+      params['verificationStatus'] = verificationStatus;
+    }
     final uri = Uri.parse(_base).replace(queryParameters: params);
     return _request('GET', uri);
-
   }
 
   Future<ApiResponse> getBuyerRecord(int id) =>
@@ -44,17 +44,20 @@ class AdminBuyerRecordService {
     required String dataSource,
     String? dataLabel,
     int? linkedUserId,
-  }) =>
-      _request('POST', Uri.parse(_base), body: {
-        'fullName': fullName,
-        if (phone != null && phone.isNotEmpty) 'phone': phone,
-        if (email != null && email.isNotEmpty) 'email': email,
-        if (address != null && address.isNotEmpty) 'address': address,
-        if (notes != null && notes.isNotEmpty) 'notes': notes,
-        'dataSource': dataSource,
-        if (dataLabel != null && dataLabel.isNotEmpty) 'dataLabel': dataLabel,
-        if (linkedUserId != null) 'linkedUserId': linkedUserId,
-      });
+  }) => _request(
+    'POST',
+    Uri.parse(_base),
+    body: {
+      'fullName': fullName,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (email != null && email.isNotEmpty) 'email': email,
+      if (address != null && address.isNotEmpty) 'address': address,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'dataSource': dataSource,
+      if (dataLabel != null && dataLabel.isNotEmpty) 'dataLabel': dataLabel,
+      'linkedUserId': ?linkedUserId,
+    },
+  );
 
   Future<ApiResponse> updateBuyerRecord({
     required int id,
@@ -66,25 +69,29 @@ class AdminBuyerRecordService {
     required String dataSource,
     String? dataLabel,
     int? linkedUserId,
-  }) =>
-      _request('PATCH', Uri.parse('$_base/$id'), body: {
-        'fullName': fullName,
-        'phone': phone ?? '',
-        'email': email ?? '',
-        'address': address ?? '',
-        'notes': notes ?? '',
-        'dataSource': dataSource,
-        'dataLabel': dataLabel ?? '',
-        if (linkedUserId != null) 'linkedUserId': linkedUserId,
-      });
+  }) => _request(
+    'PATCH',
+    Uri.parse('$_base/$id'),
+    body: {
+      'fullName': fullName,
+      'phone': phone ?? '',
+      'email': email ?? '',
+      'address': address ?? '',
+      'notes': notes ?? '',
+      'dataSource': dataSource,
+      'dataLabel': dataLabel ?? '',
+      'linkedUserId': ?linkedUserId,
+    },
+  );
 
   Future<ApiResponse> verifyBuyerRecord({
     required int id,
     required String verificationStatus,
-  }) =>
-      _request('PATCH', Uri.parse('$_base/$id/verify'), body: {
-        'verificationStatus': verificationStatus,
-      });
+  }) => _request(
+    'PATCH',
+    Uri.parse('$_base/$id/verify'),
+    body: {'verificationStatus': verificationStatus},
+  );
 
   Future<ApiResponse> deleteBuyerRecord(int id) =>
       _request('DELETE', Uri.parse('$_base/$id'));
@@ -98,15 +105,13 @@ class AdminBuyerRecordService {
     int page = 1,
     int limit = 50,
   }) {
-    final params = <String, String>{
-      'page': '$page',
-      'limit': '$limit',
-    };
+    final params = <String, String>{'page': '$page', 'limit': '$limit'};
     if (buyerRecordId != null) params['buyerRecordId'] = '$buyerRecordId';
     if (propertyId != null) params['propertyId'] = '$propertyId';
     if (status != null) params['status'] = status;
-    final uri = Uri.parse('$_base/historical-sales/list')
-        .replace(queryParameters: params);
+    final uri = Uri.parse(
+      '$_base/historical-sales/list',
+    ).replace(queryParameters: params);
     return _request('GET', uri);
   }
 
@@ -120,18 +125,22 @@ class AdminBuyerRecordService {
     String status = 'completed',
     String? notes,
     String? dataLabel,
-  }) =>
-      _request('POST', Uri.parse('$_base/historical-sales'), body: {
-        'buyerRecordId': buyerRecordId,
-        if (propertyId != null) 'propertyId': propertyId,
-        'propertyNameSnapshot': propertyNameSnapshot,
-        if (transactionDate != null) 'transactionDate': transactionDate,
-        if (transactionValue != null) 'transactionValue': transactionValue,
-        if (paymentMethod != null && paymentMethod.isNotEmpty) 'paymentMethod': paymentMethod,
-        'status': status,
-        if (notes != null && notes.isNotEmpty) 'notes': notes,
-        if (dataLabel != null && dataLabel.isNotEmpty) 'dataLabel': dataLabel,
-      });
+  }) => _request(
+    'POST',
+    Uri.parse('$_base/historical-sales'),
+    body: {
+      'buyerRecordId': buyerRecordId,
+      'propertyId': ?propertyId,
+      'propertyNameSnapshot': propertyNameSnapshot,
+      'transactionDate': ?transactionDate,
+      'transactionValue': ?transactionValue,
+      if (paymentMethod != null && paymentMethod.isNotEmpty)
+        'paymentMethod': paymentMethod,
+      'status': status,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (dataLabel != null && dataLabel.isNotEmpty) 'dataLabel': dataLabel,
+    },
+  );
 
   Future<ApiResponse> updateHistoricalSale({
     required int id,
@@ -143,17 +152,20 @@ class AdminBuyerRecordService {
     String status = 'completed',
     String? notes,
     String? dataLabel,
-  }) =>
-      _request('PATCH', Uri.parse('$_base/historical-sales/$id'), body: {
-        if (propertyId != null) 'propertyId': propertyId,
-        'propertyNameSnapshot': propertyNameSnapshot,
-        'transactionDate': transactionDate ?? '',
-        'transactionValue': transactionValue,
-        'paymentMethod': paymentMethod ?? '',
-        'status': status,
-        'notes': notes ?? '',
-        'dataLabel': dataLabel ?? '',
-      });
+  }) => _request(
+    'PATCH',
+    Uri.parse('$_base/historical-sales/$id'),
+    body: {
+      'propertyId': ?propertyId,
+      'propertyNameSnapshot': propertyNameSnapshot,
+      'transactionDate': transactionDate ?? '',
+      'transactionValue': transactionValue,
+      'paymentMethod': paymentMethod ?? '',
+      'status': status,
+      'notes': notes ?? '',
+      'dataLabel': dataLabel ?? '',
+    },
+  );
 
   Future<ApiResponse> deleteHistoricalSale(int id) =>
       _request('DELETE', Uri.parse('$_base/historical-sales/$id'));
@@ -214,8 +226,11 @@ class AdminBuyerRecordService {
 
   // ─── Internal request helper ────────────────────────────────────────────────
 
-  Future<ApiResponse> _request(String method, Uri uri,
-      {Map<String, dynamic>? body}) async {
+  Future<ApiResponse> _request(
+    String method,
+    Uri uri, {
+    Map<String, dynamic>? body,
+  }) async {
     final token = _token(adminOnly: method != 'GET');
     if (token == null) {
       return ApiResponse(
@@ -250,8 +265,7 @@ class AdminBuyerRecordService {
       return null;
     }
     final role = (session?['role'] ?? '').toString();
-    if (role != UserRoles.admin &&
-        (adminOnly || role != UserRoles.staf)) {
+    if (role != UserRoles.admin && (adminOnly || role != UserRoles.staf)) {
       return null;
     }
     final token = (session?['token'] ?? '').toString();

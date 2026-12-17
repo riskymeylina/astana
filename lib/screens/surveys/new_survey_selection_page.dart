@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/property_model.dart';
@@ -46,7 +46,10 @@ class _NewSurveySelectionPageState extends State<NewSurveySelectionPage> {
     // Filter to show properties with status 'available' or 'booking'
     final eligible = allProperties.where((p) {
       final s = p.status.toLowerCase();
-      return s == 'available' || s == 'booking' || s == 'tersedia' || s == 'sedang dibooking';
+      return s == 'available' ||
+          s == 'booking' ||
+          s == 'tersedia' ||
+          s == 'sedang dibooking';
     }).toList();
 
     setState(() {
@@ -59,10 +62,7 @@ class _NewSurveySelectionPageState extends State<NewSurveySelectionPage> {
     Navigator.pushNamed(
       context,
       '/survey-form',
-      arguments: {
-        'propertyId': property.id,
-        'propertyTitle': property.title,
-      },
+      arguments: {'propertyId': property.id, 'propertyTitle': property.title},
     );
   }
 
@@ -95,7 +95,11 @@ class _NewSurveySelectionPageState extends State<NewSurveySelectionPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Color(0xFF8F4E1E)),
+              const Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Color(0xFF8F4E1E),
+              ),
               const SizedBox(height: 16),
               Text(
                 'Gagal memuat data',
@@ -125,7 +129,11 @@ class _NewSurveySelectionPageState extends State<NewSurveySelectionPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.home_work_outlined, size: 56, color: Colors.grey.shade400),
+              Icon(
+                Icons.home_work_outlined,
+                size: 56,
+                color: Colors.grey.shade400,
+              ),
               const SizedBox(height: 16),
               Text(
                 'Belum ada properti',
@@ -164,10 +172,7 @@ class _PropertyCard extends StatelessWidget {
   final PropertyModel property;
   final VoidCallback onTap;
 
-  const _PropertyCard({
-    required this.property,
-    required this.onTap,
-  });
+  const _PropertyCard({required this.property, required this.onTap});
 
   String _formatPrice(double price) {
     return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ').format(price);
@@ -212,7 +217,9 @@ class _PropertyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = property.gallery.isNotEmpty ? property.gallery.first.imageUrl : '';
+    final imageUrl = property.gallery.isNotEmpty
+        ? property.gallery.first.imageUrl
+        : '';
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -225,7 +232,7 @@ class _PropertyCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -298,10 +305,7 @@ class _PropertyCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.grey.shade400,
-              ),
+              Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
             ],
           ),
         ),

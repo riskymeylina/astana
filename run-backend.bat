@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 > nul
-title Astanakarya - Debug HP Fisik
+title Astanakarya - Backend Server
 
 echo.
 echo ============================================================
@@ -8,27 +8,25 @@ echo     ASTANAKARYA - Menjalankan Backend Server
 echo ============================================================
 echo.
 
-:: Dapatkan IP WiFi
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /i "IPv4"') do (
-    set RAW_IP=%%a
-    goto :found_ip
+:: Setup ADB reverse otomatis untuk Emulator & HP fisik via USB
+where adb >nul 2>nul
+if %errorlevel%==0 (
+    echo [*] Mengatur adb reverse port 3000 untuk perangkat Android terhubung...
+    for /f "skip=1 tokens=1,2" %%d in ('adb devices') do (
+        if "%%e"=="device" (
+            adb -s %%d reverse tcp:3000 tcp:3000 >nul 2>nul
+            echo     - %%d : http://localhost:3000 aktif via ADB reverse
+        )
+    )
+    echo.
 )
-:found_ip
-:: Hapus spasi di depan
-for /f "tokens=1" %%b in ("%RAW_IP%") do set LOCAL_IP=%%b
 
-echo [*] IP Lokal terdeteksi: %LOCAL_IP%
-echo.
-echo [*] Memulai backend server...
-echo     Backend URL untuk HP: http://%LOCAL_IP%:3000
-echo.
-echo ============================================================
-echo  Flutter run command (jalankan di terminal lain):
-echo.
-echo  flutter run --dart-define=PUIMEY_API_BASE_URL=http://%LOCAL_IP%:3000
-echo.
-echo  ATAU cukup: flutter run  (auto-detect aktif)
-echo ============================================================
+echo [*] Menjalankan backend Express di port 3000...
+echo     - Emulator Android      : otomatis (10.0.2.2:3000 / localhost:3000)
+echo     - HP fisik via USB       : otomatis (localhost:3000 via ADB reverse)
+echo     - HP/Laptop 1 WiFi      : otomatis (scan subnet LAN oleh aplikasi)
+echo     - Beda jaringan/Internet: jalankan tunnel (mis. cloudflared/ngrok)
+echo       lalu tempel URL tunnel di tombol "Server" pada layar Login.
 echo.
 
 cd /d "%~dp0backend"

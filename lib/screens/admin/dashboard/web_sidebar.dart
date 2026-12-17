@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WebSidebar extends StatelessWidget {
   final int selectedIndex;
@@ -84,23 +84,32 @@ class WebSidebar extends StatelessWidget {
                   ..._buildMenuItems(),
 
                   const SizedBox(height: 16),
-                  
+
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                    title: const Text('Logout', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
+                    title: const Text(
+                      'Logout',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     onTap: onLogout,
-                    hoverColor: Colors.white.withOpacity(0.05),
+                    hoverColor: Colors.white.withValues(alpha: 0.05),
                   ),
                 ],
               ),
             ),
           ),
-          
+
           // Bottom profile
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: Colors.white.withOpacity(0.1))),
+              border: Border(
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              ),
             ),
             child: Row(
               children: [
@@ -108,7 +117,9 @@ class WebSidebar extends StatelessWidget {
                   radius: 16,
                   backgroundColor: Colors.white24,
                   child: Text(
-                    userName.trim().isEmpty ? 'U' : userName.trim()[0].toUpperCase(),
+                    userName.trim().isEmpty
+                        ? 'U'
+                        : userName.trim()[0].toUpperCase(),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
@@ -124,20 +135,26 @@ class WebSidebar extends StatelessWidget {
                     children: [
                       Text(
                         userName,
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         userRole,
-                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-
               ],
             ),
           ),
@@ -163,9 +180,13 @@ class WebSidebar extends StatelessWidget {
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           onTap: () => onMenuTap(index),
-          hoverColor: isSelected ? Colors.transparent : Colors.white.withOpacity(0.05),
+          hoverColor: isSelected
+              ? Colors.transparent
+              : Colors.white.withValues(alpha: 0.05),
         ),
       ),
     );

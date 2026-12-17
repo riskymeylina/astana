@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'purchase_theme.dart';
 
 class FormField extends StatefulWidget {
@@ -96,8 +96,9 @@ class _FormFieldState extends State<FormField> with TickerProviderStateMixin {
 
     if (digits.isEmpty) return '';
     if (digits.length <= 2) return digits;
-    if (digits.length <= 5)
+    if (digits.length <= 5) {
       return '${digits.substring(0, 2)}${digits.substring(2)}';
+    }
     if (digits.length <= 8) {
       return '${digits.substring(0, 2)} ${digits.substring(2, 5)} ${digits.substring(5)}';
     }

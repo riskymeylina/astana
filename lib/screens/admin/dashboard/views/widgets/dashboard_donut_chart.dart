@@ -1,22 +1,31 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../../../models/admin_models.dart';
 
 class DashboardDonutChart extends StatelessWidget {
   final List<AdminPropertyModel> properties;
 
-  const DashboardDonutChart({
-    super.key,
-    required this.properties,
-  });
+  const DashboardDonutChart({super.key, required this.properties});
 
   @override
   Widget build(BuildContext context) {
-    int tersedia = properties.where((p) => p.status.toLowerCase() == 'available').length;
-    int booking = properties.where((p) => p.status.toLowerCase() == 'booking').length;
-    int terjual = properties.where((p) => p.status.toLowerCase() == 'sold').length;
-    int arsip = properties.where((p) => p.status.toLowerCase() == 'archived' || p.status.toLowerCase() == 'draft').length;
-    
+    int tersedia = properties
+        .where((p) => p.status.toLowerCase() == 'available')
+        .length;
+    int booking = properties
+        .where((p) => p.status.toLowerCase() == 'booking')
+        .length;
+    int terjual = properties
+        .where((p) => p.status.toLowerCase() == 'sold')
+        .length;
+    int arsip = properties
+        .where(
+          (p) =>
+              p.status.toLowerCase() == 'archived' ||
+              p.status.toLowerCase() == 'draft',
+        )
+        .length;
+
     int total = properties.length;
     if (total == 0) total = 1;
 
@@ -33,7 +42,7 @@ class DashboardDonutChart extends StatelessWidget {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -121,13 +130,33 @@ class DashboardDonutChart extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _buildLegendItem('Tersedia', const Color(0xFF4CAF50), '$tersedia', formatPct(tersedia)),
+                      _buildLegendItem(
+                        'Tersedia',
+                        const Color(0xFF4CAF50),
+                        '$tersedia',
+                        formatPct(tersedia),
+                      ),
                       const SizedBox(height: 16),
-                      _buildLegendItem('Booking', const Color(0xFFFFC107), '$booking', formatPct(booking)),
+                      _buildLegendItem(
+                        'Booking',
+                        const Color(0xFFFFC107),
+                        '$booking',
+                        formatPct(booking),
+                      ),
                       const SizedBox(height: 16),
-                      _buildLegendItem('Terjual', const Color(0xFFF44336), '$terjual', formatPct(terjual)),
+                      _buildLegendItem(
+                        'Terjual',
+                        const Color(0xFFF44336),
+                        '$terjual',
+                        formatPct(terjual),
+                      ),
                       const SizedBox(height: 16),
-                      _buildLegendItem('Arsip/Draft', Colors.grey, '$arsip', formatPct(arsip)),
+                      _buildLegendItem(
+                        'Arsip/Draft',
+                        Colors.grey,
+                        '$arsip',
+                        formatPct(arsip),
+                      ),
                     ],
                   ),
                 ),
@@ -143,7 +172,11 @@ class DashboardDonutChart extends StatelessWidget {
                 children: const [
                   Text(
                     'Tingkat penjualan',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A1A1A)),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1A1A1A),
+                    ),
                   ),
                   SizedBox(height: 4),
                   Text(
@@ -154,7 +187,11 @@ class DashboardDonutChart extends StatelessWidget {
               ),
               Text(
                 formatPct(terjual),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFFCC7A2E)),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFCC7A2E),
+                ),
               ),
             ],
           ),
@@ -163,7 +200,12 @@ class DashboardDonutChart extends StatelessWidget {
     );
   }
 
-  Widget _buildLegendItem(String label, Color color, String value, String percentage) {
+  Widget _buildLegendItem(
+    String label,
+    Color color,
+    String value,
+    String percentage,
+  ) {
     return Row(
       children: [
         Container(
@@ -178,7 +220,11 @@ class DashboardDonutChart extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1A1A1A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1A1A1A),
+                ),
               ),
               Text(
                 percentage,
@@ -189,7 +235,11 @@ class DashboardDonutChart extends StatelessWidget {
         ),
         Text(
           value,
-          style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ],
     );

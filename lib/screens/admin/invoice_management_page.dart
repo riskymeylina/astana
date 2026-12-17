@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../services/admin_invoice_service.dart';
 import '../../widgets/braga_page_header.dart';
 
 class InvoiceManagementPage extends StatefulWidget {
-  const InvoiceManagementPage({Key? key}) : super(key: key);
+  const InvoiceManagementPage({super.key});
 
   @override
   State<InvoiceManagementPage> createState() => _InvoiceManagementPageState();
@@ -22,7 +22,12 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
   DateTime? _fromDate;
   DateTime? _toDate;
 
-  final List<String> _paymentStatuses = ['pending', 'paid', 'overdue', 'cancelled'];
+  final List<String> _paymentStatuses = [
+    'pending',
+    'paid',
+    'overdue',
+    'cancelled',
+  ];
 
   final Map<String, String> _statusLabels = {
     'pending': 'Menunggu Pembayaran',
@@ -53,7 +58,9 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
     try {
       final response = await _service.getInvoices(
         paymentStatus: _selectedPaymentStatus,
-        from: _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null,
+        from: _fromDate != null
+            ? DateFormat('yyyy-MM-dd').format(_fromDate!)
+            : null,
         to: _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null,
         limit: 20,
         offset: _currentOffset,
@@ -114,15 +121,9 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
               ),
             )
           else if (_isLoading && _invoices.isEmpty)
-            const Expanded(
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const Expanded(child: Center(child: CircularProgressIndicator()))
           else if (_invoices.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Text('Tidak ada invoice'),
-              ),
-            )
+            const Expanded(child: Center(child: Text('Tidak ada invoice')))
           else
             Expanded(
               child: ListView.builder(
@@ -162,10 +163,12 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
             hint: const Text('Pilih Status Pembayaran'),
             items: [
               const DropdownMenuItem(value: null, child: Text('Semua Status')),
-              ..._paymentStatuses.map((status) => DropdownMenuItem(
-                value: status,
-                child: Text(_statusLabels[status] ?? status),
-              )),
+              ..._paymentStatuses.map(
+                (status) => DropdownMenuItem(
+                  value: status,
+                  child: Text(_statusLabels[status] ?? status),
+                ),
+              ),
             ],
             onChanged: (value) {
               setState(() => _selectedPaymentStatus = value);
@@ -178,9 +181,11 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                 child: ElevatedButton.icon(
                   onPressed: () => _pickDate(true),
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(_fromDate == null
-                      ? 'Dari'
-                      : DateFormat('dd/MM/yyyy').format(_fromDate!)),
+                  label: Text(
+                    _fromDate == null
+                        ? 'Dari'
+                        : DateFormat('dd/MM/yyyy').format(_fromDate!),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -188,9 +193,11 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                 child: ElevatedButton.icon(
                   onPressed: () => _pickDate(false),
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(_toDate == null
-                      ? 'Sampai'
-                      : DateFormat('dd/MM/yyyy').format(_toDate!)),
+                  label: Text(
+                    _toDate == null
+                        ? 'Sampai'
+                        : DateFormat('dd/MM/yyyy').format(_toDate!),
+                  ),
                 ),
               ),
             ],
@@ -214,7 +221,9 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
   Future<void> _pickDate(bool isFromDate) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: isFromDate ? _fromDate ?? DateTime.now() : _toDate ?? DateTime.now(),
+      initialDate: isFromDate
+          ? _fromDate ?? DateTime.now()
+          : _toDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
@@ -231,7 +240,8 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
   }
 
   Widget _buildInvoiceCard(InvoiceModel invoice) {
-    final statusLabel = _statusLabels[invoice.paymentStatus] ?? invoice.paymentStatus;
+    final statusLabel =
+        _statusLabels[invoice.paymentStatus] ?? invoice.paymentStatus;
     final statusColor = _statusColors[invoice.paymentStatus] ?? Colors.grey;
 
     return Card(
@@ -261,15 +271,21 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                         ),
                         Text(
                           invoice.propertyName,
-                          style: const TextStyle(fontSize: 13, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.2),
+                      color: statusColor.withValues(alpha: 0.2),
                       border: Border.all(color: statusColor),
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -338,7 +354,9 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                         ),
                         Text(
                           invoice.issuedAt != null
-                              ? DateFormat('dd/MM/yyyy').format(DateTime.parse(invoice.issuedAt!))
+                              ? DateFormat(
+                                  'dd/MM/yyyy',
+                                ).format(DateTime.parse(invoice.issuedAt!))
                               : '-',
                           style: const TextStyle(fontSize: 12),
                         ),
@@ -356,7 +374,9 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                         ),
                         Text(
                           invoice.dueDate != null
-                              ? DateFormat('dd/MM/yyyy').format(DateTime.parse(invoice.dueDate!))
+                              ? DateFormat(
+                                  'dd/MM/yyyy',
+                                ).format(DateTime.parse(invoice.dueDate!))
                               : '-',
                           style: const TextStyle(fontSize: 12),
                         ),
@@ -405,10 +425,25 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
                 if (invoice.paymentMethod != null)
                   _detailRow('Metode Pembayaran', invoice.paymentMethod!),
                 if (invoice.issuedAt != null)
-                  _detailRow('Tanggal Terbit', DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(invoice.issuedAt!))),
+                  _detailRow(
+                    'Tanggal Terbit',
+                    DateFormat(
+                      'dd/MM/yyyy HH:mm',
+                    ).format(DateTime.parse(invoice.issuedAt!)),
+                  ),
                 if (invoice.dueDate != null)
-                  _detailRow('Jatuh Tempo', DateFormat('dd/MM/yyyy').format(DateTime.parse(invoice.dueDate!))),
-                _detailRow('Dibuat', DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(invoice.createdAt))),
+                  _detailRow(
+                    'Jatuh Tempo',
+                    DateFormat(
+                      'dd/MM/yyyy',
+                    ).format(DateTime.parse(invoice.dueDate!)),
+                  ),
+                _detailRow(
+                  'Dibuat',
+                  DateFormat(
+                    'dd/MM/yyyy HH:mm',
+                  ).format(DateTime.parse(invoice.createdAt)),
+                ),
               ],
             ),
           ),
@@ -422,7 +457,10 @@ class _InvoiceManagementPageState extends State<InvoiceManagementPage> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: const TextStyle(fontSize: 13, color: Colors.grey)),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

@@ -32,7 +32,11 @@ class AdminPropertyService {
     return _request('DELETE', '$_apiBaseUrl/images/$imageId');
   }
 
-  Future<ApiResponse> uploadPropertyImages(int propertyId, List<List<int>> filesData, List<String> fileNames) async {
+  Future<ApiResponse> uploadPropertyImages(
+    int propertyId,
+    List<List<int>> filesData,
+    List<String> fileNames,
+  ) async {
     final token = _token();
     if (token == null) return _unauthorizedResponse();
 
@@ -65,8 +69,9 @@ class AdminPropertyService {
 
   List<AdminPropertyModel> parseProperties(String body) {
     final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic> || decoded['properties'] is! List)
+    if (decoded is! Map<String, dynamic> || decoded['properties'] is! List) {
       return const [];
+    }
     return (decoded['properties'] as List)
         .whereType<Map>()
         .map(

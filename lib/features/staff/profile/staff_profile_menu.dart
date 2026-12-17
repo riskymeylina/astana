@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../features/shared/profile/profile_section_title.dart';
 import '../../../features/shared/profile/profile_setting_tile.dart';
 
@@ -6,10 +6,7 @@ class StaffProfileMenu extends StatelessWidget {
   // Menggunakan tipe data bawaan dari shared component profile_setting_tile.dart
   final ProfileSectionData section;
 
-  const StaffProfileMenu({
-    super.key,
-    required this.section,
-  });
+  const StaffProfileMenu({super.key, required this.section});
 
   @override
   Widget build(BuildContext context) {
@@ -38,10 +35,7 @@ class StaffProfileMenu extends StatelessWidget {
               children: [
                 ProfileSettingTile(item: item),
                 if (item != section.items.last)
-                  const Divider(
-                    height: 1,
-                    color: Color(0xFFF0E1CF),
-                  ),
+                  const Divider(height: 1, color: Color(0xFFF0E1CF)),
               ],
             ),
           ),

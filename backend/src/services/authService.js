@@ -34,7 +34,7 @@ async function findUserByEmail(email) {
   const isActiveSelect = hasIsActive ? 'is_active' : '1 AS is_active';
 
   const [rows] = await pool.execute(
-    `SELECT ${idCol} AS id, name, email, phone, password_hash, role, ${isActiveSelect}, profile_photo_path FROM users WHERE email = ? LIMIT 1`,
+    `SELECT ${idCol} AS id, name, email, phone, password_hash, role, ${isActiveSelect}, profile_photo_path, auth_provider, provider_id FROM users WHERE email = ? LIMIT 1`,
     [email],
   );
 

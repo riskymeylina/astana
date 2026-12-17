@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'purchase_theme.dart';
 
@@ -248,12 +248,12 @@ class _ReviewSummaryCardState extends State<ReviewSummaryCard>
                       child: Container(
                         padding: const EdgeInsets.all(PurchaseTheme.spacing12),
                         decoration: BoxDecoration(
-                          color: PurchaseTheme.warning.withOpacity(0.05),
+                          color: PurchaseTheme.warning.withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(
                             PurchaseTheme.radiusMedium,
                           ),
                           border: Border.all(
-                            color: PurchaseTheme.warning.withOpacity(0.2),
+                            color: PurchaseTheme.warning.withValues(alpha: 0.2),
                           ),
                         ),
                         child: Row(

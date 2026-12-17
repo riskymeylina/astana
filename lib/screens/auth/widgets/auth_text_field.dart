@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color _kBrown = Color(0xFF8B3E0F);
 
@@ -55,26 +55,20 @@ class AuthTextField extends StatelessWidget {
       textAlign: textAlign,
       maxLength: maxLength,
       onChanged: onChanged,
-      style: style ??
-          const TextStyle(
-            fontSize: 15,
-            color: Color(0xFF1A1A1A),
-          ),
+      style: style ?? const TextStyle(fontSize: 15, color: Color(0xFF1A1A1A)),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
         filled: true,
         fillColor: filledColor ?? Colors.grey.shade50,
-        contentPadding: contentPadding ??
+        contentPadding:
+            contentPadding ??
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         prefixIcon: prefixIcon != null
             ? Padding(
                 padding: const EdgeInsets.only(left: 12, right: 8),
                 child: IconTheme(
-                  data: IconThemeData(
-                    color: Colors.grey.shade500,
-                    size: 20,
-                  ),
+                  data: IconThemeData(color: Colors.grey.shade500, size: 20),
                   child: prefixIcon!,
                 ),
               )

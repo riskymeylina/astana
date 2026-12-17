@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../../models/admin_models.dart';
@@ -20,15 +20,17 @@ class AdminAvailabilityReportPage extends StatefulWidget {
   const AdminAvailabilityReportPage({super.key});
 
   @override
-  State<AdminAvailabilityReportPage> createState() => _AdminAvailabilityReportPageState();
+  State<AdminAvailabilityReportPage> createState() =>
+      _AdminAvailabilityReportPageState();
 }
 
-class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPage> {
+class _AdminAvailabilityReportPageState
+    extends State<AdminAvailabilityReportPage> {
   final AdminPropertyService _propertyService = AdminPropertyService();
   bool _isLoading = true;
   List<AdminPropertyModel> _properties = [];
   List<ClusterReportData> _clusters = [];
-  
+
   // Summary Stats
   int _totalUnit = 0;
   int _totalTersedia = 0;
@@ -47,7 +49,8 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
     try {
       final response = await _propertyService.getProperties();
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        final List<dynamic> data = _propertyService.parseProperties(response.body) as List<dynamic>;
+        final List<dynamic> data =
+            _propertyService.parseProperties(response.body) as List<dynamic>;
         _properties = data.cast<AdminPropertyModel>();
         _processClusterData();
       }
@@ -73,7 +76,7 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
       if (!map.containsKey(cName)) {
         map[cName] = ClusterReportData(cName);
       }
-      
+
       final c = map[cName]!;
       c.totalUnit++;
       c.totalNilai += p.price;
@@ -95,7 +98,9 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
     }
 
     _clusters = map.values.toList();
-    _clusters.sort((a, b) => b.totalUnit.compareTo(a.totalUnit)); // Sort by size
+    _clusters.sort(
+      (a, b) => b.totalUnit.compareTo(a.totalUnit),
+    ); // Sort by size
   }
 
   @override
@@ -103,7 +108,9 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Colors.transparent,
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF8B3E0F))),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF8B3E0F)),
+        ),
       );
     }
 
@@ -156,7 +163,7 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                   'Pantau ketersediaan unit properti secara real-time dan akurat per cluster/perumahan.',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
               ],
@@ -165,7 +172,7 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
+              color: Colors.white.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(
@@ -210,8 +217,13 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8B3E0F),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ],
@@ -242,13 +254,45 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
   Widget _buildSummaryCards() {
     return Row(
       children: [
-        Expanded(child: _buildStatCard('Total Unit', '$_totalUnit', Icons.domain_rounded, const Color(0xFF6F3212), badge: 'Portofolio')),
+        Expanded(
+          child: _buildStatCard(
+            'Total Unit',
+            '$_totalUnit',
+            Icons.domain_rounded,
+            const Color(0xFF6F3212),
+            badge: 'Portofolio',
+          ),
+        ),
         const SizedBox(width: 16),
-        Expanded(child: _buildStatCard('Tersedia', '$_totalTersedia', Icons.check_circle_rounded, const Color(0xFF16794C), badge: 'Siap Jual')),
+        Expanded(
+          child: _buildStatCard(
+            'Tersedia',
+            '$_totalTersedia',
+            Icons.check_circle_rounded,
+            const Color(0xFF16794C),
+            badge: 'Siap Jual',
+          ),
+        ),
         const SizedBox(width: 16),
-        Expanded(child: _buildStatCard('Booking', '$_totalBooking', Icons.pending_actions_rounded, const Color(0xFFC78928), badge: 'Proses')),
+        Expanded(
+          child: _buildStatCard(
+            'Booking',
+            '$_totalBooking',
+            Icons.pending_actions_rounded,
+            const Color(0xFFC78928),
+            badge: 'Proses',
+          ),
+        ),
         const SizedBox(width: 16),
-        Expanded(child: _buildStatCard('Terjual', '$_totalTerjual', Icons.sell_rounded, const Color(0xFFB03A2E), badge: 'Sah BAST')),
+        Expanded(
+          child: _buildStatCard(
+            'Terjual',
+            '$_totalTerjual',
+            Icons.sell_rounded,
+            const Color(0xFFB03A2E),
+            badge: 'Sah BAST',
+          ),
+        ),
         const SizedBox(width: 16),
         Expanded(
           flex: 2,
@@ -264,7 +308,13 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color, {String? badge}) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color, {
+    String? badge,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -273,7 +323,7 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
         border: Border.all(color: const Color(0xFFEEE5DC), width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -286,11 +336,11 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(0.18),
+                  color: color.withValues(alpha: 0.18),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -320,7 +370,9 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: value.length > 14 ? 15 : (value.length > 9 ? 18 : 24),
+                    fontSize: value.length > 14
+                        ? 15
+                        : (value.length > 9 ? 18 : 24),
                     fontWeight: FontWeight.w900,
                     color: const Color(0xFF2A1508),
                     letterSpacing: -0.5,
@@ -341,15 +393,9 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          flex: 1,
-          child: _buildDonutChart(),
-        ),
+        Expanded(flex: 1, child: _buildDonutChart()),
         const SizedBox(width: 24),
-        Expanded(
-          flex: 2,
-          child: _buildBarChart(),
-        ),
+        Expanded(flex: 2, child: _buildBarChart()),
       ],
     );
   }
@@ -367,7 +413,10 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Ringkasan Ketersediaan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const Text(
+            'Ringkasan Ketersediaan',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 32),
           Expanded(
             child: Stack(
@@ -378,17 +427,41 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                     sectionsSpace: 2,
                     centerSpaceRadius: 60,
                     sections: [
-                      PieChartSectionData(color: const Color(0xFF4CAF50), value: (_totalTersedia/t)*100, title: '', radius: 30),
-                      PieChartSectionData(color: const Color(0xFFFFC107), value: (_totalBooking/t)*100, title: '', radius: 30),
-                      PieChartSectionData(color: const Color(0xFFF44336), value: (_totalTerjual/t)*100, title: '', radius: 30),
+                      PieChartSectionData(
+                        color: const Color(0xFF4CAF50),
+                        value: (_totalTersedia / t) * 100,
+                        title: '',
+                        radius: 30,
+                      ),
+                      PieChartSectionData(
+                        color: const Color(0xFFFFC107),
+                        value: (_totalBooking / t) * 100,
+                        title: '',
+                        radius: 30,
+                      ),
+                      PieChartSectionData(
+                        color: const Color(0xFFF44336),
+                        value: (_totalTerjual / t) * 100,
+                        title: '',
+                        radius: 30,
+                      ),
                     ],
                   ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('$_totalUnit', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                    const Text('Total Unit', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text(
+                      '$_totalUnit',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Text(
+                      'Total Unit',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
                   ],
                 ),
               ],
@@ -401,7 +474,7 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
 
   Widget _buildBarChart() {
     final topClusters = _clusters.take(5).toList();
-    
+
     return Container(
       height: 360,
       padding: const EdgeInsets.all(24),
@@ -413,13 +486,18 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Top 5 Cluster (Berdasarkan Total Unit)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const Text(
+            'Top 5 Cluster (Berdasarkan Total Unit)',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 24),
           Expanded(
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: topClusters.isEmpty ? 10 : topClusters.first.totalUnit.toDouble() * 1.2,
+                maxY: topClusters.isEmpty
+                    ? 10
+                    : topClusters.first.totalUnit.toDouble() * 1.2,
                 barTouchData: BarTouchData(enabled: false),
                 titlesData: FlTitlesData(
                   show: true,
@@ -428,22 +506,30 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                       showTitles: true,
                       getTitlesWidget: (val, meta) {
                         int idx = val.toInt();
-                        if (idx < 0 || idx >= topClusters.length) return const SizedBox();
+                        if (idx < 0 || idx >= topClusters.length) {
+                          return const SizedBox();
+                        }
                         return Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
-                            topClusters[idx].clusterName.length > 10 
-                              ? '${topClusters[idx].clusterName.substring(0, 10)}...' 
-                              : topClusters[idx].clusterName,
+                            topClusters[idx].clusterName.length > 10
+                                ? '${topClusters[idx].clusterName.substring(0, 10)}...'
+                                : topClusters[idx].clusterName,
                             style: const TextStyle(fontSize: 10),
                           ),
                         );
                       },
                     ),
                   ),
-                  leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 gridData: FlGridData(show: false),
                 borderData: FlBorderData(show: false),
@@ -452,9 +538,21 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                   return BarChartGroupData(
                     x: index,
                     barRods: [
-                      BarChartRodData(toY: c.tersedia.toDouble(), color: const Color(0xFF4CAF50), width: 16),
-                      BarChartRodData(toY: c.booking.toDouble(), color: const Color(0xFFFFC107), width: 16),
-                      BarChartRodData(toY: c.terjual.toDouble(), color: const Color(0xFFF44336), width: 16),
+                      BarChartRodData(
+                        toY: c.tersedia.toDouble(),
+                        color: const Color(0xFF4CAF50),
+                        width: 16,
+                      ),
+                      BarChartRodData(
+                        toY: c.booking.toDouble(),
+                        color: const Color(0xFFFFC107),
+                        width: 16,
+                      ),
+                      BarChartRodData(
+                        toY: c.terjual.toDouble(),
+                        color: const Color(0xFFF44336),
+                        width: 16,
+                      ),
                     ],
                   );
                 }),
@@ -480,7 +578,11 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
   Widget _buildLegend(String label, Color color) {
     return Row(
       children: [
-        Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 4),
         Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
@@ -499,14 +601,24 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
         children: [
           Padding(
             padding: const EdgeInsets.all(24),
-            child: const Text('Rincian per Cluster', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Rincian per Cluster',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
           ),
           const Divider(height: 1),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
-              headingTextStyle: const TextStyle(fontWeight: FontWeight.w600, color: Colors.grey, fontSize: 13),
-              dataTextStyle: const TextStyle(fontSize: 14, color: Color(0xFF1A1A1A)),
+              headingTextStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: Colors.grey,
+                fontSize: 13,
+              ),
+              dataTextStyle: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF1A1A1A),
+              ),
               columns: const [
                 DataColumn(label: Text('NAMA CLUSTER')),
                 DataColumn(label: Text('TOTAL UNIT')),
@@ -520,11 +632,40 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                 double pct = c.totalUnit == 0 ? 0 : c.tersedia / c.totalUnit;
                 return DataRow(
                   cells: [
-                    DataCell(Text(c.clusterName, style: const TextStyle(fontWeight: FontWeight.w600))),
+                    DataCell(
+                      Text(
+                        c.clusterName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                     DataCell(Text('${c.totalUnit}')),
-                    DataCell(Text('${c.tersedia}', style: const TextStyle(color: Color(0xFF4CAF50), fontWeight: FontWeight.bold))),
-                    DataCell(Text('${c.booking}', style: const TextStyle(color: Color(0xFFFFC107), fontWeight: FontWeight.bold))),
-                    DataCell(Text('${c.terjual}', style: const TextStyle(color: Color(0xFFF44336), fontWeight: FontWeight.bold))),
+                    DataCell(
+                      Text(
+                        '${c.tersedia}',
+                        style: const TextStyle(
+                          color: Color(0xFF4CAF50),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        '${c.booking}',
+                        style: const TextStyle(
+                          color: Color(0xFFFFC107),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        '${c.terjual}',
+                        style: const TextStyle(
+                          color: Color(0xFFF44336),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                     DataCell(
                       SizedBox(
                         width: 140,
@@ -535,7 +676,11 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                                 value: pct,
                                 backgroundColor: Colors.grey.shade200,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  pct > 0.5 ? const Color(0xFF4CAF50) : (pct > 0.2 ? const Color(0xFFFFC107) : const Color(0xFFF44336)),
+                                  pct > 0.5
+                                      ? const Color(0xFF4CAF50)
+                                      : (pct > 0.2
+                                            ? const Color(0xFFFFC107)
+                                            : const Color(0xFFF44336)),
                                 ),
                                 minHeight: 8,
                                 borderRadius: BorderRadius.circular(4),
@@ -547,7 +692,11 @@ class _AdminAvailabilityReportPageState extends State<AdminAvailabilityReportPag
                         ),
                       ),
                     ),
-                    DataCell(Text('Rp ${NumberFormat('#,###', 'id_ID').format(c.totalNilai)}')),
+                    DataCell(
+                      Text(
+                        'Rp ${NumberFormat('#,###', 'id_ID').format(c.totalNilai)}',
+                      ),
+                    ),
                   ],
                 );
               }).toList(),

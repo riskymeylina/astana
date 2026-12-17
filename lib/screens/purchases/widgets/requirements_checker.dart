@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'purchase_theme.dart';
 
 class RequirementsChecker extends StatefulWidget {
@@ -229,12 +229,12 @@ class _RequirementItem extends StatelessWidget {
       padding: const EdgeInsets.all(PurchaseTheme.spacing12),
       decoration: BoxDecoration(
         color: isRequired
-            ? PurchaseTheme.warning.withOpacity(0.05)
+            ? PurchaseTheme.warning.withValues(alpha: 0.05)
             : PurchaseTheme.background,
         borderRadius: BorderRadius.circular(PurchaseTheme.radiusMedium),
         border: Border.all(
           color: isRequired
-              ? PurchaseTheme.warning.withOpacity(0.2)
+              ? PurchaseTheme.warning.withValues(alpha: 0.2)
               : PurchaseTheme.border,
         ),
       ),
@@ -246,8 +246,8 @@ class _RequirementItem extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               color: isRequired
-                  ? PurchaseTheme.warning.withOpacity(0.15)
-                  : PurchaseTheme.success.withOpacity(0.15),
+                  ? PurchaseTheme.warning.withValues(alpha: 0.15)
+                  : PurchaseTheme.success.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(PurchaseTheme.radiusSmall),
             ),
             child: Icon(

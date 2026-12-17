@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../../../services/admin_report_service.dart';
 import '../../../../../models/recap_transaction_model.dart';
@@ -16,7 +16,13 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
   String _selectedPeriod = '6 Bulan';
   List<RecapTransaction> _transactions = [];
 
-  final List<String> _periods = ['1 Bulan', '3 Bulan', '6 Bulan', '1 Tahun', 'Semua Waktu'];
+  final List<String> _periods = [
+    '1 Bulan',
+    '3 Bulan',
+    '6 Bulan',
+    '1 Tahun',
+    'Semua Waktu',
+  ];
 
   @override
   void initState() {
@@ -28,7 +34,7 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
     setState(() => _isLoading = true);
     DateTime? from;
     final now = DateTime.now();
-    
+
     if (_selectedPeriod == '1 Bulan') {
       from = DateTime(now.year, now.month - 1, now.day);
     } else if (_selectedPeriod == '3 Bulan') {
@@ -40,7 +46,10 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
     }
 
     try {
-      final response = await _reportService.getTransactions(from: from, to: now);
+      final response = await _reportService.getTransactions(
+        from: from,
+        to: now,
+      );
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final result = _reportService.parseSalesReport(response.body);
         setState(() {
@@ -97,7 +106,7 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -127,8 +136,15 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
                   child: DropdownButton<String>(
                     value: _selectedPeriod,
                     isDense: true,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black),
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 16,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
                     onChanged: (String? newValue) {
                       if (newValue != null) {
                         setState(() {
@@ -137,7 +153,9 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
                         _loadData();
                       }
                     },
-                    items: _periods.map<DropdownMenuItem<String>>((String value) {
+                    items: _periods.map<DropdownMenuItem<String>>((
+                      String value,
+                    ) {
                       return DropdownMenuItem<String>(
                         value: value,
                         child: Text(value),
@@ -160,7 +178,14 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: labels.map((l) => Text(l, style: const TextStyle(color: Colors.grey, fontSize: 12))).toList(),
+            children: labels
+                .map(
+                  (l) => Text(
+                    l,
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ),
@@ -187,8 +212,8 @@ class _RealLineChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          const Color(0xFFCC7A2E).withOpacity(0.3),
-          const Color(0xFFCC7A2E).withOpacity(0.0),
+          const Color(0xFFCC7A2E).withValues(alpha: 0.3),
+          const Color(0xFFCC7A2E).withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..style = PaintingStyle.fill;
@@ -200,8 +225,14 @@ class _RealLineChartPainter extends CustomPainter {
     final points = <Offset>[];
 
     for (int i = 0; i < values.length; i++) {
-      double x = values.length == 1 ? size.width / 2 : (i / (values.length - 1)) * size.width;
-      double y = size.height - ((values[i] / maxVal) * size.height * 0.8); // Leave 20% padding at top
+      double x = values.length == 1
+          ? size.width / 2
+          : (i / (values.length - 1)) * size.width;
+      double y =
+          size.height -
+          ((values[i] / maxVal) *
+              size.height *
+              0.8); // Leave 20% padding at top
       points.add(Offset(x, y));
     }
 

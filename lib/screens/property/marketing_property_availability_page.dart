@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/property_model.dart';
@@ -937,7 +937,7 @@ class _PropertyCard extends StatelessWidget {
     if (raw == null || raw.isEmpty) return '—';
     try {
       final dt = DateTime.parse(raw).toLocal();
-      return DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(dt) + ' WIB';
+      return '${DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(dt)} WIB';
     } catch (_) {
       return '—';
     }
@@ -1226,7 +1226,7 @@ class _FilterDropdown extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
-          value: value,
+          initialValue: value,
           isExpanded: true,
           decoration: InputDecoration(
             filled: true,

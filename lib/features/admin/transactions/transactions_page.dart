@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../services/admin_report_service.dart';
@@ -118,10 +118,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? _buildError()
-                    : _transactions.isEmpty
-                        ? _buildEmpty()
-                        : _buildList(),
+                ? _buildError()
+                : _transactions.isEmpty
+                ? _buildEmpty()
+                : _buildList(),
           ),
         ],
       ),
@@ -245,11 +245,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     style: const TextStyle(fontSize: 13, color: Colors.black54),
                   ),
                 ],
-                if (tx.invoiceNumber != null && tx.invoiceNumber!.isNotEmpty) ...[
+                if (tx.invoiceNumber != null &&
+                    tx.invoiceNumber!.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     tx.invoiceNumber!,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey, fontFamily: 'monospace'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ],
                 const Divider(height: 16, color: Color(0xFFF4EAE0)),
@@ -266,11 +271,18 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey),
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 12,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           _formatDate(tx.createdAt),
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
@@ -312,9 +324,9 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: _color.withOpacity(0.1),
+        color: _color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _color.withOpacity(0.4)),
+        border: Border.all(color: _color.withValues(alpha: 0.4)),
       ),
       child: Text(
         _label,
