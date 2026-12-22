@@ -106,9 +106,9 @@ class SurveyHeader extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
+                    Icons.chevron_left_rounded,
                     color: Colors.white,
-                    size: 18,
+                    size: 22,
                   ),
                 ),
               ),

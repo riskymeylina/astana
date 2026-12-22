@@ -634,8 +634,18 @@ class MyApp extends StatelessWidget {
         final builder = builders[settings.name];
 
         if (builder == null) {
+          final role = (AuthService().getSession()?['role'] ?? '')
+              .toString()
+              .toLowerCase();
+          if (role == UserRoles.admin || role == UserRoles.staf) {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => const WebDashboardScaffold(),
+            );
+          }
           return MaterialPageRoute(
-            builder: (_) => _errorPage('Halaman tidak ditemukan'),
+            settings: settings,
+            builder: (_) => const HomePage(initialIndex: 3),
           );
         }
 

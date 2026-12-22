@@ -175,6 +175,7 @@ INSERT INTO `property_consultation_requests` (`id_property_consultation_request`
 -- ----------------------------------------------------------------------------
 -- 5. Tabel consultation_messages
 -- ----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `consultation_message_user_hides`;
 CREATE TABLE `consultation_messages` (
   `id_consultation_message` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
   `consultation_id` bigint UNSIGNED NOT NULL,
@@ -188,9 +189,39 @@ CREATE TABLE `consultation_messages` (
   `media_mime` varchar(80) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `read_at` timestamp NULL DEFAULT NULL,
+  `reply_to_message_id` bigint unsigned DEFAULT NULL,
+  `edited_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by_user_id` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id_consultation_message`),
   KEY `consultation_messages_consultation_id_idx` (`consultation_id`),
-  KEY `consultation_messages_sender_user_id_idx` (`sender_user_id`)
+  KEY `consultation_messages_sender_user_id_idx` (`sender_user_id`),
+  KEY `consultation_messages_reply_to_message_id_idx` (`reply_to_message_id`),
+  KEY `consultation_messages_deleted_at_idx` (`deleted_at`),
+  CONSTRAINT `consultation_messages_reply_to_message_id_foreign`
+    FOREIGN KEY (`reply_to_message_id`)
+    REFERENCES `consultation_messages` (`id_consultation_message`)
+    ON DELETE SET NULL,
+  CONSTRAINT `consultation_messages_deleted_by_user_id_foreign`
+    FOREIGN KEY (`deleted_by_user_id`)
+    REFERENCES `users` (`id_user`)
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `consultation_message_user_hides` (
+  `message_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `hidden_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`message_id`, `user_id`),
+  KEY `consultation_message_user_hides_user_id_idx` (`user_id`),
+  CONSTRAINT `consultation_message_user_hides_message_id_foreign`
+    FOREIGN KEY (`message_id`)
+    REFERENCES `consultation_messages` (`id_consultation_message`)
+    ON DELETE CASCADE,
+  CONSTRAINT `consultation_message_user_hides_user_id_foreign`
+    FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id_user`)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `consultation_messages` (`id_consultation_message`, `consultation_id`, `sender_user_id`, `sender_name`, `sender_role`, `message_type`, `message`, `media_path`, `media_name`, `media_mime`, `created_at`, `read_at`) VALUES
@@ -256,6 +287,7 @@ CREATE TABLE `property_purchases` (
   `midtrans_qr_url` text DEFAULT NULL,
   `midtrans_payment_status` varchar(50) DEFAULT NULL,
   `midtrans_expiry_time` datetime DEFAULT NULL,
+  `midtrans_gross_amount` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_purchase`),

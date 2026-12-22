@@ -153,30 +153,18 @@ class AuthService {
     }
   }
 
-  Future<ApiResponse> socialLoginUser({
-    required String provider,
-    required String email,
-    required String name,
-    String? providerId,
-    String? photoUrl,
-  }) async {
-    debugPrint(
-      '[AUTH_DEBUG] socialLoginUser dipanggil provider: $provider, email: $email',
-    );
-    if (email.trim().isEmpty || name.trim().isEmpty) {
+  Future<ApiResponse> socialLoginUser({required String idToken}) async {
+    if (idToken.trim().isEmpty) {
       return ApiResponse(
         statusCode: 400,
-        body: jsonEncode({'message': 'Data akun sosial tidak lengkap'}),
+        body: jsonEncode({'message': 'Token Google tidak tersedia'}),
       );
     }
 
     try {
       final response = await _postJsonWithReconnect('/social-login', {
-        'provider': provider,
-        'email': email.trim(),
-        'name': name.trim(),
-        'providerId': ?providerId,
-        'photoUrl': ?photoUrl,
+        'provider': 'google',
+        'idToken': idToken.trim(),
       });
 
       debugPrint(

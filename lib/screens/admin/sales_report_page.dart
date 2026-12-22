@@ -12,6 +12,7 @@ import '../../../../services/admin_report_service.dart';
 import '../../../../services/admin_buyer_record_service.dart';
 import '../../../../models/purchase_order_model.dart';
 import '../../../../widgets/braga_page_header.dart';
+import '../../../../widgets/summary_metric_card.dart';
 import 'transaction_detail_page.dart';
 import '../purchases/purchase_detail_page.dart';
 import '../../utils/file_saver.dart'; // Perbaikan: menggunakan path internal folder yang sama
@@ -29,6 +30,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   AdminSalesReportResult? _result;
   List<BuyerRecord> _buyerRecords = const [];
+  List<String> _propertyOptions = const [];
   bool _loading = true;
   String? _error;
 
@@ -36,7 +38,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
   DateTime? _fromDate;
   DateTime? _toDate;
   String? _selectedStatus;
-  String? _selectedHistoricalStatus;
   String? _selectedPaymentMethod;
   String? _selectedProperty;
 
@@ -47,6 +48,11 @@ class _SalesReportPageState extends State<SalesReportPage> {
   // Filtered/paged list
   List<PurchaseOrderModel> _filteredTransactions = [];
   List<HistoricalSale> _filteredHistoricalSales = [];
+  List<PurchaseOrderModel> _summaryTransactions = [];
+  List<HistoricalSale> _summaryHistoricalSales = [];
+  String? _loadedStatus;
+  DateTime? _loadedFromDate;
+  DateTime? _loadedToDate;
 
   static const _brown = Color(0xFF7A3B1E);
   static const _border = Color(0xFFE7CCAE);
@@ -61,17 +67,11 @@ class _SalesReportPageState extends State<SalesReportPage> {
     'cancelled',
   ];
 
-  final List<String> _historicalStatusOptions = [
-    'completed',
-    'pending',
-    'cancelled',
-  ];
-
   final Map<String, String> _statusLabels = {
     'confirmed': 'Terjual',
     'pending_payment': 'Pending',
     'payment_uploaded': 'Dipesan',
-    'payment_review': 'Dipesan',
+    'payment_review': 'Menunggu Konfirmasi Staf',
     'rejected': 'Ditolak',
     'cancelled': 'Dibatalkan',
   };
@@ -88,10 +88,40 @@ class _SalesReportPageState extends State<SalesReportPage> {
   @override
   void initState() {
     super.initState();
+    _loadPropertyOptions();
     _loadReport();
   }
 
+  Future<void> _loadPropertyOptions() async {
+    try {
+      final response = await _service.getAvailabilityReport();
+      if (!mounted || response.statusCode < 200 || response.statusCode >= 300) {
+        return;
+      }
+      final result = _service.parseAvailabilityReport(response.body);
+      if (!mounted) return;
+      setState(() {
+        _propertyOptions =
+            result.properties
+                .map((property) => property.title.trim())
+                .where((title) => title.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      });
+    } catch (_) {}
+  }
+
   Future<void> _loadReport() async {
+    final requestStatus = _selectedStatus;
+    final requestHistoricalStatus = switch (_selectedStatus) {
+      'confirmed' => 'completed',
+      'pending_payment' => 'pending',
+      'cancelled' => 'cancelled',
+      _ => null,
+    };
+    final requestFrom = _fromDate;
+    final requestTo = _toDate;
     setState(() {
       _loading = true;
       _error = null;
@@ -99,16 +129,19 @@ class _SalesReportPageState extends State<SalesReportPage> {
     final buyerRecordsFuture = _loadBuyerRecords();
     try {
       final res = await _service.getTransactions(
-        status: _selectedStatus,
-        historicalStatus: _selectedHistoricalStatus,
-        from: _fromDate,
-        to: _toDate,
+        status: requestStatus,
+        historicalStatus: requestHistoricalStatus,
+        from: requestFrom,
+        to: requestTo,
       );
       if (!mounted) return;
       if (res.statusCode == 200) {
         final result = _service.parseSalesReport(res.body);
         setState(() {
           _result = result;
+          _loadedStatus = requestStatus;
+          _loadedFromDate = requestFrom;
+          _loadedToDate = requestTo;
           _loading = false;
         });
         _applyFilters();
@@ -165,11 +198,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
     if (_selectedStatus != null) {
       list = list.where((t) => t.status == _selectedStatus).toList();
     }
-    if (_selectedHistoricalStatus != null) {
-      historicalSales = historicalSales
-          .where((sale) => sale.status == _selectedHistoricalStatus)
-          .toList();
-    }
     if (_selectedPaymentMethod != null) {
       list = list
           .where(
@@ -187,19 +215,13 @@ class _SalesReportPageState extends State<SalesReportPage> {
           .toList();
     }
     if (_fromDate != null) {
-      list = list.where((t) {
-        if (t.createdAt == null) return false;
-        return _matchesDateRange(DateTime.tryParse(t.createdAt!));
-      }).toList();
+      list = list.where(_matchesTransactionDate).toList();
       historicalSales = historicalSales
           .where((sale) => _matchesDateRange(sale.transactionDate))
           .toList();
     }
     if (_toDate != null) {
-      list = list.where((t) {
-        if (t.createdAt == null) return false;
-        return _matchesDateRange(DateTime.tryParse(t.createdAt!));
-      }).toList();
+      list = list.where(_matchesTransactionDate).toList();
       historicalSales = historicalSales
           .where((sale) => _matchesDateRange(sale.transactionDate))
           .toList();
@@ -219,6 +241,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
           .toList();
     }
 
+    final summaryTransactions = List<PurchaseOrderModel>.from(list);
+    final summaryHistoricalSales = List<HistoricalSale>.from(historicalSales);
     final canonicalTransactions = RecapTransaction.combine(
       orders: list,
       historicalSales: historicalSales,
@@ -234,6 +258,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
         .toList();
 
     setState(() {
+      _summaryTransactions = summaryTransactions;
+      _summaryHistoricalSales = summaryHistoricalSales;
       _filteredTransactions = list;
       _filteredHistoricalSales = historicalSales;
       _currentPage = 1;
@@ -255,6 +281,16 @@ class _SalesReportPageState extends State<SalesReportPage> {
     }
     return true;
   }
+
+  bool _matchesTransactionDate(PurchaseOrderModel transaction) =>
+      _matchesDateRange(
+        DateTime.tryParse(
+          transaction.processedAt ??
+              transaction.updatedAt ??
+              transaction.createdAt ??
+              '',
+        ),
+      );
 
   List<RecapTransaction> get _pagedCanonicalTransactions {
     final all = _canonicalTransactions;
@@ -296,13 +332,41 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   int get _totalTransactions => _canonicalTransactions.length;
 
-  double get _totalRevenue => _canonicalTransactions
-      .where((transaction) => transaction.isConfirmed)
-      .fold<double>(0, (sum, transaction) => sum + transaction.amount);
+  bool get _canUseBackendSummary =>
+      _result?.hasBackendSummary == true &&
+      _selectedPaymentMethod == null &&
+      _selectedProperty == null &&
+      _loadedStatus == _selectedStatus &&
+      _sameDate(_loadedFromDate, _fromDate) &&
+      _sameDate(_loadedToDate, _toDate);
 
-  int get _totalPropertiesSold => _canonicalTransactions
-      .where((transaction) => transaction.isConfirmed)
-      .length;
+  bool _sameDate(DateTime? left, DateTime? right) {
+    if (left == null || right == null) return left == right;
+    return left.year == right.year &&
+        left.month == right.month &&
+        left.day == right.day;
+  }
+
+  RecapTransactionSummary get _localSummary => RecapTransactionSummary.fromData(
+    orders: _summaryTransactions,
+    historicalSales: _summaryHistoricalSales,
+    buyerRecords: _buyerRecords,
+  );
+
+  double get _totalRevenue => _canUseBackendSummary
+      ? _result!.totalRevenue
+      : _localSummary.totalRevenue;
+
+  int get _totalPropertiesSold =>
+      _canUseBackendSummary ? _result!.soldUnits : _localSummary.soldUnits;
+
+  int get _paymentReviewTransactions => _canUseBackendSummary
+      ? _result!.paymentReviewTransactions
+      : _localSummary.paymentReviewTransactions;
+
+  double get _paymentReviewRevenue => _canUseBackendSummary
+      ? _result!.paymentReviewRevenue
+      : _localSummary.paymentReviewRevenue;
 
   int get _totalBuyers {
     return _canonicalTransactions
@@ -498,16 +562,18 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   label: 'Properti',
                   value: _selectedProperty,
                   placeholder: 'Semua Properti',
-                  items: {
-                    ...?_result?.transactions
-                        .map((t) => t.propertyTitle)
-                        .where((title) => title.isNotEmpty),
-                    ...?_result?.historicalSales.map(
-                      (sale) =>
-                          sale.propertyTitleCurrent ??
-                          sale.propertyNameSnapshot,
-                    ),
-                  }.where((title) => title.isNotEmpty).toList(),
+                  items: _propertyOptions.isNotEmpty
+                      ? _propertyOptions
+                      : {
+                          ...?_result?.transactions
+                              .map((t) => t.propertyTitle)
+                              .where((title) => title.isNotEmpty),
+                          ...?_result?.historicalSales.map(
+                            (sale) =>
+                                sale.propertyTitleCurrent ??
+                                sale.propertyNameSnapshot,
+                          ),
+                        }.where((title) => title.isNotEmpty).toList(),
                   itemLabel: (s) => s,
                   onChanged: (v) {
                     setState(() => _selectedProperty = v);
@@ -544,7 +610,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
                             _fromDate = null;
                             _toDate = null;
                             _selectedStatus = null;
-                            _selectedHistoricalStatus = null;
                             _selectedPaymentMethod = null;
                             _selectedProperty = null;
                           });
@@ -568,78 +633,38 @@ class _SalesReportPageState extends State<SalesReportPage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: _DropdownFilter<String>(
-                  label: 'Status Penjualan Historis',
-                  value: _selectedHistoricalStatus,
-                  placeholder: 'Semua Status Historis',
-                  items: _historicalStatusOptions,
-                  itemLabel: (status) => switch (status) {
-                    'completed' => 'Selesai',
-                    'pending' => 'Dalam Proses',
-                    'cancelled' => 'Dibatalkan',
-                    _ => status,
-                  },
-                  onChanged: (value) {
-                    setState(() => _selectedHistoricalStatus = value);
-                    _applyFilters();
-                  },
-                ),
-              ),
-              const Spacer(flex: 4),
-            ],
-          ),
         ],
       ),
     );
   }
 
   Widget _buildSummaryCards() {
-    return Row(
-      children: [
-        _SummaryCard(
-          icon: Icons.receipt_long_rounded,
-          iconBg: const Color(0xFFE8F0FE),
-          iconColor: const Color(0xFF1565C0),
-          label: 'Total Penjualan',
+    return SummaryMetricCardGrid(
+      cards: [
+        SummaryMetricCard(
+          accentColor: const Color(0xFF6F3212),
+          title: 'Total Penjualan',
           value: '$_totalTransactions',
-          sub: 'Transaksi Sukses',
-          badge: 'Tercatat',
+          subtitle: 'Transaksi sukses',
         ),
-        const SizedBox(width: 16),
-        _SummaryCard(
-          icon: Icons.home_work_rounded,
-          iconBg: const Color(0xFFFFF0E6),
-          iconColor: const Color(0xFF6F3212),
-          label: 'Unit Terjual',
+        SummaryMetricCard(
+          accentColor: const Color(0xFF9B602B),
+          title: 'Unit Terjual',
           value: '$_totalPropertiesSold',
-          sub: 'Transaksi selesai',
-          badge: 'Terkonfirmasi',
+          subtitle: 'Transaksi selesai',
         ),
-        const SizedBox(width: 16),
-        _SummaryCard(
-          icon: Icons.people_alt_rounded,
-          iconBg: const Color(0xFFF5EEF8),
-          iconColor: const Color(0xFF7B3FA0),
-          label: 'Pembeli Bertransaksi',
+        SummaryMetricCard(
+          accentColor: const Color(0xFF8A4B23),
+          title: 'Pembeli Bertransaksi',
           value: '$_totalBuyers',
-          sub: 'Pembeli unik',
-          badge: 'Tercatat',
+          subtitle: 'Pembeli unik',
         ),
-        const SizedBox(width: 16),
-        _SummaryCard(
-          icon: Icons.payments_rounded,
-          iconBg: const Color(0xFFEBF7F0),
-          iconColor: const Color(0xFF16794C),
-          label: 'Total Pendapatan',
+        SummaryMetricCard(
+          accentColor: const Color(0xFF6F3212),
+          title: 'Total Pendapatan',
           value: _formatCurrency(_totalRevenue),
-          sub: 'Penerimaan Lunas',
-          badge: 'Akumulasi Sah',
-          large: true,
+          subtitle:
+              'Perlu tinjauan: $_paymentReviewTransactions; nominal terverifikasi ${_formatCurrency(_paymentReviewRevenue)}',
         ),
       ],
     );
@@ -681,7 +706,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                 _TableHeader(label: 'Metode Pembayaran', flex: 3),
                 _TableHeader(label: 'Nilai', flex: 2),
                 _TableHeader(label: 'Status', flex: 2),
-                _TableHeader(label: 'Aksi', flex: 2),
+                Expanded(flex: 1, child: SizedBox.shrink()),
               ],
             ),
           ),
@@ -1286,110 +1311,6 @@ class _DropdownFilter<T> extends StatelessWidget {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
-  final String label;
-  final String value;
-  final String? sub;
-  final String? badge;
-  final bool large;
-
-  const _SummaryCard({
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    this.sub,
-    this.badge,
-    this.large = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEEE5DC), width: 1.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: iconColor.withValues(alpha: 0.18),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Icon(icon, color: iconColor, size: 17),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF8A7568),
-                      letterSpacing: 0.1,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: value.length > 14
-                          ? 15
-                          : (value.length > 9
-                                ? 18
-                                : large
-                                ? 20
-                                : 24),
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF2A1508),
-                      letterSpacing: -0.5,
-                      height: 1.1,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _TableHeader extends StatelessWidget {
   final String label;
   final int flex;
@@ -1590,18 +1511,22 @@ class _RecapTransactionRow extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 2,
+                flex: 1,
                 child: onViewDetail == null
                     ? const SizedBox.shrink()
-                    : TextButton.icon(
-                        onPressed: onViewDetail,
-                        icon: const Icon(Icons.visibility_rounded, size: 15),
-                        label: const Text('Lihat Detail'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF7A3B1E),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                    : Align(
+                        alignment: Alignment.centerRight,
+                        child: IconButton(
+                          tooltip: 'Lihat detail',
+                          onPressed: onViewDetail,
+                          icon: const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 26,
+                          ),
+                          style: IconButton.styleFrom(
+                            foregroundColor: const Color(0xFF7A3B1E),
+                            backgroundColor: const Color(0xFFF8EFE5),
+                            minimumSize: const Size(36, 36),
                           ),
                         ),
                       ),

@@ -240,6 +240,18 @@ async function socialLogin({ provider, providerId, email, name, photoUrl }) {
     if (user.is_active === 0 || user.is_active === false || user.is_active === '0') {
       throw createError('Akun Anda telah dinonaktifkan. Silakan hubungi admin.', 403);
     }
+    if (user.provider_id && user.provider_id !== providerId) {
+      throw createError(
+        'Akun ini sudah terhubung ke akun Google lain. Silakan masuk dengan metode sebelumnya.',
+        409,
+      );
+    }
+    if (user.auth_provider && !['local', provider].includes(user.auth_provider)) {
+      throw createError(
+        'Akun ini terhubung ke penyedia login lain. Silakan masuk dengan metode sebelumnya.',
+        409,
+      );
+    }
 
     const updates = [];
     const params = [];
@@ -274,6 +286,17 @@ async function socialLogin({ provider, providerId, email, name, photoUrl }) {
       profile_photo_path: user.profile_photo_path,
       auth_provider: user.auth_provider || provider,
     };
+  }
+
+  const [providerUsers] = await pool.execute(
+    `SELECT ${idCol} AS id FROM users WHERE auth_provider = ? AND provider_id = ? LIMIT 1`,
+    [provider, providerId],
+  );
+  if (providerUsers.length > 0) {
+    throw createError(
+      'Akun Google ini sudah terhubung ke email lain. Silakan hubungi admin.',
+      409,
+    );
   }
 
   const [result] = await pool.execute(

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/survey_request_model.dart';
 import '../../services/survey_service.dart';
 import '../../widgets/braga_page_header.dart';
+import '../../widgets/property_image.dart';
 
 class MarketingSurveyRequestsPage extends StatefulWidget {
   const MarketingSurveyRequestsPage({super.key});
@@ -57,9 +58,7 @@ class _MarketingSurveyRequestsPageState
     });
 
     try {
-      final response = await _surveyService.getMarketingSurveyRequests(
-        status: _selectedStatus == 'all' ? null : _selectedStatus,
-      );
+      final response = await _surveyService.getMarketingSurveyRequests();
       if (!mounted || requestId != _loadRequestId) return;
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -270,27 +269,247 @@ class _MarketingSurveyRequestsPageState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Tolak survei'),
-            content: TextField(
-              controller: reasonController,
-              maxLines: 3,
-              maxLength: 500,
-              onChanged: (_) => setDialogState(() {}),
-              decoration: const InputDecoration(labelText: 'Alasan penolakan'),
+          builder: (context, setDialogState) => Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 24,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Batal'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: LayoutBuilder(
+                builder: (context, constraints) => SizedBox(
+                  width: constraints.maxWidth >= 440
+                      ? 440
+                      : constraints.maxWidth,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFCF8),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFEAD9C9)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x263D2415),
+                          blurRadius: 30,
+                          offset: Offset(0, 14),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 72,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(0xFFFFF7EF),
+                                        Color(0xFFF7E4D3),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: -72,
+                                  right: 46,
+                                  child: Container(
+                                    width: 180,
+                                    height: 150,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.22,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: -92,
+                                  right: -42,
+                                  child: Container(
+                                    width: 190,
+                                    height: 160,
+                                    decoration: BoxDecoration(
+                                      color: const Color(
+                                        0xFFECCFB5,
+                                      ).withValues(alpha: 0.3),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 20,
+                                    right: 14,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Expanded(
+                                        child: Text(
+                                          'Tolak survei',
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFF633A18),
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Tutup',
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext, false),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: Colors.white
+                                              .withValues(alpha: 0.56),
+                                          foregroundColor: const Color(
+                                            0xFF633A18,
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'Alasan penolakan:',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF633A18),
+                                  ),
+                                ),
+                                const SizedBox(height: 9),
+                                TextField(
+                                  controller: reasonController,
+                                  minLines: 4,
+                                  maxLines: 5,
+                                  maxLength: 500,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  onChanged: (_) => setDialogState(() {}),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.45,
+                                    color: Color(0xFF3D2B1F),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Masukkan alasan penolakan...',
+                                    hintStyle: const TextStyle(
+                                      color: Color(0xFF9A8777),
+                                      fontSize: 12,
+                                    ),
+                                    counterText: '',
+                                    filled: true,
+                                    fillColor: const Color(0xFFFFF9F3),
+                                    contentPadding: const EdgeInsets.all(12),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFEAD5C2),
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFEAD5C2),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFB57C3A),
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, false),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: const Color(
+                                          0xFF8B5A2B,
+                                        ),
+                                        backgroundColor: const Color(
+                                          0xFFFFF8F1,
+                                        ),
+                                        side: const BorderSide(
+                                          color: Color(0xFFEAD0B9),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 22,
+                                          vertical: 12,
+                                        ),
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      child: const Text('Batal'),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    FilledButton(
+                                      onPressed:
+                                          reasonController.text.trim().isEmpty
+                                          ? null
+                                          : () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFF8F4E1E,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        disabledBackgroundColor: const Color(
+                                          0xFFE6D9CD,
+                                        ),
+                                        disabledForegroundColor: const Color(
+                                          0xFF9A8D83,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 24,
+                                          vertical: 12,
+                                        ),
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      child: const Text(
+                                        'Simpan',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              FilledButton(
-                onPressed: reasonController.text.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(dialogContext, true),
-                child: const Text('Simpan'),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -377,6 +596,13 @@ class _MarketingSurveyRequestsPageState
     return _surveys.where((s) => s.status == status).length;
   }
 
+  List<SurveyRequestModel> get _filteredSurveys {
+    if (_selectedStatus == 'all') return _surveys;
+    return _surveys
+        .where((survey) => survey.status == _selectedStatus)
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -408,12 +634,12 @@ class _MarketingSurveyRequestsPageState
 
   Widget _buildFilterBar() {
     const filters = [
-      ('all', 'Semua', Icons.grid_view_rounded),
-      ('pending', 'Menunggu', Icons.hourglass_top_rounded),
-      ('approved', 'Disetujui', Icons.check_circle_outline_rounded),
-      ('completed', 'Selesai', Icons.task_alt_rounded),
-      ('rejected', 'Ditolak', Icons.cancel_outlined),
-      ('cancelled', 'Dibatalkan', Icons.cancel_presentation_rounded),
+      ('all', 'Semua'),
+      ('pending', 'Menunggu'),
+      ('approved', 'Disetujui'),
+      ('completed', 'Selesai'),
+      ('rejected', 'Ditolak'),
+      ('cancelled', 'Dibatalkan'),
     ];
 
     return Container(
@@ -426,88 +652,84 @@ class _MarketingSurveyRequestsPageState
           children: filters.map((f) {
             final value = f.$1;
             final label = f.$2;
-            final icon = f.$3;
             final isActive = _selectedStatus == value;
             final count = _countByStatus(value);
 
             return Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () {
-                  if (_selectedStatus == value) return;
-                  setState(() => _selectedStatus = value);
-                  _loadSurveys();
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                decoration: BoxDecoration(
+                  color: isActive ? const Color(0xFF8F4E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isActive
+                        ? const Color(0xFF8F4E1E)
+                        : const Color(0xFFE0CCBA),
                   ),
-                  decoration: BoxDecoration(
-                    color: isActive ? const Color(0xFF8F4E1E) : Colors.white,
+                  boxShadow: isActive
+                      ? [
+                          const BoxShadow(
+                            color: Color(0x228F4E1E),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : [],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: isActive
-                          ? const Color(0xFF8F4E1E)
-                          : const Color(0xFFE0CCBA),
-                    ),
-                    boxShadow: isActive
-                        ? [
-                            const BoxShadow(
-                              color: Color(0x228F4E1E),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : [],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 14,
-                        color: isActive
-                            ? Colors.white
-                            : const Color(0xFF6C4A2F),
+                    onTap: () {
+                      if (_selectedStatus == value) return;
+                      setState(() => _selectedStatus = value);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isActive
-                              ? Colors.white
-                              : const Color(0xFF5A3A22),
-                        ),
-                      ),
-                      if (!_isLoading && count > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? Colors.white.withValues(alpha: 0.25)
-                                : const Color(0xFFE7CCAE),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '$count',
+                      child: Row(
+                        children: [
+                          Text(
+                            label,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                               color: isActive
                                   ? Colors.white
-                                  : const Color(0xFF8F4E1E),
+                                  : const Color(0xFF5A3A22),
                             ),
                           ),
-                        ),
-                      ],
-                    ],
+                          if (!_isLoading && count > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? Colors.white.withValues(alpha: 0.25)
+                                    : const Color(0xFFE7CCAE),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$count',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: isActive
+                                      ? Colors.white
+                                      : const Color(0xFF8F4E1E),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -542,15 +764,20 @@ class _MarketingSurveyRequestsPageState
       );
     }
 
-    if (_surveys.isEmpty) {
+    final visibleSurveys = _filteredSurveys;
+    if (visibleSurveys.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
+        children: [
           Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: _MarketingEmptyCard(
-              title: 'Belum ada permintaan survei',
-              message: 'Pengajuan pembeli akan tampil di halaman ini.',
+              title: _surveys.isEmpty
+                  ? 'Belum ada permintaan survei'
+                  : 'Tidak ada survei pada status ini',
+              message: _surveys.isEmpty
+                  ? 'Pengajuan pembeli akan tampil di halaman ini.'
+                  : 'Pilih status lain untuk melihat jadwal survei.',
             ),
           ),
         ],
@@ -560,27 +787,13 @@ class _MarketingSurveyRequestsPageState
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      itemCount: _surveys.length,
+      itemCount: visibleSurveys.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final survey = _surveys[index];
+        final survey = visibleSurveys[index];
         final badge = _badgeStyle(survey.status);
 
-        String shortDate(String? v) {
-          final raw = v?.trim();
-          if (raw == null || raw.isEmpty) return 'Belum Ditentukan';
-          try {
-            return DateFormat(
-              'dd/MM/yyyy',
-              'id_ID',
-            ).format(DateTime.parse(raw));
-          } catch (_) {
-            return raw;
-          }
-        }
-
         return Container(
-          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
@@ -593,242 +806,287 @@ class _MarketingSurveyRequestsPageState
               ),
             ],
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 4, 8, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        survey.propertyTitle,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF342216),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      bottomLeft: Radius.circular(20),
+                    ),
+                    child: SizedBox(
+                      width: 170,
+                      child: PropertyImage(
+                        imageUrl: survey.propertyImageUrl,
+                        width: 170,
+                        fit: BoxFit.cover,
+                        placeholder: Container(
+                          color: const Color(0xFFF3DDC2),
+                          child: const Center(
+                            child: Icon(
+                              Icons.home_work_outlined,
+                              size: 32,
+                              color: Color(0xFF9A7451),
+                            ),
+                          ),
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 14,
-                            color: Color(0xFF8A6A48),
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              survey.propertyLocation,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                height: 1.3,
-                                color: Color(0xFF80664F),
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _MidInfoCell(
-                              icon: Icons.person_outline_rounded,
-                              label: 'Pembeli',
-                              value:
-                                  (survey.buyerPhone != null &&
-                                      survey.buyerPhone!.isNotEmpty)
-                                  ? '${survey.buyerName}\n(${survey.buyerPhone})'
-                                  : survey.buyerName,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _MidInfoCell(
-                              icon: Icons.calendar_today_outlined,
-                              label: 'Tanggal',
-                              value: _formatDate(
-                                (survey.isApproved || survey.isCompleted)
-                                    ? survey.approvedScheduleDate
-                                    : survey.requestedDate,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _MidInfoCell(
-                              icon: Icons.access_time_outlined,
-                              label: 'Jam',
-                              value: _formatTime(
-                                (survey.isApproved || survey.isCompleted)
-                                    ? survey.approvedScheduleTime
-                                    : survey.requestedTime,
-                                survey.notes,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              Container(
-                width: 170,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF9F2),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF0E2D2)),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Badge status
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            survey.propertyTitle,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF342216),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          decoration: BoxDecoration(
-                            color: badge.background,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          const SizedBox(height: 5),
+                          Row(
                             children: [
-                              Icon(
-                                badge.icon,
-                                size: 12,
-                                color: badge.foreground,
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 14,
+                                color: Color(0xFF8A6A48),
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                badge.label,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: badge.foreground,
+                              Expanded(
+                                child: Text(
+                                  survey.propertyLocation,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 1.3,
+                                    color: Color(0xFF80664F),
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      // ID + Tanggal
-                      Text(
-                        '#SRV-${survey.id.toString().padLeft(6, '0')}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF2A1A0E),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        shortDate(
-                          (survey.isApproved || survey.isCompleted)
-                              ? survey.approvedScheduleDate
-                              : survey.requestedDate,
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF4A3728),
-                        ),
-                      ),
-                      // Tombol aksi (hanya untuk pending)
-                      if (survey.isPending) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => _rejectSurvey(survey),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFC0392B),
-                              side: const BorderSide(color: Color(0xFFE6A39C)),
-                              minimumSize: const Size.fromHeight(34),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _MidInfoCell(
+                                  icon: Icons.person_outline_rounded,
+                                  label: 'Pembeli',
+                                  value:
+                                      (survey.buyerPhone != null &&
+                                          survey.buyerPhone!.isNotEmpty)
+                                      ? '${survey.buyerName}\n(${survey.buyerPhone})'
+                                      : survey.buyerName,
+                                ),
                               ),
-                            ),
-                            child: const Text(
-                              'Tolak',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => _approveSurvey(survey),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF6B2B0A),
-                              minimumSize: const Size.fromHeight(34),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _MidInfoCell(
+                                  icon: Icons.calendar_today_outlined,
+                                  label: 'Tanggal',
+                                  value: _formatDate(
+                                    (survey.isApproved || survey.isCompleted)
+                                        ? survey.approvedScheduleDate
+                                        : survey.requestedDate,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: const Text(
-                              'Setujui',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (survey.isApproved) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => _completeSurvey(survey),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF824316),
-                              minimumSize: const Size.fromHeight(34),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _MidInfoCell(
+                                  icon: Icons.access_time_outlined,
+                                  label: 'Jam',
+                                  value: _formatTime(
+                                    (survey.isApproved || survey.isCompleted)
+                                        ? survey.approvedScheduleTime
+                                        : survey.requestedTime,
+                                    survey.notes,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: const Text(
-                              'Selesai',
-                              style: TextStyle(fontSize: 11),
-                            ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  Container(width: 1, color: const Color(0xFFF0E2D2)),
+                  SizedBox(
+                    width: 180,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badge.background,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    badge.icon,
+                                    size: 12,
+                                    color: badge.foreground,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    badge.label,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: badge.foreground,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF8F0),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFF0E2D2),
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'ID SURVEI',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: Color(0xFF9A8070),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'SV-${survey.id.toString().padLeft(6, '0')}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF4A2508),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (survey.isPending) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => _rejectSurvey(survey),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFC0392B),
+                                  side: const BorderSide(
+                                    color: Color(0xFFE6A39C),
+                                  ),
+                                  minimumSize: const Size.fromHeight(34),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Tolak',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => _approveSurvey(survey),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF6B2B0A),
+                                  minimumSize: const Size.fromHeight(34),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Setujui',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (survey.isApproved) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => _completeSurvey(survey),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF824316),
+                                  minimumSize: const Size.fromHeight(34),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Selesai',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -1048,39 +1306,48 @@ class _MidInfoCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 12, color: const Color(0xFF9A8070)),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF9A8070),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFAF5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF1E7DC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: const Color(0xFF9A8070)),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF9A8070),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF2A1A0E),
+            ],
           ),
-          maxLines: 5,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF2A1A0E),
+            ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 }

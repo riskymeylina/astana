@@ -138,6 +138,14 @@ class _GlobalReportPageState extends State<GlobalReportPage> {
                 value: '${r.confirmedTransactions}',
               ),
               _StatRow(
+                label: 'Pembayaran Menunggu Konfirmasi',
+                value: '${r.paymentReviewTransactions}',
+              ),
+              _StatRow(
+                label: 'Pendapatan Menunggu Konfirmasi',
+                value: _formatCurrency(r.paymentReviewRevenue),
+              ),
+              _StatRow(
                 label: 'Penjualan Historis Selesai',
                 value: '${r.completedHistoricalTransactions}',
               ),

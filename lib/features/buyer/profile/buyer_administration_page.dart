@@ -4,6 +4,7 @@ import '../../../models/buyer_address_model.dart';
 import '../../../models/buyer_contact_model.dart';
 import '../../../services/buyer_profile_service.dart';
 import '../../../widgets/braga_page_header.dart';
+import '../../../data/indonesia_regions.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  BuyerAdministrationPage
@@ -41,6 +42,10 @@ class _BuyerAdministrationPageState extends State<BuyerAdministrationPage> {
   final _districtCtrl = TextEditingController();
   final _subdistrictCtrl = TextEditingController();
   final _postalCodeCtrl = TextEditingController();
+  String? _provinceValue;
+  String? _cityValue;
+  String? _districtValue;
+  String? _subdistrictValue;
 
   @override
   void initState() {
@@ -110,6 +115,50 @@ class _BuyerAdministrationPageState extends State<BuyerAdministrationPage> {
     _districtCtrl.text = profile.address.district;
     _subdistrictCtrl.text = profile.address.subdistrict;
     _postalCodeCtrl.text = profile.address.postalCode;
+    setState(() {
+      _provinceValue = provinceOptions.contains(profile.address.province)
+          ? profile.address.province
+          : null;
+      _cityValue = _citiesFor(_provinceValue).contains(profile.address.city)
+          ? profile.address.city
+          : null;
+      _districtValue =
+          _districtsFor(
+            _provinceValue,
+            _cityValue,
+          ).contains(profile.address.district)
+          ? profile.address.district
+          : null;
+      _subdistrictValue =
+          _subdistrictsFor(
+            _provinceValue,
+            _cityValue,
+            _districtValue,
+          ).contains(profile.address.subdistrict)
+          ? profile.address.subdistrict
+          : null;
+    });
+  }
+
+  List<String> _citiesFor(String? province) {
+    if (province == null) return const [];
+    final provinceData = indonesiaRegions[province];
+    return provinceData?.keys.toList() ?? const ['Lainnya'];
+  }
+
+  List<String> _districtsFor(String? province, String? city) {
+    if (province == null || city == null) return const [];
+    final cityData = indonesiaRegions[province]?[city];
+    return cityData?.keys.toList() ?? const ['Lainnya'];
+  }
+
+  List<String> _subdistrictsFor(
+    String? province,
+    String? city,
+    String? district,
+  ) {
+    if (province == null || city == null || district == null) return const [];
+    return indonesiaRegions[province]?[city]?[district] ?? const ['Lainnya'];
   }
 
   // ── save ──────────────────────────────────────────────────────────────────
@@ -172,9 +221,20 @@ class _BuyerAdministrationPageState extends State<BuyerAdministrationPage> {
       backgroundColor: const Color(0xFFFAF3E8),
       body: Column(
         children: [
-          const BragaPageHeader(
+          BragaPageHeader(
             title: 'Detail Pribadi',
             subtitle: 'Kelola informasi pribadi, kontak, dan alamat Anda',
+            onBack: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/profile',
+                  (route) => false,
+                );
+              }
+            },
           ),
           Expanded(
             child: _isLoading
@@ -240,43 +300,90 @@ class _BuyerAdministrationPageState extends State<BuyerAdministrationPage> {
             maxLines: 2,
           ),
 
-          // Provinsi & Kota — 2 kolom
+          // Provinsi & Kota/Kabupaten — dropdown berjenjang
           Row(
             children: [
               Expanded(
-                child: _FieldCard(
+                child: _LocationDropdownCard(
                   icon: Icons.map_outlined,
                   label: 'Provinsi',
-                  controller: _provinceCtrl,
+                  value: _provinceValue,
+                  items: provinceOptions,
+                  onChanged: (value) {
+                    setState(() {
+                      _provinceValue = value;
+                      _provinceCtrl.text = value ?? '';
+                      _cityValue = null;
+                      _districtValue = null;
+                      _subdistrictValue = null;
+                      _cityCtrl.clear();
+                      _districtCtrl.clear();
+                      _subdistrictCtrl.clear();
+                    });
+                  },
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _FieldCard(
+                child: _LocationDropdownCard(
                   icon: Icons.apartment_outlined,
                   label: 'Kota / Kabupaten',
-                  controller: _cityCtrl,
+                  value: _cityValue,
+                  items: _citiesFor(_provinceValue),
+                  enabled: _provinceValue != null,
+                  onChanged: (value) {
+                    setState(() {
+                      _cityValue = value;
+                      _cityCtrl.text = value ?? '';
+                      _districtValue = null;
+                      _subdistrictValue = null;
+                      _districtCtrl.clear();
+                      _subdistrictCtrl.clear();
+                    });
+                  },
                 ),
               ),
             ],
           ),
 
-          // Kecamatan & Kelurahan — 2 kolom
+          // Kecamatan & Kelurahan/Desa — dropdown berjenjang
           Row(
             children: [
               Expanded(
-                child: _FieldCard(
+                child: _LocationDropdownCard(
                   icon: Icons.location_on_outlined,
                   label: 'Kecamatan',
-                  controller: _districtCtrl,
+                  value: _districtValue,
+                  items: _districtsFor(_provinceValue, _cityValue),
+                  enabled: _cityValue != null,
+                  onChanged: (value) {
+                    setState(() {
+                      _districtValue = value;
+                      _districtCtrl.text = value ?? '';
+                      _subdistrictValue = null;
+                      _subdistrictCtrl.clear();
+                    });
+                  },
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _FieldCard(
+                child: _LocationDropdownCard(
                   icon: Icons.flag_outlined,
                   label: 'Kelurahan / Desa',
-                  controller: _subdistrictCtrl,
+                  value: _subdistrictValue,
+                  items: _subdistrictsFor(
+                    _provinceValue,
+                    _cityValue,
+                    _districtValue,
+                  ),
+                  enabled: _districtValue != null,
+                  onChanged: (value) {
+                    setState(() {
+                      _subdistrictValue = value;
+                      _subdistrictCtrl.text = value ?? '';
+                    });
+                  },
                 ),
               ),
             ],
@@ -441,17 +548,32 @@ class _FieldCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE7D5BF)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6F3212).withValues(alpha: 0.055),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFF9C836A)),
-          const SizedBox(width: 12),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8EBDD),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 19, color: const Color(0xFF7A3B1E)),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
@@ -478,6 +600,109 @@ class _FieldCard extends StatelessWidget {
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
                 floatingLabelBehavior: FloatingLabelBehavior.always,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationDropdownCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? value;
+  final List<String> items;
+  final ValueChanged<String?> onChanged;
+  final bool enabled;
+
+  const _LocationDropdownCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.enabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dropdownItems = items.toSet().toList();
+    final safeValue = value != null && dropdownItems.contains(value)
+        ? value
+        : null;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+      decoration: BoxDecoration(
+        color: enabled ? Colors.white : const Color(0xFFF7F3EE),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE7D5BF)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6F3212).withValues(alpha: 0.045),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8EBDD),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 17, color: const Color(0xFF7A3B1E)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButtonFormField<String>(
+                initialValue: safeValue,
+                isExpanded: true,
+                isDense: true,
+                decoration: InputDecoration(
+                  labelText: label,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  labelStyle: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF9C836A),
+                  ),
+                ),
+                hint: Text(
+                  enabled ? 'Pilih $label' : 'Pilih terlebih dahulu',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFBEAC98),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                items: dropdownItems
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item,
+                        child: Text(
+                          item,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF2F2318),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: enabled ? onChanged : null,
               ),
             ),
           ),

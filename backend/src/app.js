@@ -149,17 +149,6 @@ app.use(
     },
   }),
 );
-app.use(
-  '/uploads/consultations',
-  express.static(path.join(__dirname, '..', 'uploads', 'consultations'), {
-    index: false,
-    redirect: false,
-    setHeaders(res) {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-    },
-  }),
-);
-
 app.get('/api/health', (req, res) => {
   res.json({ message: 'Backend berjalan' });
 });

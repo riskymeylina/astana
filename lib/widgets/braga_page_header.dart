@@ -151,7 +151,11 @@ class _BackButton extends StatelessWidget {
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);
               } else {
-                Navigator.pushReplacementNamed(context, '/home');
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/profile',
+                  (route) => false,
+                );
               }
             },
         borderRadius: BorderRadius.circular(11),
@@ -160,9 +164,9 @@ class _BackButton extends StatelessWidget {
           height: 36,
           alignment: Alignment.center,
           child: const Icon(
-            Icons.arrow_back_ios_new_rounded,
+            Icons.chevron_left_rounded,
             color: Colors.white,
-            size: 16,
+            size: 22,
           ),
         ),
       ),

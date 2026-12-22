@@ -70,9 +70,24 @@ function getBuyerIdentity(row) {
 function sameBuyer(left, right) {
   const leftIdentity = getBuyerIdentity(left);
   const rightIdentity = getBuyerIdentity(right);
-  if (leftIdentity.ids.length > 0 && rightIdentity.ids.length > 0) {
-    return leftIdentity.ids.some((id) => rightIdentity.ids.includes(id));
+  const hasDistinctBuyerRecords =
+    hasValue(left.buyer_record_id) &&
+    hasValue(right.buyer_record_id) &&
+    String(left.buyer_record_id) !== String(right.buyer_record_id);
+
+  if (hasDistinctBuyerRecords) {
+    const linkedUserMatches = [
+      [left.buyer_linked_user_id, right.buyer_linked_user_id],
+      [left.buyer_linked_user_id, right.buyer_user_id],
+      [right.buyer_linked_user_id, left.buyer_user_id],
+    ].some(([leftId, rightId]) =>
+      hasValue(leftId) && hasValue(rightId) && String(leftId) === String(rightId),
+    );
+    if (linkedUserMatches) return true;
+  } else if (leftIdentity.ids.some((id) => rightIdentity.ids.includes(id))) {
+    return true;
   }
+
   if (leftIdentity.phone && rightIdentity.phone) {
     return leftIdentity.phone === rightIdentity.phone;
   }
@@ -97,6 +112,24 @@ function getTransactionStatusRank(row) {
   if (row.status === 'confirmed' || row.status === 'completed') return 2;
   if (['pending_payment', 'payment_uploaded', 'payment_review', 'pending'].includes(row.status)) return 1;
   return 0;
+}
+
+function isSandboxSimulation(row) {
+  const paymentStatus = String(row.midtrans_payment_status || '').toLowerCase();
+  const environment = String(row.midtrans_environment || '').trim().toLowerCase();
+  return environment === 'sandbox' ||
+    paymentStatus === 'simulated' ||
+    paymentStatus.startsWith('sandbox_');
+}
+
+function isUnverifiedLegacySettlement(row) {
+  const paymentStatus = String(row.midtrans_payment_status || '').toLowerCase();
+  const environment = String(row.midtrans_environment || '').trim().toLowerCase();
+  const isQris = String(row.payment_method || '').toUpperCase().includes('QRIS');
+  return isQris &&
+    !['production', 'sandbox'].includes(environment) &&
+    ['settlement', 'capture'].includes(paymentStatus) &&
+    !hasValue(row.processed_by_user_id);
 }
 
 function getTransactionTimestamp(row, source) {
@@ -130,12 +163,23 @@ function getCanonicalTransactions(onlineRows, historicalRows) {
         && getTransactionStatusRank(existing) === 2;
       const replaceForSourcePriority = bothCompleted
         && candidate.source === 'online'
-        && existing.source === 'historical';
+        && existing.source === 'historical'
+        && !isSandboxSimulation(candidate);
+      const replaceForHistoricalCompletion = bothCompleted
+        && candidate.source === 'historical'
+        && existing.source === 'online'
+        && isSandboxSimulation(existing);
       const replaceForRecency = candidate.source !== existing.source
+        && !(candidate.source === 'online' && isSandboxSimulation(candidate))
         && getTransactionTimestamp(candidate, candidate.source)
           > getTransactionTimestamp(existing, existing.source);
 
-      if (rankDifference > 0 || replaceForSourcePriority || (rankDifference === 0 && replaceForRecency)) {
+      if (
+        rankDifference > 0 ||
+        replaceForSourcePriority ||
+        replaceForHistoricalCompletion ||
+        (rankDifference === 0 && replaceForRecency)
+      ) {
         canonicalRows[duplicateIndex] = candidate;
       }
     }
@@ -153,10 +197,39 @@ function countUniqueBuyers(rows) {
 }
 
 function getCompletedTransactions(rows) {
-  return rows.filter((row) => row.status === 'confirmed' || row.status === 'completed');
+  return rows.filter(
+    (row) =>
+      (row.status === 'confirmed' || row.status === 'completed') &&
+      !(row.source === 'online' && isSandboxSimulation(row)) &&
+      !isUnverifiedLegacySettlement(row),
+  );
+}
+
+function getPaymentReviewTransactions(rows) {
+  return rows.filter(
+    (row) =>
+      (row.status === 'payment_review' || isUnverifiedLegacySettlement(row)) &&
+      ['settlement', 'capture'].includes(
+        String(row.midtrans_payment_status || '').toLowerCase(),
+      ) &&
+      !isSandboxSimulation(row),
+  );
+}
+
+function getVerifiedPaymentReviewTransactions(rows) {
+  return rows.filter(
+    (row) =>
+      (row.status === 'payment_review' || isUnverifiedLegacySettlement(row)) &&
+      ['settlement', 'capture'].includes(
+        String(row.midtrans_payment_status || '').toLowerCase(),
+      ) &&
+      !isSandboxSimulation(row) &&
+      String(row.midtrans_environment || '').trim().toLowerCase() === 'production',
+  );
 }
 
 function getOnlineRevenue(row) {
+  if (isSandboxSimulation(row)) return 0;
   return Number(row.payment_amount) || Number(row.property_price) || 0;
 }
 
@@ -166,6 +239,34 @@ function sumConfirmedRevenue(rows) {
     const numericAmount = Number(amount);
     return total + (Number.isFinite(numericAmount) ? numericAmount : 0);
   }, 0);
+}
+
+function aggregateTransactions(onlineRows, historicalRows) {
+  const canonicalRows = getCanonicalTransactions(onlineRows, historicalRows);
+  const completedRows = getCompletedTransactions(canonicalRows);
+  const confirmedOnlineRows = completedRows.filter((row) => row.source === 'online');
+  const completedHistoricalRows = completedRows.filter(
+    (row) => row.source === 'historical',
+  );
+  const paymentReviewRows = getPaymentReviewTransactions(onlineRows);
+  const verifiedPaymentReviewRows = getVerifiedPaymentReviewTransactions(paymentReviewRows);
+  const confirmedRevenue = sumConfirmedRevenue(confirmedOnlineRows);
+  const completedHistoricalRevenue = sumConfirmedRevenue(completedHistoricalRows);
+  const paymentReviewRevenue = sumConfirmedRevenue(verifiedPaymentReviewRows);
+
+  return {
+    canonicalRows,
+    totalTransactions: canonicalRows.length,
+    confirmedTransactions: confirmedOnlineRows.length,
+    completedHistoricalTransactions: completedHistoricalRows.length,
+    paymentReviewTransactions: paymentReviewRows.length,
+    soldUnits: completedRows.length,
+    uniqueTransactingBuyers: countUniqueBuyers(canonicalRows),
+    confirmedRevenue,
+    completedHistoricalRevenue,
+    paymentReviewRevenue,
+    totalRevenue: confirmedRevenue + completedHistoricalRevenue + paymentReviewRevenue,
+  };
 }
 
 async function getSalesReport({ status, from, to, month, year } = {}) {
@@ -194,6 +295,9 @@ async function getSalesReport({ status, from, to, month, year } = {}) {
             pp.processed_by_name,
             pp.rejection_reason,
             pp.processed_at,
+            pp.midtrans_payment_status,
+            pp.midtrans_environment,
+            pp.midtrans_gross_amount,
             pp.created_at,
             pp.updated_at,
             p.title AS property_title,
@@ -213,10 +317,29 @@ async function getSalesReport({ status, from, to, month, year } = {}) {
     params,
   );
 
-  const totalRevenue = rows
-    .filter((row) => row.status === 'confirmed')
-    .reduce((total, row) => total + getOnlineRevenue(row), 0);
-  return { rows, totalRevenue };
+  const historicalStatus = status
+    ? {
+        confirmed: 'completed',
+        pending_payment: 'pending',
+        cancelled: 'cancelled',
+      }[status] || '__no_matching_historical_status__'
+    : null;
+  const historicalRows = historicalStatus === '__no_matching_historical_status__'
+    ? []
+    : await getHistoricalSalesReport({
+        status: historicalStatus,
+        from,
+        to,
+        month,
+        year,
+      });
+  const aggregate = aggregateTransactions(rows, historicalRows);
+  return {
+    rows,
+    historicalRows,
+    totalRevenue: aggregate.totalRevenue,
+    summary: aggregate,
+  };
 }
 
 async function getAvailabilityReport({ from, to, month, year } = {}) {
@@ -277,38 +400,23 @@ async function getGlobalReport({ from, to, month, year } = {}) {
     [],
   );
 
-  const [onlineRows, historicalRows] = await Promise.all([
-    getSalesReport({ from, to, month, year }),
-    getHistoricalSalesReport({ from, to, month, year }),
-  ]);
-  const canonicalRows = getCanonicalTransactions(onlineRows.rows, historicalRows);
-  const transactionCount = canonicalRows.length;
-  const confirmedTransactions = canonicalRows.filter((row) => row.source === 'online').length;
-  const completedHistoricalTransactions = canonicalRows.filter((row) => row.source === 'historical').length;
-  const completedTransactions = getCompletedTransactions(canonicalRows);
-  const confirmedRevenue = sumConfirmedRevenue(
-    completedTransactions.filter((row) => row.source === 'online'),
-  );
-  const completedHistoricalRevenue = sumConfirmedRevenue(
-    completedTransactions.filter((row) => row.source === 'historical'),
-  );
+  const sales = await getSalesReport({ from, to, month, year });
+  const aggregate = aggregateTransactions(sales.rows, sales.historicalRows);
 
   return {
     ...summaryRows[0],
-    total_transactions: transactionCount,
-    confirmed_transactions: canonicalRows.filter(
-      (row) => row.source === 'online' && row.status === 'confirmed',
-    ).length,
-    completed_historical_transactions: canonicalRows.filter(
-      (row) => row.source === 'historical' && row.status === 'completed',
-    ).length,
-    online_transactions: confirmedTransactions,
-    historical_transactions: completedHistoricalTransactions,
-    sold_units: completedTransactions.length,
-    unique_transacting_buyers: countUniqueBuyers(canonicalRows),
-    total_revenue: confirmedRevenue + completedHistoricalRevenue,
-    confirmed_revenue: confirmedRevenue,
-    completed_historical_revenue: completedHistoricalRevenue,
+    total_transactions: aggregate.totalTransactions,
+    confirmed_transactions: aggregate.confirmedTransactions,
+    completed_historical_transactions: aggregate.completedHistoricalTransactions,
+    payment_review_transactions: aggregate.paymentReviewTransactions,
+    online_transactions: aggregate.confirmedTransactions,
+    historical_transactions: aggregate.completedHistoricalTransactions,
+    sold_units: aggregate.soldUnits,
+    unique_transacting_buyers: aggregate.uniqueTransactingBuyers,
+    total_revenue: aggregate.totalRevenue,
+    confirmed_revenue: aggregate.confirmedRevenue,
+    completed_historical_revenue: aggregate.completedHistoricalRevenue,
+    payment_review_revenue: aggregate.paymentReviewRevenue,
   };
 }
 
@@ -381,6 +489,7 @@ async function getHistoricalSalesReport({ status, from, to, month, year } = {}) 
 }
 
 module.exports = {
+  aggregateTransactions,
   getSalesReport,
   getAvailabilityReport,
   getGlobalReport,

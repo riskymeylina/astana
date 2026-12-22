@@ -71,7 +71,7 @@ function buildHistoricalSalePayload(s) {
 async function listBuyerRecords(req, res, next) {
   try {
     const { search, dataSource, verificationStatus, page = 1, limit = 20 } = req.query;
-    const { rows, total } = await buyerRecordService.findBuyerRecords({
+    const { rows, total, summary } = await buyerRecordService.findBuyerRecords({
       search,
       dataSource,
       verificationStatus,
@@ -82,6 +82,7 @@ async function listBuyerRecords(req, res, next) {
       message: 'Data pembeli berhasil diambil',
       buyerRecords: rows.map(buildBuyerRecordPayload),
       total,
+      summary,
       page: Number(page),
       limit: Number(limit),
     });

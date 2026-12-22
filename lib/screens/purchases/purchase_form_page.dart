@@ -155,7 +155,9 @@ class _PurchaseFormPageState extends State<PurchaseFormPage> {
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final order = _purchaseService.parseOrder(response.body);
-      await _showSuccessDialog(order);
+      if (_selectedPaymentMethod != 'QRIS') {
+        await _showSuccessDialog(order);
+      }
       if (!mounted) return;
       Navigator.pushReplacementNamed(
         context,

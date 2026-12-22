@@ -49,14 +49,15 @@ class _BottomNavSectionState extends State<BottomNavSection> {
 
   // ── Bar sizing ───────────────────────────────────────────────────────────
   static const double _barHeight = 72.0;
-  static const double _fabSize = 62.0;
-  static const double _fabRingPad = 8.0;
-  static const double _fabOverhang = 34.0;
-  static const double _totalHeight = _barHeight + _fabOverhang;
+  static const double _fabSize = 58.0;
+  static const double _fabRingPad = 5.0;
+  static const double _totalHeight = _barHeight;
 
   // ── State ────────────────────────────────────────────────────────────────
   final GlobalKey _fabKey = GlobalKey();
   bool _isMenuOpen = false;
+  bool _isFabPressed = false;
+  int? _bouncingTabIndex;
   OverlayEntry? _menuOverlay;
 
   // ── FAB menu ─────────────────────────────────────────────────────────────
@@ -119,23 +120,26 @@ class _BottomNavSectionState extends State<BottomNavSection> {
           w * 5 / 6, // Profil     83.3 %
         ];
 
-        final double notchR = (_fabSize / 2) + _fabRingPad + 4;
-
         return SizedBox(
           height: _totalHeight,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // ── Bar background ──
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 height: _barHeight,
-                child: CustomPaint(
-                  painter: _NotchBarPainter(
-                    notchCenterX: w / 2,
-                    notchRadius: notchR,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.10),
+                        blurRadius: 12,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -152,8 +156,8 @@ class _BottomNavSectionState extends State<BottomNavSection> {
 
               // ── Floating FAB ──
               Positioned(
-                left: w / 2 - (_fabSize + _fabRingPad * 2) / 2,
-                top: 0,
+                left: w / 2 - _fabSize / 2,
+                top: -10,
                 child: _buildFab(),
               ),
             ],
@@ -182,71 +186,95 @@ class _BottomNavSectionState extends State<BottomNavSection> {
       height: _barHeight,
       width: W,
       child: GestureDetector(
-        onTap: () => widget.onTap(item.tabIndex),
+        onTap: () {
+          setState(() => _bouncingTabIndex = item.tabIndex);
+          Future<void>.delayed(const Duration(milliseconds: 420), () {
+            if (mounted && _bouncingTabIndex == item.tabIndex) {
+              setState(() => _bouncingTabIndex = null);
+            }
+          });
+          widget.onTap(item.tabIndex);
+        },
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: Icon(
-                    icon,
-                    size: 29,
-                    color: isActive ? active : inactive,
-                    key: ValueKey(isActive),
-                  ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(0, isActive ? -4 : 0, 0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: isActive ? 22 : 0,
+                height: 3,
+                margin: EdgeInsets.only(bottom: isActive ? 6 : 9),
+                decoration: BoxDecoration(
+                  color: active,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                // Notification badge
-                if (badgeCount > 0)
-                  Positioned(
-                    right: -4,
-                    top: -4,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 14,
-                        minHeight: 14,
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
+              ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedScale(
+                    scale: _bouncingTabIndex == item.tabIndex ? 1.16 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: Icon(
+                        icon,
+                        size: 26,
+                        color: isActive ? active : inactive,
+                        key: ValueKey(isActive),
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              item.label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                color: isActive ? active : inactive,
+                  if (badgeCount > 0)
+                    Positioned(
+                      right: -7,
+                      top: -7,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        child: Text(
+                          '$badgeCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ),
-            const SizedBox(height: 3),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isActive ? 5 : 0,
-              height: isActive ? 5 : 0,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFF8D4E18),
+              const SizedBox(height: 2),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 180),
+                style: TextStyle(
+                  fontSize: isActive ? 10 : 9.5,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                  color: isActive ? active : inactive,
+                ),
+                child: Text(item.label),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -258,43 +286,49 @@ class _BottomNavSectionState extends State<BottomNavSection> {
     final double outerSize = _fabSize + _fabRingPad * 2;
     return GestureDetector(
       key: _fabKey,
+      onTapDown: (_) => setState(() => _isFabPressed = true),
+      onTapCancel: () => setState(() => _isFabPressed = false),
+      onTapUp: (_) => setState(() => _isFabPressed = false),
       onTap: _toggleFabMenu,
-      child: Container(
-        width: outerSize,
-        height: outerSize,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFFFAF3EC),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFB8824A).withValues(alpha: 0.28),
-              blurRadius: 18,
-              spreadRadius: 2,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(_fabRingPad),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: _isMenuOpen
-                    ? [const Color(0xFF4A1A04), const Color(0xFF6E340B)]
-                    : [const Color(0xFF8D4E18), const Color(0xFF6E340B)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      child: AnimatedScale(
+        scale: _isFabPressed ? 0.92 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Container(
+          width: outerSize,
+          height: outerSize,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x1A000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
               ),
-            ),
-            child: AnimatedRotation(
-              turns: _isMenuOpen ? 0.125 : 0,
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(_fabRingPad),
+            child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 30,
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _isMenuOpen
+                    ? const Color(0xFF4A1A04)
+                    : const Color(0xFF8D4E18),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (child, animation) =>
+                    RotationTransition(turns: animation, child: child),
+                child: Icon(
+                  _isMenuOpen ? Icons.close_rounded : Icons.add_rounded,
+                  key: ValueKey(_isMenuOpen),
+                  color: Colors.white,
+                  size: 30,
+                ),
               ),
             ),
           ),
@@ -487,57 +521,4 @@ class _NavItem {
     required this.selected,
     required this.label,
   });
-}
-
-// ─── Custom Painter ────────────────────────────────────────────────────────────
-
-class _NotchBarPainter extends CustomPainter {
-  final double notchCenterX;
-  final double notchRadius;
-
-  const _NotchBarPainter({
-    required this.notchCenterX,
-    required this.notchRadius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = _buildPath(size);
-    canvas.drawShadow(
-      path.shift(const Offset(0, -2)),
-      Colors.black.withValues(alpha: 0.09),
-      12,
-      false,
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.fill,
-    );
-  }
-
-  Path _buildPath(Size size) {
-    const double cornerR = 30.0;
-    const double smooth = 14.0;
-    final double cx = notchCenterX;
-    final double nr = notchRadius;
-
-    final path = Path();
-    path.moveTo(0, size.height);
-    path.lineTo(0, cornerR);
-    path.quadraticBezierTo(0, 0, cornerR, 0);
-    path.lineTo(cx - nr - smooth, 0);
-    path.cubicTo(cx - nr, 0, cx - smooth, nr, cx, nr);
-    path.cubicTo(cx + smooth, nr, cx + nr, 0, cx + nr + smooth, 0);
-    path.lineTo(size.width - cornerR, 0);
-    path.quadraticBezierTo(size.width, 0, size.width, cornerR);
-    path.lineTo(size.width, size.height);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldRepaint(covariant _NotchBarPainter old) =>
-      old.notchCenterX != notchCenterX || old.notchRadius != notchRadius;
 }

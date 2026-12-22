@@ -58,7 +58,9 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
   List<String> _selectedCategories = ['Rumah'];
   List<String> _availableCategories = const [];
   List<String> _locationSuggestions = const [];
-  RangeValues _priceRange = const RangeValues(100000000, 2000000000);
+  static const double _priceMin = 0;
+  static const double _priceMax = 2000000000;
+  RangeValues _priceRange = const RangeValues(100000000, 1000000000);
 
   @override
   void initState() {
@@ -147,13 +149,17 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
           : ['Rumah'];
     }
 
-    final priceStart = preferences.minPrice?.toDouble() ?? _priceRange.start;
-    final priceEnd = preferences.maxPrice?.toDouble() ?? _priceRange.end;
+    final priceStart = (preferences.minPrice?.toDouble() ?? _priceRange.start)
+        .clamp(_priceMin, _priceMax);
+    var priceEnd = (preferences.maxPrice?.toDouble() ?? _priceRange.end).clamp(
+      _priceMin,
+      _priceMax,
+    );
+    if (priceEnd < priceStart) {
+      priceEnd = priceStart;
+    }
     setState(() {
-      _priceRange = RangeValues(
-        priceStart.clamp(100000000, 2000000000),
-        priceEnd.clamp(priceStart, 2000000000),
-      );
+      _priceRange = RangeValues(priceStart.toDouble(), priceEnd.toDouble());
     });
   }
 
@@ -196,6 +202,7 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       _applyPreferences(_service.parsePreferences(response.body));
       setState(() {});
+      _openPreferenceSearch();
     }
   }
 
@@ -331,9 +338,9 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
               const SizedBox(height: 16),
               RangeSlider(
                 values: _priceRange,
-                min: 0,
-                max: 1000000000,
-                divisions: 10,
+                min: _priceMin,
+                max: _priceMax,
+                divisions: 20,
                 labels: RangeLabels(
                   'Rp ${(_priceRange.start / 1000000).round()}jt',
                   'Rp ${(_priceRange.end / 1000000).round()}jt',
@@ -342,7 +349,12 @@ class _PropertyPreferencesPageState extends State<PropertyPreferencesPage> {
                 inactiveColor: const Color(0xFFE7D3B8),
                 onChanged: (values) {
                   setState(() {
-                    _priceRange = RangeValues(values.start, values.end);
+                    var start = values.start.clamp(_priceMin, _priceMax);
+                    var end = values.end.clamp(_priceMin, _priceMax);
+                    if (end < start) {
+                      end = start;
+                    }
+                    _priceRange = RangeValues(start.toDouble(), end.toDouble());
                   });
                 },
               ),

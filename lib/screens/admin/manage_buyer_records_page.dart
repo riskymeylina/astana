@@ -10,6 +10,7 @@ import '../../../services/admin_buyer_record_service.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/property_service.dart' hide ApiResponse;
 import '../../../widgets/braga_page_header.dart';
+import '../../../widgets/summary_metric_card.dart';
 
 class ManageBuyerRecordsPage extends StatefulWidget {
   const ManageBuyerRecordsPage({super.key});
@@ -23,6 +24,11 @@ class _ManageBuyerRecordsPageState extends State<ManageBuyerRecordsPage>
   final AdminBuyerRecordService _service = AdminBuyerRecordService();
   final AdminReportService _reportService = AdminReportService();
   double _totalPortfolioRevenue = 0;
+  int _executiveBuyerTotal = 0;
+  int _executiveVerifiedBuyers = 0;
+  int _executiveManualAdmin = 0;
+  int _executiveHistoricalCompany = 0;
+  int _executiveAppRegistration = 0;
 
   List<BuyerRecord> _records = [];
   bool _loading = true;
@@ -90,6 +96,25 @@ class _ManageBuyerRecordsPageState extends State<ManageBuyerRecordsPage>
         limit: _pageSize,
       );
       if (res.statusCode == 200) {
+        try {
+          final summaryRes = await _service.getBuyerRecords(page: 1, limit: 1);
+          if (summaryRes.statusCode == 200) {
+            final summary = _service.parseBuyerRecordSummary(summaryRes.body);
+            if (summary != null && mounted) {
+              setState(() {
+                _executiveBuyerTotal = (summary['total'] as num?)?.toInt() ?? 0;
+                _executiveVerifiedBuyers =
+                    (summary['verified'] as num?)?.toInt() ?? 0;
+                _executiveManualAdmin =
+                    (summary['manualAdmin'] as num?)?.toInt() ?? 0;
+                _executiveHistoricalCompany =
+                    (summary['historicalCompany'] as num?)?.toInt() ?? 0;
+                _executiveAppRegistration =
+                    (summary['appRegistration'] as num?)?.toInt() ?? 0;
+              });
+            }
+          }
+        } catch (_) {}
         try {
           final repRes = await _reportService.getGlobalReport();
           if (repRes.statusCode == 200) {
@@ -1032,103 +1057,55 @@ class _ManageBuyerRecordsPageState extends State<ManageBuyerRecordsPage>
 
   Widget _buildExecutiveStatsBanner() {
     final double totalRevenue = _totalPortfolioRevenue;
+    final verificationPercent = _executiveBuyerTotal == 0
+        ? 0
+        : ((_executiveVerifiedBuyers * 100) / _executiveBuyerTotal).round();
+    final channelCounts = [
+      (_executiveManualAdmin, 'Direct Marketing'),
+      (_executiveHistoricalCompany, 'Data Perusahaan'),
+      (_executiveAppRegistration, 'Registrasi Aplikasi'),
+    ]..removeWhere((entry) => entry.$1 == 0);
+    final channel = channelCounts.isEmpty
+        ? 'Belum ada data'
+        : channelCounts.length == 1
+        ? channelCounts.single.$2
+        : 'Multi-kanal';
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: SummaryMetricCardGrid(
+        maxColumns: 4,
+        cards: [
+          SummaryMetricCard(
+            title: 'Klien Terdaftar Sah',
+            value: '$_executiveBuyerTotal',
+            subtitle: 'Pembeli',
+            badge: 'Klien',
+            accentColor: _emerald,
+          ),
+          SummaryMetricCard(
+            title: 'Portofolio Transaksi',
+            value: _currency.format(totalRevenue),
+            subtitle: 'Nilai transaksi',
+            badge: 'Portofolio',
+            accentColor: _brown,
+          ),
+          SummaryMetricCard(
+            title: 'Status Legalitas & BAST',
+            value: '$verificationPercent%',
+            subtitle: 'Terverifikasi',
+            badge: 'Legalitas',
+            accentColor: _gold,
+          ),
+          SummaryMetricCard(
+            title: 'Kanal Penjualan',
+            value: channel,
+            subtitle: 'Sumber data pembeli',
+            badge: 'Kanal',
+            accentColor: Colors.blueGrey,
           ),
         ],
       ),
-      child: Row(
-        children: [
-          _buildStatItem(
-            'Klien Terdaftar Sah',
-            '$_total Pembeli',
-            Icons.verified_user_rounded,
-            _emerald,
-          ),
-          _buildStatDivider(),
-          _buildStatItem(
-            'Portofolio Transaksi',
-            _currency.format(totalRevenue),
-            Icons.account_balance_wallet_rounded,
-            _brown,
-          ),
-          _buildStatDivider(),
-          _buildStatItem(
-            'Status Legalitas & BAST',
-            '100% Terverifikasi',
-            Icons.task_alt_rounded,
-            _gold,
-          ),
-          _buildStatDivider(),
-          _buildStatItem(
-            'Kanal Penjualan',
-            'Direct Marketing',
-            Icons.storefront_rounded,
-            Colors.blueGrey,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatItem(
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Expanded(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: _brownDark,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatDivider() {
-    return Container(
-      height: 32,
-      width: 1,
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      color: _border.withValues(alpha: 0.8),
     );
   }
 

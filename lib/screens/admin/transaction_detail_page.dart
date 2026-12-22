@@ -256,18 +256,6 @@ class TransactionDetailPage extends StatelessWidget {
                                     withTime: true,
                                   ),
                                 ),
-                                _DetailRow(
-                                  label: 'Tanggal Verifikasi',
-                                  value: _formatDate(
-                                    tx.confirmedAt,
-                                    withTime: true,
-                                  ),
-                                ),
-                                if (tx.verifiedBy != null)
-                                  _DetailRow(
-                                    label: 'Diverifikasi Oleh',
-                                    value: tx.verifiedBy!,
-                                  ),
                               ],
                             ),
                           ),
@@ -660,6 +648,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Pemesanan Dibuat',
         'time': _formatDate(tx.createdAt, withTime: true),
+        'actor': tx.buyerNameSnapshot,
         'done': 'true',
       });
     }
@@ -667,6 +656,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Bukti Pembayaran Diupload',
         'time': _formatDate(tx.paymentProofUploadedAt, withTime: true),
+        'actor': tx.buyerNameSnapshot,
         'done': 'true',
       });
     }
@@ -674,6 +664,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Diverifikasi Staf',
         'time': _formatDate(tx.reviewedAt, withTime: true),
+        'actor': tx.verifiedBy,
         'done': 'true',
       });
     }
@@ -681,6 +672,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Disetujui',
         'time': _formatDate(tx.confirmedAt, withTime: true),
+        'actor': tx.verifiedBy,
         'done': 'true',
       });
     }
@@ -688,6 +680,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Properti Terjual',
         'time': _formatDate(tx.confirmedAt, withTime: true),
+        'actor': tx.verifiedBy,
         'done': 'true',
       });
     }
@@ -695,6 +688,7 @@ class TransactionDetailPage extends StatelessWidget {
       steps.add({
         'label': 'Ditolak',
         'time': _formatDate(tx.rejectedAt, withTime: true),
+        'actor': tx.verifiedBy,
         'done': 'false',
         'isRejected': 'true',
       });
@@ -768,6 +762,11 @@ class TransactionDetailPage extends StatelessWidget {
                   if (step['time'] != null && step['time']!.isNotEmpty)
                     Text(
                       step['time']!,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  if (step['actor'] != null && step['actor']!.trim().isNotEmpty)
+                    Text(
+                      'Oleh ${step['actor']}',
                       style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                 ],

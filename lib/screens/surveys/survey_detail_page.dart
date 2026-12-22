@@ -300,10 +300,20 @@ class _SurveyDetailPageState extends State<SurveyDetailPage> {
 
       body: Column(
         children: [
-          const BragaPageHeader(
+          BragaPageHeader(
             title: 'Jadwal Survei Saya',
             subtitle: 'Pantau status pengajuan survei properti Anda',
             decorativeIcon: Icons.calendar_month_outlined,
+            onBack: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/buyer-survey-requests',
+                );
+              }
+            },
           ),
           Expanded(
             child: RefreshIndicator(

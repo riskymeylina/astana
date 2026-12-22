@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../models/property_model.dart';
 import '../../services/property_service.dart';
 import '../../widgets/braga_page_header.dart';
+import '../../widgets/summary_metric_card.dart';
 
 // ─────────────────────────────────────────────────────────────────
 // DATA MODEL LOKAL: STATUS KETERSEDIAAN
@@ -540,88 +541,39 @@ class _MarketingPropertyAvailabilityPageState
     final booking = _countByFilter('Sedang Dibooking');
     final sold = _countByFilter('Terjual');
 
-    final stats = [
-      _StatItem(
-        valueColor: const Color(0xFF6F3212),
-        count: total,
-        label: 'Total Properti',
-        sublabel: 'Semua properti terdaftar',
-      ),
-      _StatItem(
-        valueColor: const Color(0xFF16794C),
-        count: tersedia,
-        label: 'Tersedia',
-        sublabel: 'Siap dijual',
-      ),
-      _StatItem(
-        valueColor: const Color(0xFFC78928),
-        count: booking,
-        label: 'Booking',
-        sublabel: 'Sedang dipesan',
-      ),
-      _StatItem(
-        valueColor: const Color(0xFFD94F3D),
-        count: sold,
-        label: 'Terjual',
-        sublabel: 'Sudah selesai',
-      ),
-    ];
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE9D7BF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: SummaryMetricCardGrid(
+        maxColumns: 4,
+        cards: [
+          SummaryMetricCard(
+            title: 'Total Properti',
+            value: '$total',
+            subtitle: 'Semua properti terdaftar',
+            badge: 'Portofolio',
+          ),
+          SummaryMetricCard(
+            title: 'Tersedia',
+            value: '$tersedia',
+            subtitle: 'Siap dijual',
+            badge: 'Siap Huni',
+            accentColor: const Color(0xFF16794C),
+          ),
+          SummaryMetricCard(
+            title: 'Booking',
+            value: '$booking',
+            subtitle: 'Sedang dipesan',
+            badge: 'Proses',
+            accentColor: const Color(0xFFC78928),
+          ),
+          SummaryMetricCard(
+            title: 'Terjual',
+            value: '$sold',
+            subtitle: 'Sudah selesai',
+            badge: 'Sah BAST',
+            accentColor: const Color(0xFFB03A2E),
           ),
         ],
-      ),
-      child: Row(
-        children: stats.map((stat) {
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${stat.count}',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: stat.valueColor,
-                    ),
-                  ),
-                  Text(
-                    stat.label,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF2A1A0E),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    stat.sublabel,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF9A8070),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
       ),
     );
   }
@@ -1184,19 +1136,6 @@ class _PropertyCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────
 // KOMPONEN PENDUKUNG
 // ─────────────────────────────────────────────────────────────────
-
-class _StatItem {
-  final Color valueColor;
-  final int count;
-  final String label;
-  final String sublabel;
-  const _StatItem({
-    required this.valueColor,
-    required this.count,
-    required this.label,
-    required this.sublabel,
-  });
-}
 
 class _FilterDropdown extends StatelessWidget {
   final String label;

@@ -101,15 +101,24 @@ class InvoicePdfService {
                       ),
                       pw.Text(
                         'Jl. Raya Jogja - Solo Km 15',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                       pw.Text(
                         'Klaten, Jawa Tengah 57454',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                       pw.Text(
                         'Telp. (0272) 123456 | info@penjualanproperti.co.id',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                     ],
                   ),
@@ -133,11 +142,17 @@ class InvoicePdfService {
                     children: [
                       pw.Text(
                         'Nomor Invoice : ',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                       pw.Text(
                         invoiceNum,
-                        style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -145,11 +160,17 @@ class InvoicePdfService {
                     children: [
                       pw.Text(
                         'Tanggal : ',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                       pw.Text(
                         invoiceDate,
-                        style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -170,7 +191,10 @@ class InvoicePdfService {
                   padding: const pw.EdgeInsets.all(12),
                   decoration: pw.BoxDecoration(
                     color: PdfColor.fromHex('#FFFBF7'),
-                    border: pw.Border.all(color: PdfColor.fromHex('#E7CCAE'), width: 1),
+                    border: pw.Border.all(
+                      color: PdfColor.fromHex('#E7CCAE'),
+                      width: 1,
+                    ),
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Column(
@@ -192,7 +216,10 @@ class InvoicePdfService {
                         order.buyerEmail ??
                             '${order.buyerNameSnapshot.toLowerCase().replaceAll(' ', '')}@gmail.com',
                       ),
-                      _buildInfoRow('Alamat', order.buyerAddressSnapshot ?? '-'),
+                      _buildInfoRow(
+                        'Alamat',
+                        order.buyerAddressSnapshot ?? '-',
+                      ),
                     ],
                   ),
                 ),
@@ -204,7 +231,10 @@ class InvoicePdfService {
                   padding: const pw.EdgeInsets.all(12),
                   decoration: pw.BoxDecoration(
                     color: PdfColor.fromHex('#FFFBF7'),
-                    border: pw.Border.all(color: PdfColor.fromHex('#E7CCAE'), width: 1),
+                    border: pw.Border.all(
+                      color: PdfColor.fromHex('#E7CCAE'),
+                      width: 1,
+                    ),
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Column(
@@ -231,7 +261,10 @@ class InvoicePdfService {
                               child: pw.ClipRRect(
                                 horizontalRadius: 4,
                                 verticalRadius: 4,
-                                child: pw.Image(propImage, fit: pw.BoxFit.cover),
+                                child: pw.Image(
+                                  propImage,
+                                  fit: pw.BoxFit.cover,
+                                ),
                               ),
                             )
                           else
@@ -263,19 +296,31 @@ class InvoicePdfService {
                                 ),
                                 pw.Text(
                                   order.propertyType ?? 'Tipe 120 | 2 Lantai',
-                                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                                  style: const pw.TextStyle(
+                                    fontSize: 8,
+                                    color: PdfColors.grey700,
+                                  ),
                                 ),
                                 pw.Text(
                                   'Luas Tanah: ${order.propertyLandArea ?? '120'} m²',
-                                  style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                                  style: const pw.TextStyle(
+                                    fontSize: 7,
+                                    color: PdfColors.grey700,
+                                  ),
                                 ),
                                 pw.Text(
                                   'Luas Bangunan: ${order.propertyBuildingArea ?? '120'} m²',
-                                  style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                                  style: const pw.TextStyle(
+                                    fontSize: 7,
+                                    color: PdfColors.grey700,
+                                  ),
                                 ),
                                 pw.Text(
                                   'Lokasi: ${order.propertyLocation}',
-                                  style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                                  style: const pw.TextStyle(
+                                    fontSize: 7,
+                                    color: PdfColors.grey700,
+                                  ),
                                 ),
                               ],
                             ),
@@ -303,7 +348,10 @@ class InvoicePdfService {
                   children: [
                     // Itemized Table
                     pw.Table(
-                      border: pw.TableBorder.all(color: PdfColor.fromHex('#E7CCAE'), width: 0.5),
+                      border: pw.TableBorder.all(
+                        color: PdfColor.fromHex('#E7CCAE'),
+                        width: 0.5,
+                      ),
                       columnWidths: const {
                         0: pw.FlexColumnWidth(3),
                         1: pw.FlexColumnWidth(2),
@@ -312,7 +360,9 @@ class InvoicePdfService {
                       children: [
                         // Table Header
                         pw.TableRow(
-                          decoration: pw.BoxDecoration(color: PdfColor.fromHex('#7A3B1E')),
+                          decoration: pw.BoxDecoration(
+                            color: PdfColor.fromHex('#7A3B1E'),
+                          ),
                           children: [
                             _buildTableHeaderCell('Deskripsi', alignLeft: true),
                             _buildTableHeaderCell('Keterangan'),
@@ -324,13 +374,19 @@ class InvoicePdfService {
                           children: [
                             _buildTableCell('Harga Properti', alignLeft: true),
                             _buildTableCell('-'),
-                            _buildTableCell(_currency.format(order.propertyPrice), alignRight: true),
+                            _buildTableCell(
+                              _currency.format(order.propertyPrice),
+                              alignRight: true,
+                            ),
                           ],
                         ),
                         // Row 2: Biaya Administrasi
                         pw.TableRow(
                           children: [
-                            _buildTableCell('Biaya Administrasi', alignLeft: true),
+                            _buildTableCell(
+                              'Biaya Administrasi',
+                              alignLeft: true,
+                            ),
                             _buildTableCell('-'),
                             _buildTableCell('Rp 0', alignRight: true),
                           ],
@@ -345,11 +401,21 @@ class InvoicePdfService {
                         ),
                         // Row 4: Total Pembayaran
                         pw.TableRow(
-                          decoration: pw.BoxDecoration(color: PdfColor.fromHex('#FFF8F0')),
+                          decoration: pw.BoxDecoration(
+                            color: PdfColor.fromHex('#FFF8F0'),
+                          ),
                           children: [
-                            _buildTableCell('Total Pembayaran', bold: true, alignLeft: true),
+                            _buildTableCell(
+                              'Total Pembayaran',
+                              bold: true,
+                              alignLeft: true,
+                            ),
                             _buildTableCell('-', bold: true),
-                            _buildTableCell(_currency.format(order.payableAmount), bold: true, alignRight: true),
+                            _buildTableCell(
+                              _currency.format(order.payableAmount),
+                              bold: true,
+                              alignRight: true,
+                            ),
                           ],
                         ),
                       ],
@@ -384,7 +450,10 @@ class InvoicePdfService {
                   padding: const pw.EdgeInsets.all(12),
                   decoration: pw.BoxDecoration(
                     color: PdfColors.white,
-                    border: pw.Border.all(color: PdfColor.fromHex('#E7CCAE'), width: 1),
+                    border: pw.Border.all(
+                      color: PdfColor.fromHex('#E7CCAE'),
+                      width: 1,
+                    ),
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Column(
@@ -400,11 +469,27 @@ class InvoicePdfService {
                       ),
                       pw.SizedBox(height: 8),
                       _buildPaymentKV('Metode Pembayaran', order.paymentMethod),
-                      _buildPaymentKV('Bank Tujuan', order.paymentBankNote ?? 'Bank BCA'),
-                      _buildPaymentKV('No. Rekening', order.paymentAccountNumber ?? '-'),
-                      _buildPaymentKV('Atas Nama', order.paymentAccountName ?? '-'),
-                      _buildPaymentKV('Nominal Transfer', _currency.format(order.payableAmount), boldValue: true),
-                      _buildPaymentKV('No. Referensi', order.id.toString().padLeft(12, '0')),
+                      _buildPaymentKV(
+                        'Bank Tujuan',
+                        order.paymentBankNote ?? 'Bank BCA',
+                      ),
+                      _buildPaymentKV(
+                        'No. Rekening',
+                        order.paymentAccountNumber ?? '-',
+                      ),
+                      _buildPaymentKV(
+                        'Atas Nama',
+                        order.paymentAccountName ?? '-',
+                      ),
+                      _buildPaymentKV(
+                        'Nominal Transfer',
+                        _currency.format(order.payableAmount),
+                        boldValue: true,
+                      ),
+                      _buildPaymentKV(
+                        'No. Referensi',
+                        order.id.toString().padLeft(12, '0'),
+                      ),
                     ],
                   ),
                 ),
@@ -422,7 +507,10 @@ class InvoicePdfService {
               // Left: Info
               pw.Text(
                 '* Invoice ini sah dan diproses secara komputerisasi',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
               ),
               // Right: Signature
               pw.Column(
@@ -440,13 +528,112 @@ class InvoicePdfService {
                   pw.SizedBox(height: 36),
                   pw.Text(
                     'PT. ASTANA KARYA BANDAWASA',
-                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                    style: pw.TextStyle(
+                      fontSize: 9,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ],
+      ),
+    );
+
+    return document.save();
+  }
+
+  Future<Uint8List> buildTransactionProof(PurchaseOrderModel order) async {
+    final document = pw.Document(title: 'Bukti Transaksi #${order.id}');
+    final paymentDate =
+        order.processedAt ??
+        order.paymentProofUploadedAt ??
+        order.updatedAt ??
+        order.createdAt;
+    final amount =
+        order.midtransGrossAmount ??
+        (order.paymentAmount > 0 ? order.paymentAmount : order.propertyPrice);
+    final transactionReference =
+        order.midtransTransactionId ??
+        order.midtransOrderId ??
+        'PUR-${order.id}';
+
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (_) => pw.Padding(
+          padding: const pw.EdgeInsets.all(36),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                'BUKTI TRANSAKSI PEMBAYARAN',
+                style: pw.TextStyle(
+                  fontSize: 18,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.SizedBox(height: 6),
+              pw.Text('Astana Karya'),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              _buildTransactionProofRow('Status', 'Pembayaran berhasil'),
+              _buildTransactionProofRow(
+                'Tanggal pembayaran',
+                _formatTransactionDate(paymentDate),
+              ),
+              _buildTransactionProofRow(
+                'Referensi transaksi',
+                transactionReference,
+              ),
+              _buildTransactionProofRow('Nomor pesanan', 'PUR-${order.id}'),
+              pw.SizedBox(height: 12),
+              pw.Text(
+                'DATA PEMBELI',
+                style: pw.TextStyle(
+                  fontSize: 11,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.SizedBox(height: 6),
+              _buildTransactionProofRow('Nama', order.buyerNameSnapshot),
+              _buildTransactionProofRow(
+                'Telepon',
+                order.buyerPhoneSnapshot ?? '-',
+              ),
+              pw.SizedBox(height: 12),
+              pw.Text(
+                'DETAIL PEMBAYARAN',
+                style: pw.TextStyle(
+                  fontSize: 11,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.SizedBox(height: 6),
+              _buildTransactionProofRow('Properti', order.propertyTitle),
+              _buildTransactionProofRow(
+                'Metode',
+                order.isQris ? 'QRIS' : order.paymentMethod,
+              ),
+              _buildTransactionProofRow(
+                'Jumlah dibayar',
+                _currency.format(amount),
+              ),
+              if ((order.processedByName ?? '').trim().isNotEmpty)
+                _buildTransactionProofRow(
+                  'Dikonfirmasi oleh',
+                  order.processedByName!,
+                ),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              pw.Text(
+                'Bukti transaksi ini dibuat secara otomatis berdasarkan data pembayaran yang tercatat.',
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+            ],
+          ),
+        ),
       ),
     );
 
@@ -477,21 +664,51 @@ class InvoicePdfService {
             width: 45,
             child: pw.Text(
               '$label : ',
-              style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+              style: const pw.TextStyle(
+                fontSize: 8.5,
+                color: PdfColors.grey700,
+              ),
             ),
           ),
           pw.Expanded(
-            child: pw.Text(
-              value,
-              style: const pw.TextStyle(fontSize: 8.5),
-            ),
+            child: pw.Text(value, style: const pw.TextStyle(fontSize: 8.5)),
           ),
         ],
       ),
     );
   }
 
-  pw.Widget _buildPaymentKV(String label, String value, {bool boldValue = false}) {
+  pw.Widget _buildTransactionProofRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.SizedBox(width: 130, child: pw.Text(label)),
+          pw.Text(': '),
+          pw.Expanded(child: pw.Text(value)),
+        ],
+      ),
+    );
+  }
+
+  String _formatTransactionDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '-';
+    try {
+      return DateFormat(
+        'dd MMM yyyy, HH:mm',
+        'id_ID',
+      ).format(DateTime.parse(raw).toLocal());
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  pw.Widget _buildPaymentKV(
+    String label,
+    String value, {
+    bool boldValue = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6),
       child: pw.Row(
@@ -513,7 +730,9 @@ class InvoicePdfService {
               value,
               style: pw.TextStyle(
                 fontSize: 8,
-                fontWeight: boldValue ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: boldValue
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
               ),
             ),
           ),
@@ -522,7 +741,11 @@ class InvoicePdfService {
     );
   }
 
-  pw.Widget _buildTableHeaderCell(String text, {bool alignLeft = false, bool alignRight = false}) {
+  pw.Widget _buildTableHeaderCell(
+    String text, {
+    bool alignLeft = false,
+    bool alignRight = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: pw.Text(
@@ -530,8 +753,8 @@ class InvoicePdfService {
         textAlign: alignLeft
             ? pw.TextAlign.left
             : alignRight
-                ? pw.TextAlign.right
-                : pw.TextAlign.center,
+            ? pw.TextAlign.right
+            : pw.TextAlign.center,
         style: pw.TextStyle(
           color: PdfColors.white,
           fontWeight: pw.FontWeight.bold,
@@ -541,7 +764,12 @@ class InvoicePdfService {
     );
   }
 
-  pw.Widget _buildTableCell(String text, {bool bold = false, bool alignLeft = false, bool alignRight = false}) {
+  pw.Widget _buildTableCell(
+    String text, {
+    bool bold = false,
+    bool alignLeft = false,
+    bool alignRight = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: pw.Text(
@@ -549,8 +777,8 @@ class InvoicePdfService {
         textAlign: alignLeft
             ? pw.TextAlign.left
             : alignRight
-                ? pw.TextAlign.right
-                : pw.TextAlign.center,
+            ? pw.TextAlign.right
+            : pw.TextAlign.center,
         style: pw.TextStyle(
           fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
           fontSize: 8,
@@ -585,7 +813,20 @@ class InvoicePdfService {
   String _terbilang(double number) {
     final n = number.toInt();
     if (n == 0) return 'nol rupiah';
-    final units = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    final units = [
+      '',
+      'satu',
+      'dua',
+      'tiga',
+      'empat',
+      'lima',
+      'enam',
+      'tujuh',
+      'delapan',
+      'sembilan',
+      'sepuluh',
+      'sebelas',
+    ];
     String helper(int val) {
       if (val < 12) return units[val];
       if (val < 20) return '${helper(val - 10)} belas';
@@ -593,11 +834,15 @@ class InvoicePdfService {
       if (val < 200) return 'seratus ${helper(val - 100)}';
       if (val < 1000) return '${helper(val ~/ 100)} ratus ${helper(val % 100)}';
       if (val < 2000) return 'seribu ${helper(val - 1000)}';
-      if (val < 1000000) return '${helper(val ~/ 1000)} ribu ${helper(val % 1000)}';
-      if (val < 1000000000) return '${helper(val ~/ 1000000)} juta ${helper(val % 1000000)}';
-      if (val < 1000000000000) return '${helper(val ~/ 1000000000)} milyar ${helper(val % 1000000000)}';
+      if (val < 1000000)
+        return '${helper(val ~/ 1000)} ribu ${helper(val % 1000)}';
+      if (val < 1000000000)
+        return '${helper(val ~/ 1000000)} juta ${helper(val % 1000000)}';
+      if (val < 1000000000000)
+        return '${helper(val ~/ 1000000000)} milyar ${helper(val % 1000000000)}';
       return '';
     }
+
     final res = helper(n).trim().replaceAll(RegExp(r'\s+'), ' ');
     if (res.isEmpty) return '';
     return '${res[0].toUpperCase()}${res.substring(1)} rupiah';

@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/admin_models.dart';
 import '../../models/buyer_record_model.dart';
 import '../../models/purchase_order_model.dart';
 import '../../models/recap_transaction_model.dart';
 import '../../services/admin_buyer_record_service.dart';
+import '../../services/admin_report_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/purchase_service.dart';
+import '../../widgets/summary_metric_card.dart';
 import 'widgets/staff_payment_summary_card.dart';
 import 'purchase_detail_page.dart';
 
@@ -24,6 +27,7 @@ class _MarketingTransactionRecapPageState
     extends State<MarketingTransactionRecapPage> {
   final PurchaseService _purchaseService = PurchaseService();
   final AdminBuyerRecordService _buyerRecordService = AdminBuyerRecordService();
+  final AdminReportService _reportService = AdminReportService();
   final NumberFormat _priceFormat = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -31,13 +35,23 @@ class _MarketingTransactionRecapPageState
   );
 
   bool _isLoading = true;
-  bool _hasLoadedOrders = false;
   bool _isLocaleReady = false;
   String? _errorMessage;
   List<PurchaseOrderModel> _orders = const [];
   List<BuyerRecord> _buyerRecords = const [];
   List<HistoricalSale> _historicalSales = const [];
+  AdminSalesReportResult? _reportSummary;
+  AdminGlobalReportModel? _globalReport;
   String? _buyerError;
+  String? _summaryStatus;
+  String? _summaryHistoricalStatus;
+  DateTime? _summaryFrom;
+  DateTime? _summaryTo;
+  int? _summaryMonth;
+  int? _summaryYear;
+  String _summarySearch = '';
+  bool _summaryStatusSupported = true;
+  int _ordersRequestId = 0;
   List<int> _availableYears = [];
   DateTime? _filterFrom;
   DateTime? _filterTo;
@@ -65,7 +79,7 @@ class _MarketingTransactionRecapPageState
       case 'payment_uploaded':
         return 'Bukti Diunggah';
       case 'payment_review':
-        return 'Sedang Ditinjau';
+        return 'Menunggu Konfirmasi Staf';
       case 'rejected':
         return 'Ditolak';
       case 'cancelled':
@@ -86,20 +100,55 @@ class _MarketingTransactionRecapPageState
     buyerRecords: _buyerRecords,
   );
 
-  int get _totalTransactions => _filteredTransactions.length;
+  int get _totalTransactions => _canUseBackendSummary
+      ? _reportSummary!.totalTransactions
+      : _filteredTransactions.length;
 
-  int get _uniqueBuyerCount => _filteredTransactions
-      .map((transaction) => transaction.buyerKey(_buyerRecords))
-      .toSet()
-      .length;
+  int get _uniqueBuyerCount => _canUseBackendSummary
+      ? _reportSummary!.uniqueTransactingBuyers
+      : _filteredTransactions
+            .map((transaction) => transaction.buyerKey(_buyerRecords))
+            .toSet()
+            .length;
 
-  int get _confirmedUnitCount => _filteredTransactions
-      .where((transaction) => transaction.isConfirmed)
-      .length;
+  bool get _canUseBackendSummary =>
+      _reportSummary?.hasBackendSummary == true &&
+      _summaryStatusSupported &&
+      _summarySearch.isEmpty &&
+      _summaryStatus == _filterStatus &&
+      _summaryHistoricalStatus == _historicalStatusFor(_filterStatus) &&
+      _sameDate(_summaryFrom, _filterFrom) &&
+      _sameDate(_summaryTo, _filterTo) &&
+      _summaryMonth == _filterMonth &&
+      _summaryYear == _filterYear;
 
-  double get _totalRevenue => _filteredTransactions
-      .where((transaction) => transaction.isConfirmed)
-      .fold<double>(0, (sum, transaction) => sum + transaction.amount);
+  String? _historicalStatusFor(String? status) => switch (status) {
+    'confirmed' => 'completed',
+    'pending_payment' => 'pending',
+    'cancelled' => 'cancelled',
+    _ => null,
+  };
+
+  bool _sameDate(DateTime? left, DateTime? right) {
+    if (left == null || right == null) return left == right;
+    return left.year == right.year &&
+        left.month == right.month &&
+        left.day == right.day;
+  }
+
+  RecapTransactionSummary get _localSummary => RecapTransactionSummary.fromData(
+    orders: _orders,
+    historicalSales: _filteredHistoricalSales,
+    buyerRecords: _buyerRecords,
+  );
+
+  double get _totalRevenue => _canUseBackendSummary
+      ? _reportSummary!.totalRevenue
+      : _localSummary.totalRevenue;
+
+  int get _paymentReviewTransactions => _canUseBackendSummary
+      ? _reportSummary!.paymentReviewTransactions
+      : _localSummary.paymentReviewTransactions;
 
   @override
   void initState() {
@@ -125,23 +174,52 @@ class _MarketingTransactionRecapPageState
   }
 
   Future<void> _loadOrders() async {
-    if (!_hasLoadedOrders) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
-    }
-
+    final requestId = ++_ordersRequestId;
     final searchVal = _searchCtrl.text.trim();
-    final response = await _purchaseService.getAllOrders(
-      status: _filterStatus,
-      search: searchVal.isEmpty ? null : searchVal,
-      from: _filterFrom,
-      to: _filterTo,
-      month: _filterMonth,
-      year: _filterYear,
-    );
-    if (!mounted) return;
+    final requestStatus = _filterStatus;
+    final requestFrom = _filterFrom;
+    final requestTo = _filterTo;
+    final requestMonth = _filterMonth;
+    final requestYear = _filterYear;
+    final historicalStatus = _historicalStatusFor(requestStatus);
+    final statusSupported =
+        requestStatus == null ||
+        const {
+          'confirmed',
+          'pending_payment',
+          'cancelled',
+        }.contains(requestStatus);
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _reportSummary = null;
+      _globalReport = null;
+    });
+
+    final responses = await Future.wait([
+      _purchaseService.getAllOrders(
+        status: requestStatus,
+        search: searchVal.isEmpty ? null : searchVal,
+        from: requestFrom,
+        to: requestTo,
+        month: requestMonth,
+        year: requestYear,
+      ),
+      _reportService.getTransactions(
+        status: requestStatus,
+        historicalStatus: historicalStatus,
+        from: requestFrom,
+        to: requestTo,
+        month: requestMonth,
+        year: requestYear,
+      ),
+      _reportService.getGlobalReport(),
+    ]);
+    final response = responses[0];
+    final summaryResponse = responses[1];
+    final globalResponse = responses[2];
+    if (!mounted || requestId != _ordersRequestId) return;
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       setState(() {
@@ -152,18 +230,35 @@ class _MarketingTransactionRecapPageState
     }
 
     final parsedOrders = _purchaseService.parseOrders(response.body);
+    final reportSummary =
+        summaryResponse.statusCode >= 200 && summaryResponse.statusCode < 300
+        ? _reportService.parseSalesReport(summaryResponse.body)
+        : null;
+    final globalReport =
+        globalResponse.statusCode >= 200 && globalResponse.statusCode < 300
+        ? _reportService.parseGlobalReport(globalResponse.body)
+        : null;
 
     setState(() {
       _orders = parsedOrders;
+      _reportSummary = reportSummary;
+      _globalReport = globalReport;
+      _summaryStatus = requestStatus;
+      _summaryHistoricalStatus = historicalStatus;
+      _summaryFrom = requestFrom;
+      _summaryTo = requestTo;
+      _summaryMonth = requestMonth;
+      _summaryYear = requestYear;
+      _summarySearch = searchVal;
+      _summaryStatusSupported = statusSupported;
       _currentPage = 1;
       _isLoading = false;
-      _hasLoadedOrders = true;
 
       if (_availableYears.isEmpty ||
-          (_filterFrom == null &&
-              _filterTo == null &&
-              _filterMonth == null &&
-              _filterYear == null)) {
+          (requestFrom == null &&
+              requestTo == null &&
+              requestMonth == null &&
+              requestYear == null)) {
         final yearsSet = <int>{};
         for (final order in parsedOrders) {
           if (order.createdAt != null) {
@@ -326,7 +421,7 @@ class _MarketingTransactionRecapPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: const Color(0xFFFBF4EC),
       body: RefreshIndicator(onRefresh: _refreshRecap, child: _buildBody()),
     );
   }
@@ -348,7 +443,7 @@ class _MarketingTransactionRecapPageState
         else ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -380,95 +475,36 @@ class _MarketingTransactionRecapPageState
 
   // ── RINGKASAN REKAP STATS (KPI CARDS) ──────────────────────────────────
   Widget _buildSummaryCards() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 760
-            ? 4
-            : constraints.maxWidth >= 460
-            ? 2
-            : 1;
-        final cards = [
-          _buildSummaryCardItem(
-            title: 'Total Transaksi',
-            value: '$_totalTransactions',
-            subtitle: 'Pesanan properti',
-          ),
-          _buildSummaryCardItem(
-            title: 'Pembeli Bertransaksi',
-            value: '$_uniqueBuyerCount',
-            subtitle: 'Pembeli unik pada transaksi',
-          ),
-          _buildSummaryCardItem(
-            title: 'Unit Terjual',
-            value: '$_confirmedUnitCount',
-            subtitle: 'Transaksi lunas',
-          ),
-          _buildSummaryCardItem(
-            title: 'Omzet Lunas',
-            value: _priceFormat.format(_totalRevenue),
-            subtitle: 'Transaksi dikonfirmasi',
-          ),
-        ];
-
-        const spacing = 8.0;
-        final cardWidth =
-            (constraints.maxWidth - spacing * (columns - 1)) / columns;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: cards
-              .map((card) => SizedBox(width: cardWidth, child: card))
-              .toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildSummaryCardItem({
-    required String title,
-    required String value,
-    required String subtitle,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEE5DC)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF8A7568),
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: value.length > 14 ? 15 : (value.length > 9 ? 18 : 20),
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF2A1508),
-              height: 1.1,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 10, color: Color(0xFFAAAAAA)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+    return SummaryMetricCardGrid(
+      cards: [
+        SummaryMetricCard(
+          title: 'Total Transaksi',
+          value: '$_totalTransactions',
+          subtitle: 'Pesanan properti',
+        ),
+        SummaryMetricCard(
+          title: 'Pembeli Bertransaksi',
+          value: '$_uniqueBuyerCount',
+          subtitle: 'Pembeli unik pada transaksi',
+        ),
+        SummaryMetricCard(
+          title: 'Properti Terjual',
+          value: _globalReport == null
+              ? '—'
+              : '${_globalReport!.soldProperties}',
+          subtitle: 'Status inventaris saat ini; bukan pembayaran lunas',
+        ),
+        SummaryMetricCard(
+          title: 'Total Pendapatan',
+          value: _priceFormat.format(_totalRevenue),
+          subtitle: 'Hanya pembayaran terverifikasi; simulasi tidak dihitung',
+        ),
+        SummaryMetricCard(
+          title: 'Menunggu Konfirmasi Staf',
+          value: '$_paymentReviewTransactions',
+          subtitle: 'Belum masuk pendapatan sampai diverifikasi',
+        ),
+      ],
     );
   }
 
@@ -477,14 +513,14 @@ class _MarketingTransactionRecapPageState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEFEFEF)),
+        color: const Color(0xFFFFFBF7),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0DECB)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            color: Color(0x0A633A18),
+            blurRadius: 12,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -498,9 +534,9 @@ class _MarketingTransactionRecapPageState
                 child: Container(
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFA),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFDDDDDD)),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE9D7BF)),
                   ),
                   child: TextField(
                     controller: _searchCtrl,
@@ -538,7 +574,7 @@ class _MarketingTransactionRecapPageState
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF8B4513),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -578,7 +614,10 @@ class _MarketingTransactionRecapPageState
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _filterStatus = v),
+                  onChanged: (v) {
+                    setState(() => _filterStatus = v);
+                    _loadOrders();
+                  },
                 ),
               ),
               // Tanggal awal
@@ -625,7 +664,10 @@ class _MarketingTransactionRecapPageState
                       ),
                     ),
                   ],
-                  onChanged: (v) => setState(() => _filterMonth = v),
+                  onChanged: (v) {
+                    setState(() => _filterMonth = v);
+                    _loadOrders();
+                  },
                 ),
               ),
               // Tahun
@@ -644,7 +686,10 @@ class _MarketingTransactionRecapPageState
                       (y) => DropdownMenuItem(value: y, child: Text('$y')),
                     ),
                   ],
-                  onChanged: (v) => setState(() => _filterYear = v),
+                  onChanged: (v) {
+                    setState(() => _filterYear = v);
+                    _loadOrders();
+                  },
                 ),
               ),
               TextButton(
@@ -712,9 +757,9 @@ class _MarketingTransactionRecapPageState
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFDDDDDD)),
-          borderRadius: BorderRadius.circular(10),
-          color: const Color(0xFFFAFAFA),
+          border: Border.all(color: const Color(0xFFE9D7BF)),
+          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFFFFFDFB),
         ),
         child: Row(
           children: [
@@ -773,9 +818,9 @@ class _MarketingTransactionRecapPageState
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFDDDDDD)),
-        borderRadius: BorderRadius.circular(10),
-        color: const Color(0xFFFAFAFA),
+        border: Border.all(color: const Color(0xFFE9D7BF)),
+        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFFFFDFB),
       ),
       child: Row(
         children: [
@@ -829,6 +874,7 @@ class _MarketingTransactionRecapPageState
         _filterTo = picked;
       }
     });
+    _loadOrders();
   }
 
   // ── TABEL TRANSAKSI TERBARU ───────────────────────────────────────────────
@@ -866,17 +912,46 @@ class _MarketingTransactionRecapPageState
     return null;
   }
 
+  Widget _purchaseStatusBadge(PurchaseOrderModel order) {
+    if (order.status != 'payment_review') {
+      return StaffStatusBadge(
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+      );
+    }
+
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 140),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDE7F6),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Text(
+        'Menunggu Konfirmasi Staf',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFF5E35B1),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTransactionTable() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEFEFEF)),
+        color: const Color(0xFFFFFBF7),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0DECB)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            color: Color(0x0A633A18),
+            blurRadius: 14,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -888,12 +963,21 @@ class _MarketingTransactionRecapPageState
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
             child: Row(
               children: [
+                Container(
+                  width: 4,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8F4E1E),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 const Text(
                   'Transaksi',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1A1A1A),
+                    color: Color(0xFF633A18),
                   ),
                 ),
                 const Spacer(),
@@ -904,7 +988,7 @@ class _MarketingTransactionRecapPageState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3E0),
+                      color: const Color(0xFFF8E8D7),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -934,7 +1018,7 @@ class _MarketingTransactionRecapPageState
           else ...[
             // Header tabel
             _buildTableHeader(),
-            const Divider(height: 1, color: Color(0xFFEFEFEF)),
+            const Divider(height: 1, color: Color(0xFFF0E2D2)),
             // Rows
             ..._pagedTransactions.map(
               (transaction) => transaction.order != null
@@ -951,7 +1035,7 @@ class _MarketingTransactionRecapPageState
 
   Widget _buildTableHeader() {
     return Container(
-      color: const Color(0xFFFAFAFA),
+      color: const Color(0xFFFFF7EF),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: const Row(
         children: [
@@ -960,7 +1044,7 @@ class _MarketingTransactionRecapPageState
           Expanded(flex: 2, child: _TableHeaderCell('Status')),
           Expanded(flex: 3, child: _TableHeaderCell('Tanggal Transaksi')),
           Expanded(flex: 3, child: _TableHeaderCell('Nilai Transaksi')),
-          SizedBox(width: 110, child: _TableHeaderCell('Aksi')),
+          SizedBox(width: 110),
         ],
       ),
     );
@@ -1060,10 +1144,7 @@ class _MarketingTransactionRecapPageState
                 flex: 2,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: StaffStatusBadge(
-                    status: order.status,
-                    paymentMethod: order.paymentMethod,
-                  ),
+                  child: _purchaseStatusBadge(order),
                 ),
               ),
               // Tanggal
@@ -1119,41 +1200,33 @@ class _MarketingTransactionRecapPageState
               // Aksi
               SizedBox(
                 width: 110,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            PurchaseDetailPage(purchaseId: order.id),
-                      ),
-                    );
-                    _loadOrders();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
+                child: Align(
+                  alignment: Alignment.center,
+                  child: IconButton(
+                    tooltip: 'Buka detail transaksi',
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              PurchaseDetailPage(purchaseId: order.id),
+                        ),
+                      );
+                      _loadOrders();
+                    },
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFF8F4E1E),
+                      minimumSize: const Size(40, 40),
+                      shape: const CircleBorder(),
                     ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: const Color(0xFF8B4513),
-                    side: const BorderSide(color: Color(0xFF8B4513)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  icon: const Icon(Icons.visibility_outlined, size: 12),
-                  label: const Text(
-                    'Lihat Detail',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    icon: const Icon(Icons.chevron_right_rounded, size: 26),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFF5F5F5)),
+        const Divider(height: 1, color: Color(0xFFF2E6D9)),
       ],
     );
   }
@@ -1308,43 +1381,35 @@ class _MarketingTransactionRecapPageState
               ),
               SizedBox(
                 width: 110,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PurchaseDetailPage(
-                          purchaseId: sale.id,
-                          historicalSale: sale,
+                child: Align(
+                  alignment: Alignment.center,
+                  child: IconButton(
+                    tooltip: 'Buka detail transaksi',
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PurchaseDetailPage(
+                            purchaseId: sale.id,
+                            historicalSale: sale,
+                          ),
                         ),
-                      ),
-                    );
-                    _loadBuyerData();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
+                      );
+                      _loadBuyerData();
+                    },
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFF8F4E1E),
+                      minimumSize: const Size(40, 40),
+                      shape: const CircleBorder(),
                     ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: const Color(0xFF8B4513),
-                    side: const BorderSide(color: Color(0xFF8B4513)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  icon: const Icon(Icons.visibility_outlined, size: 12),
-                  label: const Text(
-                    'Lihat Detail',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    icon: const Icon(Icons.chevron_right_rounded, size: 26),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFF5F5F5)),
+        const Divider(height: 1, color: Color(0xFFF2E6D9)),
       ],
     );
   }
@@ -1355,8 +1420,8 @@ class _MarketingTransactionRecapPageState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFEFEFEF))),
-        color: Color(0xFFFAFAFA),
+        border: Border(top: BorderSide(color: Color(0xFFF0E2D2))),
+        color: Color(0xFFFFF7EF),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(14),
           bottomRight: Radius.circular(14),
@@ -1548,7 +1613,7 @@ class _TableHeaderCell extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF888888),
+        color: Color(0xFF76543B),
       ),
     );
   }

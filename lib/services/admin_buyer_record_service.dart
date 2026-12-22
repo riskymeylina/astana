@@ -214,6 +214,13 @@ class AdminBuyerRecordService {
     return (decoded['total'] as num?)?.toInt() ?? 0;
   }
 
+  Map<String, dynamic>? parseBuyerRecordSummary(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) return null;
+    final summary = decoded['summary'];
+    return summary is Map ? Map<String, dynamic>.from(summary) : null;
+  }
+
   String parseMessage(String body) {
     try {
       final d = jsonDecode(body);

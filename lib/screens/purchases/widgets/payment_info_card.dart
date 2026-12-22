@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../models/purchase_order_model.dart';
+import '../../../services/auth_service.dart';
 import 'purchase_theme.dart';
 
 class PaymentInfoCard extends StatelessWidget {
@@ -25,6 +26,7 @@ class PaymentInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isQris = order.isQris;
+    final token = AuthService().getSession()?['token']?.toString();
     final isCash = order.isCash;
 
     return Container(
@@ -88,7 +90,9 @@ class PaymentInfoCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       isQris
-                          ? 'Scan kode QRIS dan selesaikan pembayaran melalui aplikasi Mobile Banking atau E-Wallet.'
+                          ? (order.isSandboxQrDemo
+                                ? 'QR Midtrans Sandbox untuk demo; gunakan simulasi untuk menyelesaikan status pesanan.'
+                                : 'Scan kode QRIS dan selesaikan pembayaran melalui aplikasi Mobile Banking atau E-Wallet.')
                           : 'Bayar tunai secara langsung di kantor pemasaran.',
                       style: const TextStyle(
                         fontSize: 12,
@@ -143,6 +147,32 @@ class PaymentInfoCard extends StatelessWidget {
                     fontFamily: 'TomatoGrotesk',
                   ),
                 ),
+                if (order.isSandboxQrDemo) ...[
+                  if (order.hasSandboxQrisAmountDifference) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Nominal QR Sandbox: ${formatPrice(order.midtransGrossAmount!)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        fontFamily: 'TomatoGrotesk',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    order.hasSandboxQrisAmountDifference
+                        ? 'Nominal QR bukan pelunasan total properti. Status demo diselesaikan melalui simulasi aplikasi.'
+                        : 'Status pesanan demo diselesaikan melalui simulasi aplikasi; tidak ada pembayaran nyata.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: Color(0xFFE5E8FF),
+                      fontFamily: 'TomatoGrotesk',
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -160,18 +190,23 @@ class PaymentInfoCard extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    const Text(
-                      'Pindai QRIS untuk membayar',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1E5FAF),
+                    if (!order.isSandboxQrDemo) ...[
+                      const Text(
+                        'Pindai QRIS untuk membayar',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1E5FAF),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
+                      const SizedBox(height: 10),
+                    ],
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Image.network(
                         order.midtransQrUrl!,
+                        headers: token == null || token.isEmpty
+                            ? null
+                            : {'Authorization': 'Bearer $token'},
                         width: compact ? 190 : 230,
                         height: compact ? 190 : 230,
                         fit: BoxFit.contain,
@@ -198,8 +233,10 @@ class PaymentInfoCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Gunakan aplikasi pembayaran yang mendukung QRIS.',
+                    Text(
+                      order.isSandboxQrDemo
+                          ? 'Gunakan tombol simulasi untuk menyelesaikan demo; status ini bukan pembayaran nyata.'
+                          : 'Gunakan aplikasi pembayaran yang mendukung QRIS.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: Color(0xFF6D7B8C)),
                     ),
@@ -210,7 +247,7 @@ class PaymentInfoCard extends StatelessWidget {
             _PaymentInfoRow(
               icon: Icons.hub_rounded,
               label: 'Metode Pembayaran',
-              value: 'QRIS (Otomatis & Realtime)',
+              value: 'QRIS',
             ),
             if ((order.midtransOrderId ?? '').isNotEmpty)
               _PaymentInfoRow(
@@ -233,9 +270,7 @@ class PaymentInfoCard extends StatelessWidget {
             _PaymentInfoRow(
               icon: Icons.verified_user_rounded,
               label: 'Status Pembayaran',
-              value: order.isConfirmed
-                  ? 'Lunas'
-                  : (order.midtransPaymentStatus ?? 'Menunggu Pembayaran'),
+              value: order.midtransDisplayStatus,
               valueColor: order.isConfirmed
                   ? PurchaseTheme.success
                   : const Color(0xFF1E5FAF),

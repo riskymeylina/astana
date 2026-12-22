@@ -3,6 +3,14 @@ const crypto = require('crypto');
 const MIDTRANS_SERVER_KEY = String(process.env.MIDTRANS_SERVER_KEY || '').trim();
 const MIDTRANS_CLIENT_KEY = String(process.env.MIDTRANS_CLIENT_KEY || '').trim();
 const IS_PRODUCTION = String(process.env.MIDTRANS_IS_PRODUCTION || 'false').toLowerCase() === 'true';
+const SANDBOX_QRIS_MIN_AMOUNT = Math.max(
+  1,
+  Math.round(Number(process.env.MIDTRANS_SANDBOX_QRIS_MIN_AMOUNT || 10_000) || 10_000),
+);
+const SANDBOX_QRIS_MAX_AMOUNT = Math.max(
+  SANDBOX_QRIS_MIN_AMOUNT,
+  Math.round(Number(process.env.MIDTRANS_SANDBOX_QRIS_MAX_AMOUNT || 1_000_000) || 1_000_000),
+);
 
 const BASE_URL = IS_PRODUCTION
   ? 'https://api.midtrans.com'
@@ -19,6 +27,23 @@ function isConfigured() {
 function getAuthHeader() {
   const token = Buffer.from(`${MIDTRANS_SERVER_KEY}:`).toString('base64');
   return `Basic ${token}`;
+}
+
+function getQrisChargeAmount(grossAmount) {
+  const amount = Math.max(1, Math.round(Number(grossAmount) || 0));
+  if (IS_PRODUCTION) return amount;
+  return Math.min(
+    SANDBOX_QRIS_MAX_AMOUNT,
+    Math.max(SANDBOX_QRIS_MIN_AMOUNT, amount),
+  );
+}
+
+function amountsMatch(actual, expected) {
+  const actualAmount = Number(actual);
+  const expectedAmount = Number(expected);
+  return Number.isFinite(actualAmount) &&
+    Number.isFinite(expectedAmount) &&
+    actualAmount === expectedAmount;
 }
 
 function isOfficialQrUrl(value) {
@@ -48,11 +73,13 @@ async function createQrisTransaction({
   propertyTitle,
 }) {
   const orderId = `ASTANA-${purchaseId}-${Date.now()}`;
-  const amount = Math.max(1, Math.round(Number(grossAmount) || 0));
+  const originalGrossAmount = Math.max(1, Math.round(Number(grossAmount) || 0));
+  const amount = getQrisChargeAmount(originalGrossAmount);
+  const isSandboxSimulation = !IS_PRODUCTION && amount !== originalGrossAmount;
 
   if (!isConfigured()) {
     throw new Error(
-      'Midtrans Sandbox belum dikonfigurasi. Isi MIDTRANS_SERVER_KEY di backend/.env.',
+      'Midtrans Server Key belum dikonfigurasi di backend/.env.',
     );
   }
 
@@ -85,16 +112,39 @@ async function createQrisTransaction({
       headers: {
         Authorization: getAuthHeader(),
         'Content-Type': 'application/json',
-        Accept: 'application/json',
+        Accept: 'application/json, */*',
       },
       body: JSON.stringify(payload),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok || (data.status_code && !data.status_code.startsWith('2'))) {
-      console.error('[Midtrans Error]', data);
-      throw new Error(data.status_message || 'Gagal membuat QRIS di Midtrans');
+      const statusCode = String(data.status_code || response.status);
+      const responseMessage = [
+        data.status_message,
+        data.message,
+        Array.isArray(data.error_messages) ? data.error_messages.join('; ') : data.error_messages,
+      ].find((message) => typeof message === 'string' && message.trim());
+      const fallbackMessage = statusCode === '403'
+        ? 'Midtrans menolak format respons. Periksa endpoint dan header Accept: application/json.'
+        : 'Permintaan ditolak oleh Midtrans';
+      const statusMessage = String(responseMessage || fallbackMessage)
+        .replace(/[\r\n]+/g, ' ')
+        .substring(0, 200);
+      const error = new Error(`Midtrans menolak transaksi (${statusCode})`);
+      error.publicMessage = `${error.message}: ${statusMessage}`;
+      console.error('[Midtrans Error]', error.publicMessage);
+      throw error;
+    }
+
+    const acceptedAmount = data.gross_amount == null
+      ? amount
+      : Number(data.gross_amount);
+    if (!amountsMatch(acceptedAmount, amount)) {
+      const error = new Error('Nominal charge QRIS Midtrans tidak sesuai dengan request');
+      error.publicMessage = error.message;
+      throw error;
     }
 
     // Ambil QR URL dari array actions
@@ -115,21 +165,56 @@ async function createQrisTransaction({
     const expiryTime = data.expiry_time || new Date(Date.now() + 15 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
     if (!qrUrl) {
-      throw new Error('Midtrans tidak mengembalikan URL QRIS pada respons charge');
+      const error = new Error('Midtrans tidak mengembalikan URL QRIS pada respons charge');
+      error.publicMessage = error.message;
+      throw error;
     }
 
     return {
       orderId: data.order_id || orderId,
-      transactionId: data.transaction_id || `TX-${Date.now()}`,
-      qrUrl: qrUrl || '',
+      transactionId: data.transaction_id || null,
+      qrUrl,
       paymentStatus: data.transaction_status || 'pending',
       expiryTime,
+      grossAmount: acceptedAmount,
+      originalGrossAmount,
+      isSandboxSimulation,
       isMock: false,
     };
   } catch (error) {
-    console.error('[Midtrans API Exception]', error.message);
+    console.error('[Midtrans API Exception]', error.publicMessage || error.message);
     throw error;
   }
+}
+
+async function fetchQrisImage(qrUrl) {
+  if (!isOfficialQrUrl(qrUrl)) {
+    throw new Error('URL gambar QRIS Midtrans tidak valid');
+  }
+
+  const response = await fetch(qrUrl, {
+    method: 'GET',
+    headers: {
+      Authorization: getAuthHeader(),
+      Accept: 'image/png',
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Gagal mengambil gambar QRIS dari Midtrans (${response.status})`);
+  }
+
+  const contentType = response.headers.get('content-type')?.split(';')[0].trim();
+  if (contentType !== 'image/png') {
+    throw new Error('Midtrans tidak mengembalikan gambar QRIS PNG');
+  }
+
+  const image = Buffer.from(await response.arrayBuffer());
+  if (image.length === 0) {
+    throw new Error('Midtrans mengembalikan gambar QRIS kosong');
+  }
+
+  return image;
 }
 
 /**
@@ -142,7 +227,7 @@ async function checkTransactionStatus(orderId) {
 
   if (!isConfigured()) {
     throw new Error(
-      'Midtrans Sandbox belum dikonfigurasi. Isi MIDTRANS_SERVER_KEY di backend/.env.',
+      'Midtrans Server Key belum dikonfigurasi di backend/.env.',
     );
   }
 
@@ -155,7 +240,19 @@ async function checkTransactionStatus(orderId) {
       },
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || (data.status_code && !data.status_code.startsWith('2'))) {
+      const statusCode = String(data.status_code || response.status);
+      const statusMessage = String(
+        data.status_message || 'Permintaan ditolak oleh Midtrans',
+      ).substring(0, 200);
+      const error = new Error(
+        `Midtrans menolak pemeriksaan status (${statusCode}): ${statusMessage}`,
+      );
+      error.statusCode = 502;
+      throw error;
+    }
+
     return {
       orderId: data.order_id,
       transactionId: data.transaction_id,
@@ -168,11 +265,8 @@ async function checkTransactionStatus(orderId) {
     };
   } catch (error) {
     console.error('[Midtrans Status Check Error]', error.message);
-    return {
-      orderId,
-      transactionStatus: 'pending',
-      error: error.message,
-    };
+    if (!error.statusCode) error.statusCode = 502;
+    throw error;
   }
 }
 
@@ -198,10 +292,15 @@ function verifyWebhookSignature(body) {
 
 module.exports = {
   isConfigured,
+  getQrisChargeAmount,
+  amountsMatch,
   createQrisTransaction,
+  fetchQrisImage,
   checkTransactionStatus,
   verifyWebhookSignature,
   isOfficialQrUrl,
   MIDTRANS_CLIENT_KEY,
   IS_PRODUCTION,
+  SANDBOX_QRIS_MIN_AMOUNT,
+  SANDBOX_QRIS_MAX_AMOUNT,
 };

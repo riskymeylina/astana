@@ -1,5 +1,50 @@
 const pool = require('../config/db');
 
+function incomingSenderRoleCondition(viewerRole) {
+  const role = String(viewerRole || '').toLowerCase();
+  if (role === 'pembeli') {
+    return "sender_role IN ('staf', 'admin')";
+  }
+  if (role === 'staf' || role === 'admin') {
+    return "sender_role = 'pembeli'";
+  }
+  return '1 = 0';
+}
+
+const MESSAGE_COLUMNS = `
+  cm.id_consultation_message AS id,
+  cm.consultation_id,
+  cm.sender_user_id,
+  cm.sender_name,
+  cm.sender_role,
+  cm.message_type,
+  cm.message,
+  cm.media_path,
+  cm.media_name,
+  cm.media_mime,
+  cm.created_at,
+  cm.read_at,
+  cm.reply_to_message_id,
+  CASE WHEN reply_hidden.message_id IS NULL THEN reply.sender_name END AS reply_to_sender_name,
+  CASE
+    WHEN reply.id_consultation_message IS NULL THEN NULL
+    WHEN reply_hidden.message_id IS NOT NULL THEN 'Pesan ini tidak tersedia'
+    WHEN reply.deleted_at IS NOT NULL THEN 'Pesan ini telah dihapus'
+    ELSE reply.message
+  END AS reply_to_message,
+  cm.edited_at,
+  cm.deleted_at
+`;
+
+const MESSAGE_JOIN = `
+  FROM consultation_messages cm
+  LEFT JOIN consultation_messages reply
+    ON reply.id_consultation_message = cm.reply_to_message_id
+  LEFT JOIN consultation_message_user_hides reply_hidden
+    ON reply_hidden.message_id = reply.id_consultation_message
+   AND reply_hidden.user_id = ?
+`;
+
 const SELECT_COLUMNS = `
   cr.id_property_consultation_request AS id,
   cr.buyer_user_id,
@@ -83,7 +128,12 @@ async function findOrCreateCustomerServiceRoom(buyerUserId) {
   return findConsultationById(result.insertId);
 }
 
-async function findConsultationsByBuyerId(buyerUserId) {
+async function findConsultationsByBuyerId(
+  buyerUserId,
+  viewerUserId = buyerUserId,
+  viewerRole = 'pembeli',
+) {
+  const incomingSenderRole = incomingSenderRoleCondition(viewerRole);
   const [rows] = await pool.execute(
     `SELECT ${SELECT_COLUMNS},
             last_message.message AS last_message,
@@ -96,25 +146,40 @@ async function findConsultationsByBuyerId(buyerUserId) {
        SELECT cm.id_consultation_message
        FROM consultation_messages cm
        WHERE cm.consultation_id = cr.id_property_consultation_request
+         AND NOT EXISTS (
+           SELECT 1
+           FROM consultation_message_user_hides hidden
+           WHERE hidden.message_id = cm.id_consultation_message
+             AND hidden.user_id = ?
+         )
        ORDER BY cm.created_at DESC, cm.id_consultation_message DESC
        LIMIT 1
      )
      LEFT JOIN (
        SELECT consultation_id, COUNT(*) AS unread_count
        FROM consultation_messages
-       WHERE sender_user_id <> ? AND read_at IS NULL
+       WHERE ${incomingSenderRole}
+         AND read_at IS NULL
+         AND deleted_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1
+           FROM consultation_message_user_hides hidden
+           WHERE hidden.message_id = consultation_messages.id_consultation_message
+             AND hidden.user_id = ?
+         )
        GROUP BY consultation_id
      ) unread ON unread.consultation_id = cr.id_property_consultation_request
      WHERE cr.buyer_user_id = ?
      ORDER BY COALESCE(last_message.created_at, cr.updated_at, cr.created_at) DESC, cr.id_property_consultation_request DESC`,
-    [buyerUserId, buyerUserId],
+    [viewerUserId, viewerUserId, buyerUserId],
   );
   return rows;
 }
 
-async function findAllConsultations({ status, viewerUserId } = {}) {
+async function findAllConsultations({ status, viewerUserId, viewerRole = 'staf' } = {}) {
   const params = [];
   const conditions = [];
+  const incomingSenderRole = incomingSenderRoleCondition(viewerRole);
 
   if (status) {
     conditions.push('cr.status = ?');
@@ -138,18 +203,32 @@ async function findAllConsultations({ status, viewerUserId } = {}) {
        SELECT cm.id_consultation_message
        FROM consultation_messages cm
        WHERE cm.consultation_id = cr.id_property_consultation_request
+         AND NOT EXISTS (
+           SELECT 1
+           FROM consultation_message_user_hides hidden
+           WHERE hidden.message_id = cm.id_consultation_message
+             AND hidden.user_id = ?
+         )
        ORDER BY cm.created_at DESC, cm.id_consultation_message DESC
        LIMIT 1
      )
      LEFT JOIN (
        SELECT consultation_id, COUNT(*) AS unread_count
        FROM consultation_messages
-       WHERE sender_user_id <> ? AND read_at IS NULL
+       WHERE ${incomingSenderRole}
+         AND read_at IS NULL
+         AND deleted_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1
+           FROM consultation_message_user_hides hidden
+           WHERE hidden.message_id = consultation_messages.id_consultation_message
+             AND hidden.user_id = ?
+         )
        GROUP BY consultation_id
      ) unread ON unread.consultation_id = cr.id_property_consultation_request
      ${whereClause}
      ORDER BY COALESCE(last_message.created_at, cr.updated_at, cr.created_at) DESC, cr.id_property_consultation_request DESC`,
-    [viewerUserId || 0, ...params],
+    [viewerUserId || 0, viewerUserId || 0, ...params],
   );
   return rows;
 }
@@ -197,23 +276,59 @@ async function findPropertyForConsultation(propertyId) {
   return rows[0] || null;
 }
 
-async function findConsultationMessages(consultationId) {
+async function findConsultationMessages(consultationId, viewerUserId) {
   const [rows] = await pool.execute(
-    `SELECT id_consultation_message AS id, consultation_id, sender_user_id, sender_name, sender_role,
-            message_type, message, media_path, media_name, media_mime, created_at, read_at
-     FROM consultation_messages
-     WHERE consultation_id = ?
-     ORDER BY created_at ASC, id_consultation_message ASC`,
-    [consultationId],
+    `SELECT ${MESSAGE_COLUMNS}
+     ${MESSAGE_JOIN}
+     WHERE cm.consultation_id = ?
+       AND NOT EXISTS (
+         SELECT 1
+         FROM consultation_message_user_hides hidden
+         WHERE hidden.message_id = cm.id_consultation_message
+           AND hidden.user_id = ?
+       )
+     ORDER BY cm.created_at ASC, cm.id_consultation_message ASC`,
+    [viewerUserId, consultationId, viewerUserId],
   );
   return rows;
 }
 
-async function markConsultationMessagesRead({ consultationId, viewerUserId }) {
+async function findConsultationMessageById(consultationId, messageId, viewerUserId) {
+  const [rows] = await pool.execute(
+    `SELECT ${MESSAGE_COLUMNS}
+     ${MESSAGE_JOIN}
+     WHERE cm.consultation_id = ? AND cm.id_consultation_message = ?
+       AND (? IS NULL OR NOT EXISTS (
+         SELECT 1
+         FROM consultation_message_user_hides hidden
+         WHERE hidden.message_id = cm.id_consultation_message
+           AND hidden.user_id = ?
+       ))
+     LIMIT 1`,
+    [viewerUserId ?? null, consultationId, messageId, viewerUserId ?? null, viewerUserId ?? null],
+  );
+  return rows[0] || null;
+}
+
+async function markConsultationMessagesRead({
+  consultationId,
+  viewerUserId,
+  viewerRole = 'staf',
+}) {
+  const incomingSenderRole = incomingSenderRoleCondition(viewerRole);
   await pool.execute(
     `UPDATE consultation_messages
      SET read_at = COALESCE(read_at, NOW())
-     WHERE consultation_id = ? AND sender_user_id <> ? AND read_at IS NULL`,
+     WHERE consultation_id = ?
+       AND ${incomingSenderRole}
+       AND read_at IS NULL
+       AND deleted_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1
+         FROM consultation_message_user_hides hidden
+         WHERE hidden.message_id = consultation_messages.id_consultation_message
+           AND hidden.user_id = ?
+       )`,
     [consultationId, viewerUserId],
   );
 }
@@ -224,6 +339,8 @@ async function createConsultationMessage({
   senderName,
   senderRole,
   message,
+  replyToMessageId = null,
+  viewerUserId = senderUserId,
   messageType = 'text',
   mediaPath = null,
   mediaName = null,
@@ -232,8 +349,9 @@ async function createConsultationMessage({
   const [result] = await pool.execute(
     `INSERT INTO consultation_messages (
        consultation_id, sender_user_id, sender_name, sender_role,
-       message_type, message, media_path, media_name, media_mime
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       message_type, message, media_path, media_name, media_mime,
+       reply_to_message_id
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       consultationId,
       senderUserId,
@@ -244,18 +362,65 @@ async function createConsultationMessage({
       mediaPath,
       mediaName,
       mediaMime,
+      replyToMessageId,
     ],
   );
 
-  const [rows] = await pool.execute(
-    `SELECT id_consultation_message AS id, consultation_id, sender_user_id, sender_name, sender_role,
-            message_type, message, media_path, media_name, media_mime, created_at, read_at
+  return findConsultationMessageById(consultationId, result.insertId, viewerUserId);
+}
+
+async function updateConsultationMessage({
+  consultationId,
+  messageId,
+  senderUserId,
+  viewerUserId = senderUserId,
+  message,
+}) {
+  await pool.execute(
+    `UPDATE consultation_messages
+     SET message = ?, edited_at = NOW()
+     WHERE id_consultation_message = ?
+       AND consultation_id = ?
+       AND sender_user_id = ?
+       AND message_type = 'text'`,
+    [message, messageId, consultationId, senderUserId],
+  );
+  return findConsultationMessageById(consultationId, messageId, viewerUserId);
+}
+
+async function hideConsultationMessageForUser({ consultationId, messageId, userId }) {
+  await pool.execute(
+    `INSERT IGNORE INTO consultation_message_user_hides (message_id, user_id)
+     SELECT id_consultation_message, ?
      FROM consultation_messages
      WHERE id_consultation_message = ?
-     LIMIT 1`,
-    [result.insertId],
+       AND consultation_id = ?`,
+    [userId, messageId, consultationId],
   );
-  return rows[0] || null;
+}
+
+async function deleteConsultationMessageForEveryone({
+  consultationId,
+  messageId,
+  senderUserId,
+}) {
+  const [result] = await pool.execute(
+    `UPDATE consultation_messages
+     SET message_type = 'deleted',
+         message = 'Pesan ini telah dihapus',
+         media_path = NULL,
+         media_name = NULL,
+         media_mime = NULL,
+         edited_at = NULL,
+         deleted_at = NOW(),
+         deleted_by_user_id = ?
+     WHERE id_consultation_message = ?
+       AND consultation_id = ?
+       AND sender_user_id = ?
+       AND deleted_at IS NULL`,
+    [senderUserId, messageId, consultationId, senderUserId],
+  );
+  return result.affectedRows > 0;
 }
 
 module.exports = {
@@ -267,6 +432,10 @@ module.exports = {
   updateConsultationStatus,
   findPropertyForConsultation,
   findConsultationMessages,
+  findConsultationMessageById,
   markConsultationMessagesRead,
   createConsultationMessage,
+  updateConsultationMessage,
+  hideConsultationMessageForUser,
+  deleteConsultationMessageForEveryone,
 };

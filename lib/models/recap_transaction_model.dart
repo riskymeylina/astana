@@ -42,9 +42,35 @@ class RecapTransaction {
           'pending' => 'pending_payment',
           _ => historicalSale!.status,
         }
-      : order!.status;
+      : order!.reportStatus;
 
-  bool get isConfirmed => status == 'confirmed';
+  bool get _isSandboxTransaction {
+    return order?.isSandboxTransaction ?? false;
+  }
+
+  bool get isConfirmed =>
+      status == 'confirmed' &&
+      !_isSandboxTransaction &&
+      !(order?.isUnverifiedLegacySettlement ?? false);
+
+  bool get isPaymentReviewRevenue =>
+      !isHistorical &&
+      !_isSandboxTransaction &&
+      status == 'payment_review' &&
+      order?.normalizedMidtransEnvironment == 'production' &&
+      const {'settlement', 'capture'}.contains(
+        order?.midtransPaymentStatus?.toLowerCase(),
+      );
+
+  bool get isPaymentReviewTransaction =>
+      !isHistorical &&
+      !_isSandboxTransaction &&
+      status == 'payment_review' &&
+      const {'settlement', 'capture'}.contains(
+        order?.midtransPaymentStatus?.toLowerCase(),
+      );
+
+  bool get isRevenue => isConfirmed || isPaymentReviewRevenue;
 
   double get amount => isHistorical
       ? (historicalSale!.transactionValue ?? 0).toDouble()
@@ -105,13 +131,42 @@ class RecapTransaction {
         historicalSales.map(RecapTransaction.fromHistoricalSale).toList()
           ..sort(_newestFirst);
     final unique = <RecapTransaction>[];
-    final seenKeys = <String>{};
 
     for (final transaction in [...online, ...historical]) {
       final keys = transaction.duplicateKeys(buyerRecords);
-      if (keys.any(seenKeys.contains)) continue;
-      unique.add(transaction);
-      seenKeys.addAll(keys);
+      final duplicateIndex = unique.indexWhere(
+        (existing) => keys.any(existing.duplicateKeys(buyerRecords).contains),
+      );
+      if (duplicateIndex == -1) {
+        unique.add(transaction);
+        continue;
+      }
+
+      final existing = unique[duplicateIndex];
+      final rankDifference = _statusRank(transaction) - _statusRank(existing);
+      final bothCompleted =
+          _statusRank(transaction) == 2 && _statusRank(existing) == 2;
+      final preferOnline =
+          bothCompleted &&
+          !transaction.isHistorical &&
+          existing.isHistorical &&
+          !transaction._isSandboxTransaction;
+      final preferHistorical =
+          bothCompleted &&
+          transaction.isHistorical &&
+          !existing.isHistorical &&
+          existing._isSandboxTransaction;
+      final preferRecentSource =
+          transaction.isHistorical != existing.isHistorical &&
+          !transaction._isSandboxTransaction &&
+          _sortDate(transaction).isAfter(_sortDate(existing));
+
+      if (rankDifference > 0 ||
+          preferOnline ||
+          preferHistorical ||
+          (rankDifference == 0 && preferRecentSource)) {
+        unique[duplicateIndex] = transaction;
+      }
     }
 
     unique.sort(_newestFirst);
@@ -124,6 +179,31 @@ class RecapTransaction {
     if (leftDate == null) return rightDate == null ? 0 : 1;
     if (rightDate == null) return -1;
     return rightDate.compareTo(leftDate);
+  }
+
+  static int _statusRank(RecapTransaction transaction) {
+    if (transaction.status == 'confirmed' ||
+        transaction.status == 'completed') {
+      return 2;
+    }
+    if (transaction.status == 'pending_payment' ||
+        transaction.status == 'payment_uploaded' ||
+        transaction.status == 'payment_review' ||
+        transaction.status == 'pending') {
+      return 1;
+    }
+    return 0;
+  }
+
+  static DateTime _sortDate(RecapTransaction transaction) {
+    final order = transaction.order;
+    final sale = transaction.historicalSale;
+    final value = order == null
+        ? sale!.transactionDate ?? sale.updatedAt ?? sale.recordedAt
+        : DateTime.tryParse(
+            order.processedAt ?? order.updatedAt ?? order.createdAt ?? '',
+          );
+    return value ?? DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   static String _normalizeName(String value) => value
@@ -141,4 +221,55 @@ class RecapTransaction {
     if (digits.startsWith('62')) digits = '0${digits.substring(2)}';
     return digits;
   }
+}
+
+class RecapTransactionSummary {
+  const RecapTransactionSummary({
+    required this.totalRevenue,
+    required this.soldUnits,
+    required this.paymentReviewTransactions,
+    required this.paymentReviewRevenue,
+  });
+
+  factory RecapTransactionSummary.fromData({
+    required List<PurchaseOrderModel> orders,
+    required List<HistoricalSale> historicalSales,
+    List<BuyerRecord> buyerRecords = const [],
+  }) {
+    final canonicalTransactions = RecapTransaction.combine(
+      orders: orders,
+      historicalSales: historicalSales,
+      buyerRecords: buyerRecords,
+    );
+    final confirmedTransactions = canonicalTransactions.where(
+      (transaction) => transaction.isConfirmed,
+    );
+    final reviewTransactions = orders
+        .map(RecapTransaction.fromOrder)
+        .where((transaction) => transaction.isPaymentReviewTransaction)
+        .toList();
+    final reviewRevenue = reviewTransactions
+        .where((transaction) => transaction.isPaymentReviewRevenue)
+        .fold<double>(
+      0,
+      (sum, transaction) => sum + transaction.amount,
+    );
+
+    return RecapTransactionSummary(
+      totalRevenue:
+          confirmedTransactions.fold<double>(
+            0,
+            (sum, transaction) => sum + transaction.amount,
+          ) +
+          reviewRevenue,
+      soldUnits: confirmedTransactions.length,
+      paymentReviewTransactions: reviewTransactions.length,
+      paymentReviewRevenue: reviewRevenue,
+    );
+  }
+
+  final double totalRevenue;
+  final int soldUnits;
+  final int paymentReviewTransactions;
+  final double paymentReviewRevenue;
 }

@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../../../../models/admin_models.dart';
 import '../../../../models/property_model.dart';
+import '../../../../services/admin_report_service.dart';
 import '../../../../services/property_service.dart';
 import '../../../../services/notification_service.dart';
 import '../../../../services/staff_todo_service.dart';
@@ -47,10 +49,12 @@ Widget _buildSeeAllButton({required VoidCallback onPressed}) {
 
 class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
   final PropertyService _propertyService = PropertyService();
+  final AdminReportService _reportService = AdminReportService();
   final NotificationService _notificationService = NotificationService();
   final StaffTodoService _todoService = StaffTodoService();
 
   List<PropertyModel> _properties = [];
+  AdminGlobalReportModel? _globalReport;
   int _unreadNotifications = 0;
 
   List<Map<String, dynamic>> _todoList = [];
@@ -65,6 +69,7 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
     try {
       final propRes = await _propertyService.getProperties();
       final notifRes = await _notificationService.getNotifications();
+      final reportRes = await _reportService.getGlobalReport();
 
       if (propRes.statusCode >= 200 && propRes.statusCode < 300) {
         setState(() {
@@ -78,6 +83,12 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
         );
         setState(() {
           _unreadNotifications = notifications.where((n) => !n.isRead).length;
+        });
+      }
+
+      if (reportRes.statusCode >= 200 && reportRes.statusCode < 300) {
+        setState(() {
+          _globalReport = _reportService.parseGlobalReport(reportRes.body);
         });
       }
 
@@ -254,28 +265,35 @@ class _StaffDashboardMainViewState extends State<StaffDashboardMainView> {
     ).format(DateTime.now());
 
     // Statistik dari database
-    final int totalProperti = _properties.length;
-    final int tersedia = _properties
-        .where(
-          (p) =>
-              p.status.toLowerCase() == 'available' ||
-              p.status.toLowerCase() == 'tersedia',
-        )
-        .length;
-    final int dipesan = _properties
-        .where(
-          (p) =>
-              p.status.toLowerCase() == 'booking' ||
-              p.status.toLowerCase().contains('booking'),
-        )
-        .length;
-    final int tidakTersedia = _properties
-        .where(
-          (p) =>
-              p.status.toLowerCase() == 'sold' ||
-              p.status.toLowerCase() == 'terjual',
-        )
-        .length;
+    final int totalProperti =
+        _globalReport?.totalProperties ?? _properties.length;
+    final int tersedia =
+        _globalReport?.availableProperties ??
+        _properties
+            .where(
+              (p) =>
+                  p.status.toLowerCase() == 'available' ||
+                  p.status.toLowerCase() == 'tersedia',
+            )
+            .length;
+    final int dipesan =
+        _globalReport?.bookingProperties ??
+        _properties
+            .where(
+              (p) =>
+                  p.status.toLowerCase() == 'booking' ||
+                  p.status.toLowerCase().contains('booking'),
+            )
+            .length;
+    final int tidakTersedia =
+        _globalReport?.soldProperties ??
+        _properties
+            .where(
+              (p) =>
+                  p.status.toLowerCase() == 'sold' ||
+                  p.status.toLowerCase() == 'terjual',
+            )
+            .length;
 
     final double totalF = totalProperti > 0 ? totalProperti.toDouble() : 1.0;
     final double tersediaPct = (tersedia / totalF) * 100;

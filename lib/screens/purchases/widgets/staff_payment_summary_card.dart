@@ -101,6 +101,19 @@ class StaffPaymentSummaryCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
+                if (order.isSandboxQrDemo) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    order.hasSandboxQrisAmountDifference
+                        ? 'Nominal QR Sandbox: ${formatPrice(order.midtransGrossAmount!)} (uji, bukan pelunasan total properti).'
+                        : 'Status pesanan demo diselesaikan melalui simulasi, bukan pembayaran nyata.',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFE5E8FF),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -137,9 +150,7 @@ class StaffPaymentSummaryCard extends StatelessWidget {
             ),
             _StaffPaymentRow(
               label: 'Status Pembayaran',
-              value: order.isConfirmed
-                  ? 'Lunas'
-                  : (order.midtransPaymentStatus ?? 'Menunggu Scan'),
+              value: order.midtransDisplayStatus,
               icon: Icons.verified_user_rounded,
               valueColor: order.isConfirmed
                   ? const Color(0xFF1F7A45)

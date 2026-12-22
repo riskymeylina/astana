@@ -108,6 +108,11 @@ function buildPurchasePayload(req, item) {
     processedByName: item.processed_by_name,
     rejectionReason: item.rejection_reason,
     processedAt: item.processed_at,
+    midtransPaymentStatus: item.midtrans_payment_status || null,
+    midtransGrossAmount: item.midtrans_gross_amount == null
+      ? null
+      : Number(item.midtrans_gross_amount),
+    isSandboxSimulated: item.midtrans_payment_status === 'simulated',
     createdAt: item.created_at,
     updatedAt: item.updated_at,
   };
@@ -139,6 +144,21 @@ function buildHistoricalSalePayload(req, sale) {
   };
 }
 
+function buildTransactionSummary(aggregate) {
+  return {
+    totalTransactions: aggregate.totalTransactions,
+    confirmedTransactions: aggregate.confirmedTransactions,
+    completedHistoricalTransactions: aggregate.completedHistoricalTransactions,
+    paymentReviewTransactions: aggregate.paymentReviewTransactions,
+    soldUnits: aggregate.soldUnits,
+    uniqueTransactingBuyers: aggregate.uniqueTransactingBuyers,
+    totalRevenue: aggregate.totalRevenue,
+    confirmedRevenue: aggregate.confirmedRevenue,
+    completedHistoricalRevenue: aggregate.completedHistoricalRevenue,
+    paymentReviewRevenue: aggregate.paymentReviewRevenue,
+  };
+}
+
 async function getGlobalReport(req, res, next) {
   try {
     const report = await reportService.getGlobalReport(parseDateFilters(req.query));
@@ -158,7 +178,11 @@ async function getSalesReport(req, res, next) {
     return res.status(200).json({
       message: 'Laporan penjualan berhasil diambil',
       totalRevenue: report.totalRevenue,
+      summary: buildTransactionSummary(report.summary),
       transactions: report.rows.map((row) => buildPurchasePayload(req, row)),
+      historicalSales: report.historicalRows.map((sale) =>
+        buildHistoricalSalePayload(req, sale),
+      ),
     });
   } catch (error) {
     return next(error);
@@ -201,8 +225,10 @@ async function getTransactions(req, res, next) {
         ...dateFilters,
       }),
     ]);
+    const summary = reportService.aggregateTransactions(transactions, historicalSales);
     return res.status(200).json({
       message: 'Data transaksi berhasil diambil',
+      summary: buildTransactionSummary(summary),
       transactions: transactions.map((tx) => buildPurchasePayload(req, tx)),
       historicalSales: historicalSales.map((sale) => buildHistoricalSalePayload(req, sale)),
     });

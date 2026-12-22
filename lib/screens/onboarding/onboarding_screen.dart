@@ -50,35 +50,32 @@ class OnboardingScreen extends StatelessWidget {
   }
 
   Widget _buildCompactLayout(BuildContext context, BoxConstraints constraints) {
-    final heroHeight = (constraints.maxHeight * 0.43)
-        .clamp(240.0, 380.0)
-        .toDouble();
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: heroHeight,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _buildBackground(),
-                const _ImageOverlay(),
-                Positioned(
-                  top: 18,
-                  left: 20,
-                  child: _BrandHeader(onImage: true),
-                ),
-              ],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _buildBackground(),
+        const _ImageOverlay(),
+        Positioned(
+          top: 14,
+          left: 16,
+          right: 16,
+          child: _BrandHeader(onImage: true),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 180, 20, 28),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth - 40),
+              child: _buildWelcomeContent(
+                context,
+                isCompact: true,
+                onImage: true,
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
-            child: _buildWelcomeContent(context, isCompact: true),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -103,7 +100,7 @@ class OnboardingScreen extends StatelessWidget {
     required bool isCompact,
     bool onImage = false,
   }) {
-    final titleSize = isCompact ? 38.0 : 52.0;
+    final titleSize = isCompact ? 34.0 : 52.0;
     final titleColor = onImage ? Colors.white : _brownDark;
     final subtitleColor = onImage
         ? Colors.white.withValues(alpha: 0.94)
@@ -118,7 +115,7 @@ class OnboardingScreen extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'TomatoGrotesk',
             color: onImage ? const Color(0xFFFFDFAD) : _brown,
-            fontSize: isCompact ? 22 : 28,
+            fontSize: isCompact ? 20 : 28,
             fontWeight: FontWeight.w700,
             height: 1.15,
           ),
@@ -135,7 +132,7 @@ class OnboardingScreen extends StatelessWidget {
             letterSpacing: -1.6,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         Container(
           width: 96,
           height: 4,
@@ -144,37 +141,40 @@ class OnboardingScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Text(
           'Temukan hunian impian Anda bersama kami.',
           style: TextStyle(
             fontFamily: 'TomatoGrotesk',
             color: subtitleColor,
-            fontSize: isCompact ? 17 : 20,
+            fontSize: isCompact ? 16 : 20,
             fontWeight: FontWeight.w500,
             height: 1.45,
           ),
         ),
-        const SizedBox(height: 28),
-        SizedBox(
-          width: isCompact ? double.infinity : 360,
-          height: 62,
-          child: ElevatedButton(
-            onPressed: () =>
-                Navigator.of(context).pushReplacementNamed('/login'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _brown,
-              foregroundColor: Colors.white,
-              elevation: 4,
-              shadowColor: _brown.withValues(alpha: 0.28),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(
-              'Mulai Menjelajahi',
-              style: TextStyle(
-                fontFamily: 'TomatoGrotesk',
-                fontSize: isCompact ? 18 : 20,
-                fontWeight: FontWeight.w700,
+        const SizedBox(height: 24),
+        Align(
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: isCompact ? 320 : 360,
+            height: isCompact ? 56 : 62,
+            child: ElevatedButton(
+              onPressed: () =>
+                  Navigator.of(context).pushReplacementNamed('/login'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _brown,
+                foregroundColor: Colors.white,
+                elevation: 4,
+                shadowColor: _brown.withValues(alpha: 0.28),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                'Mulai Menjelajahi',
+                style: TextStyle(
+                  fontFamily: 'TomatoGrotesk',
+                  fontSize: isCompact ? 18 : 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

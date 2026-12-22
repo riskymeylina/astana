@@ -78,6 +78,12 @@ class PropertyImage extends StatelessWidget {
       height: height,
       fit: fit,
       headers: const {'bypass-tunnel-reminder': '1'},
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) {
+          return child;
+        }
+        return _buildFallback();
+      },
       errorBuilder: (_, _, _) => _buildAssetFallback(assetPath),
     );
   }

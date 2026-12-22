@@ -23,43 +23,11 @@ class _BuyerSurveyRequestsPageState extends State<BuyerSurveyRequestsPage> {
 
   bool _isLoading = true;
   bool _localeReady = false;
-  String _selectedStatus = 'all';
-
   String? _error;
 
   List<SurveyRequestModel> _surveys = const [];
 
-  int _countByStatus(String status) {
-    if (status == 'all') return _surveys.length;
-    if (status == 'pending') return _surveys.where((s) => s.isPending).length;
-    if (status == 'approved') return _surveys.where((s) => s.isApproved).length;
-    if (status == 'completed') {
-      return _surveys.where((s) => s.isCompleted).length;
-    }
-    if (status == 'rejected') return _surveys.where((s) => s.isRejected).length;
-    if (status == 'cancelled') {
-      return _surveys.where((s) => s.isCancelled).length;
-    }
-    return 0;
-  }
-
   List<SurveyRequestModel> get _filteredSurveys {
-    if (_selectedStatus == 'all') return _surveys;
-    if (_selectedStatus == 'pending') {
-      return _surveys.where((s) => s.isPending).toList();
-    }
-    if (_selectedStatus == 'approved') {
-      return _surveys.where((s) => s.isApproved).toList();
-    }
-    if (_selectedStatus == 'completed') {
-      return _surveys.where((s) => s.isCompleted).toList();
-    }
-    if (_selectedStatus == 'rejected') {
-      return _surveys.where((s) => s.isRejected).toList();
-    }
-    if (_selectedStatus == 'cancelled') {
-      return _surveys.where((s) => s.isCancelled).toList();
-    }
     return _surveys;
   }
 
@@ -217,7 +185,6 @@ class _BuyerSurveyRequestsPageState extends State<BuyerSurveyRequestsPage> {
             subtitle: 'Riwayat pengajuan survei properti Anda',
             decorativeIcon: Icons.event_available_rounded,
           ),
-          _buildFilterBar(),
           // ═════════ BODY ═════════
           Expanded(
             child: RefreshIndicator(
@@ -228,118 +195,6 @@ class _BuyerSurveyRequestsPageState extends State<BuyerSurveyRequestsPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════
-  // FILTER BAR
-  // ═══════════════════════════════════════════════════════════
-  Widget _buildFilterBar() {
-    final filters = [
-      ('all', 'Semua', Icons.grid_view_rounded),
-      ('pending', 'Menunggu', Icons.schedule_rounded),
-      ('approved', 'Disetujui', Icons.verified_rounded),
-      ('completed', 'Selesai', Icons.task_alt_rounded),
-      ('rejected', 'Ditolak', Icons.cancel_outlined),
-      ('cancelled', 'Dibatalkan', Icons.cancel_presentation_rounded),
-    ];
-
-    return Container(
-      color: const Color(0xFFF8F3EC),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        child: Row(
-          children: filters.map((f) {
-            final value = f.$1;
-            final label = f.$2;
-            final icon = f.$3;
-            final isActive = _selectedStatus == value;
-            final count = _countByStatus(value);
-
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () {
-                  if (_selectedStatus == value) return;
-                  setState(() => _selectedStatus = value);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isActive ? surveyBrownDeep : Colors.white,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: isActive
-                          ? surveyBrownDeep
-                          : const Color(0xFFE0CCBA),
-                    ),
-                    boxShadow: isActive
-                        ? [
-                            const BoxShadow(
-                              color: Color(0x228F4E1E),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : [],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 14,
-                        color: isActive
-                            ? Colors.white
-                            : const Color(0xFF6C4A2F),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isActive
-                              ? Colors.white
-                              : const Color(0xFF5A3A22),
-                        ),
-                      ),
-                      if (!_isLoading && count > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? Colors.white.withValues(alpha: 0.25)
-                                : const Color(0xFFE7CCAE),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '$count',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: isActive ? Colors.white : surveyBrownDeep,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
       ),
     );
   }
@@ -418,8 +273,6 @@ class _SurveyListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = parseSurveyStatus(survey.status);
-
     return InkWell(
       borderRadius: BorderRadius.circular(26),
 
@@ -504,21 +357,6 @@ class _SurveyListCard extends StatelessWidget {
                 ),
 
                 const SizedBox(width: 12),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFE9A9),
-
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-
-                  child: SurveyStatusBadge(status: status),
-                ),
               ],
             ),
 
@@ -558,69 +396,24 @@ class _SurveyListCard extends StatelessWidget {
 
             const SizedBox(height: 18),
 
-            Text(
-              _statusDesc(status),
-
-              style: const TextStyle(
-                fontSize: 13,
-                color: surveyMuted,
-                height: 1.5,
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
             // BUTTON
             Builder(
               builder: (context) {
-                Color btnBg;
-                IconData btnIcon;
-                String btnText;
-
-                switch (status) {
-                  case SurveyStatus.approved:
-                    btnBg = const Color(0xFF27AE60);
-                    btnIcon = Icons.calendar_today_rounded;
-                    btnText = 'Jadwal Disetujui • Lihat & Chat';
-                    break;
-                  case SurveyStatus.completed:
-                    btnBg = surveyBrownDeep;
-                    btnIcon = Icons.shopping_bag_outlined;
-                    btnText = 'Survei Selesai • Beli Properti';
-                    break;
-                  case SurveyStatus.rejected:
-                    btnBg = const Color(0xFFC0392B);
-                    btnIcon = Icons.refresh_rounded;
-                    btnText = 'Ditolak • Ajukan Jadwal Lain';
-                    break;
-                  case SurveyStatus.cancelled:
-                    btnBg = const Color(0xFF757575);
-                    btnIcon = Icons.info_outline_rounded;
-                    btnText = 'Dibatalkan • Lihat Detail';
-                    break;
-                  case SurveyStatus.pending:
-                  default:
-                    btnBg = surveyBrownDeep;
-                    btnIcon = Icons.schedule_rounded;
-                    btnText = 'Menunggu Konfirmasi • Detail';
-                    break;
-                }
-
                 return SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: onTap,
-                    icon: Icon(btnIcon, size: 18),
-                    label: Text(
-                      btnText,
-                      style: const TextStyle(
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text(
+                      'Lihat Detail',
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
                       elevation: 0,
-                      backgroundColor: btnBg,
+                      backgroundColor: surveyBrownDeep,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
@@ -635,23 +428,6 @@ class _SurveyListCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _statusDesc(SurveyStatus s) {
-    switch (s) {
-      case SurveyStatus.pending:
-        return 'Menunggu konfirmasi dari staf kami.';
-      case SurveyStatus.approved:
-        return 'Survei telah disetujui dan dijadwalkan.';
-      case SurveyStatus.completed:
-        return 'Survei telah selesai dilaksanakan.';
-      case SurveyStatus.rejected:
-        return 'Survei telah ditolak oleh staf.';
-      case SurveyStatus.cancelled:
-        return 'Pengajuan survei telah dibatalkan.';
-      case SurveyStatus.unknown:
-        return 'Status tidak diketahui.';
-    }
   }
 }
 

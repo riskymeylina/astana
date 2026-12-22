@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import '../../models/consultation_request_model.dart';
 import '../../services/consultation_service.dart';
 import '../../widgets/braga_page_header.dart';
+import 'consultation_detail_page.dart';
 
 class ManageConsultationsPage extends StatefulWidget {
   const ManageConsultationsPage({super.key});
@@ -26,7 +27,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
 
   bool _isLoading = true;
   bool _isLocaleReady = false;
-  bool _isSubmitting = false;
   String _selectedTab = 'all';
   String _searchQuery = '';
   String? _errorMessage;
@@ -35,7 +35,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
   // ── colours ───────────────────────────────────────────────────────────────
   static const _brown = Color(0xFF632B0A);
   static const _brownMid = Color(0xFF964B1A);
-  static const _brownLight = Color(0xFFFFF0E0);
   static const _textDark = Color(0xFF2F2318);
   static const _textMid = Color(0xFF5A4535);
   static const _textLight = Color(0xFF8A7563);
@@ -93,47 +92,34 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
     });
   }
 
-  Future<void> _markResolved(ConsultationRequestModel consultation) async {
-    setState(() => _isSubmitting = true);
-    final response = await _consultationService.updateConsultationStatus(
-      consultationId: consultation.id,
-      status: 'resolved',
-      staffNotes: consultation.staffNotes ?? 'Konsultasi diselesaikan staf.',
-    );
+  // Open the chat with the selected conversation, without a detail lookup.
+  void _openChatRoom(ConsultationRequestModel consultation) {
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_consultationService.parseMessage(response.body)),
-        backgroundColor: response.statusCode < 300
-            ? _brown
-            : const Color(0xFFC74C4C),
-      ),
-    );
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      await _loadConsultations();
-    }
-  }
-
-  // ── safe navigation to the shared detail page ─────────────────────────────
-  void _openDetail(int id) {
-    if (!mounted) return;
-    Navigator.pushNamed(context, '/consultation-detail', arguments: id).then((
-      _,
-    ) {
-      if (mounted) _loadConsultations();
-    });
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ConsultationDetailPage(
+              consultationId: consultation.id,
+              initialConsultation: consultation,
+              openChatRoom: true,
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted) _loadConsultations();
+        });
   }
 
   // ── status tabs + search ──────────────────────────────────────────────────
   List<ConsultationRequestModel> get _visible {
     final filtered = _consultations.where((c) {
+      if (c.hasAdministrativeNotePreview ||
+          c.shouldHideEmptyCustomerServiceRoom) {
+        return false;
+      }
+
       final matchesTab = switch (_selectedTab) {
         'unread' => c.unreadCount > 0,
-        'read' => c.unreadCount == 0,
         'resolved' => c.status == 'resolved',
         _ => true,
       };
@@ -181,7 +167,7 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
           processedAt: existing.processedAt,
           createdAt: existing.createdAt,
           updatedAt: existing.updatedAt,
-          lastMessage: existing.lastMessage ?? existing.message,
+          lastMessage: existing.lastMessage,
           lastMessageAt: existing.lastMessageAt ?? existing.createdAt,
           lastMessageSenderUserId: existing.lastMessageSenderUserId,
           lastMessageReadAt: existing.lastMessageReadAt,
@@ -204,16 +190,16 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
       DateTime.fromMillisecondsSinceEpoch(0);
 
   // ── time helper ───────────────────────────────────────────────────────────
-  String _compactTime(String? value) {
+  String _fullDate(String? value) {
     final parsed = DateTime.tryParse(value ?? '')?.toLocal();
-    if (parsed == null) return '-';
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final date = DateTime(parsed.year, parsed.month, parsed.day);
-    final diff = today.difference(date).inDays;
-    if (diff == 0) return DateFormat('HH:mm', 'id_ID').format(parsed);
-    if (diff == 1) return 'Kemarin';
-    return DateFormat('dd/MM/yy', 'id_ID').format(parsed);
+    if (parsed == null) return 'Tanggal tidak tersedia';
+    return DateFormat('d MMMM yyyy', 'id_ID').format(parsed);
+  }
+
+  String _fullTime(String? value) {
+    final parsed = DateTime.tryParse(value ?? '')?.toLocal();
+    if (parsed == null) return '--.-- WIB';
+    return '${DateFormat('HH.mm', 'id_ID').format(parsed)} WIB';
   }
 
   int get _unreadCount => _consultations.where((c) => c.unreadCount > 0).length;
@@ -243,13 +229,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: _buildStatusTabs(),
           ),
-
-          if (_isSubmitting)
-            const LinearProgressIndicator(
-              minHeight: 2,
-              color: _brownMid,
-              backgroundColor: _brownLight,
-            ),
 
           Expanded(
             child: RefreshIndicator(
@@ -325,13 +304,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
             label: 'Belum dibaca',
             badgeCount: _unreadCount > 0 ? _unreadCount : null,
           ),
-          _chip(value: 'read', label: 'Sudah dibaca'),
-          _chip(
-            value: 'resolved',
-            label: 'Selesai',
-            showDot: true,
-            dotColor: _textLight,
-          ),
         ],
       ),
     );
@@ -341,8 +313,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
     required String value,
     required String label,
     int? badgeCount,
-    bool showDot = false,
-    Color? dotColor,
   }) {
     final isSelected = _selectedTab == value;
     return InkWell(
@@ -361,17 +331,6 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (showDot && dotColor != null) ...[
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
             Text(
               label,
               style: TextStyle(
@@ -485,16 +444,16 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       itemCount: list.length,
-      separatorBuilder: (_, _) => const SizedBox.shrink(),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final c = list[index];
         return _ConsultationTile(
           consultation: c,
-          compactTime: _compactTime,
-          onOpenDetail: () => _openDetail(c.id),
-          onMarkResolved: () => _markResolved(c),
+          formatDate: _fullDate,
+          formatTime: _fullTime,
+          onOpenRoom: () => _openChatRoom(c),
         );
       },
     );
@@ -504,19 +463,24 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
 // ════════════════════════════════════════════════════════════════════════════
 // CONSULTATION TILE
 // ════════════════════════════════════════════════════════════════════════════
-class _ConsultationTile extends StatelessWidget {
+class _ConsultationTile extends StatefulWidget {
   final ConsultationRequestModel consultation;
-  final String Function(String?) compactTime;
-  final VoidCallback onOpenDetail;
-  final VoidCallback onMarkResolved;
+  final String Function(String?) formatDate;
+  final String Function(String?) formatTime;
+  final VoidCallback onOpenRoom;
 
   const _ConsultationTile({
     required this.consultation,
-    required this.compactTime,
-    required this.onOpenDetail,
-    required this.onMarkResolved,
+    required this.formatDate,
+    required this.formatTime,
+    required this.onOpenRoom,
   });
 
+  @override
+  State<_ConsultationTile> createState() => _ConsultationTileState();
+}
+
+class _ConsultationTileState extends State<_ConsultationTile> {
   static const _avatarColors = [
     Color(0xFFE28A43),
     Color(0xFF7C5CBF),
@@ -526,281 +490,225 @@ class _ConsultationTile extends StatelessWidget {
     Color(0xFF0891B2),
   ];
 
+  bool _isHovered = false;
+  bool _isPressed = false;
+
   Color get _avatarColor =>
-      _avatarColors[consultation.buyerUserId % _avatarColors.length];
+      _avatarColors[widget.consultation.buyerUserId % _avatarColors.length];
 
   @override
   Widget build(BuildContext context) {
+    final consultation = widget.consultation;
+    final formatDate = widget.formatDate;
+    final formatTime = widget.formatTime;
     final name = consultation.buyerName.trim().isEmpty
         ? 'Konsumen'
         : consultation.buyerName.trim();
-    final topic = consultation.propertyTitle ?? consultation.topic;
-    final preview = (consultation.lastMessage ?? consultation.message).trim();
+    final preview = consultation.lastMessage?.trim() ?? '';
     final hasUnread = consultation.unreadCount > 0;
-    final isResolved = consultation.status == 'resolved';
     final lastTime =
         consultation.lastMessageAt ??
         consultation.updatedAt ??
         consultation.createdAt;
+    final statusStyle = switch (consultation.status) {
+      'resolved' => (
+        'Selesai',
+        const Color(0xFF687D34),
+        const Color(0xFFF0F4E3),
+      ),
+      'rejected' => (
+        'Ditolak',
+        const Color(0xFFB34336),
+        const Color(0xFFFFE9E5),
+      ),
+      _ => null,
+    };
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 1),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(bottom: BorderSide(color: Color(0xFFF5E6D3))),
+    final isRaised = _isHovered || _isPressed;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.translationValues(
+        0,
+        _isPressed ? 1 : (_isHovered ? -3 : 0),
+        0,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isRaised
+              ? const Color(0xFFB57C3A)
+              : (hasUnread ? const Color(0xFFF0D2B7) : const Color(0xFFF0E1CF)),
+          width: isRaised ? 1.4 : 1,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ── Avatar ───────────────────────────────────────────────
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: _avatarColor,
-                child: Text(
-                  name[0].toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: isRaised
+                ? const Color(0x33964B1A)
+                : (hasUnread
+                      ? const Color(0x1A964B1A)
+                      : const Color(0x0A3D2415)),
+            blurRadius: isRaised ? 22 : (hasUnread ? 16 : 12),
+            offset: Offset(0, isRaised ? 10 : 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: widget.onOpenRoom,
+          onHover: (hovered) {
+            if (_isHovered != hovered) {
+              setState(() => _isHovered = hovered);
+            }
+          },
+          onHighlightChanged: (pressed) {
+            if (_isPressed != pressed) {
+              setState(() => _isPressed = pressed);
+            }
+          },
+          mouseCursor: SystemMouseCursors.click,
+          hoverColor: const Color(0x08B57C3A),
+          splashColor: const Color(0x1AB57C3A),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // ── Avatar ───────────────────────────────────────────────
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: _avatarColor,
+                  child: Text(
+                    name[0].toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
+                const SizedBox(width: 14),
 
-              // ── Name + topic + preview ────────────────────────────────
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2F2318),
+                // ── Name + topic + preview ────────────────────────────────
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF2F2318),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                      const SizedBox(height: 6),
+                      Text(
+                        preview.isEmpty ? 'Belum ada pesan.' : preview,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          fontWeight: hasUnread
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: hasUnread
+                              ? const Color(0xFF4A3020)
+                              : const Color(0xFF756354),
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFAF0E6),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Container(width: 1, height: 46, color: const Color(0xFFEADCCF)),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: 160,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
                           const Icon(
-                            Icons.assignment_outlined,
-                            size: 11,
-                            color: Color(0xFF8A7563),
+                            Icons.access_time_rounded,
+                            size: 14,
+                            color: Color(0xFFB57C3A),
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
+                          const SizedBox(width: 7),
+                          Expanded(
                             child: Text(
-                              topic,
+                              formatDate(lastTime),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: Color(0xFF8A7563),
-                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.done_all_rounded,
-                          size: 14,
-                          color: hasUnread
-                              ? const Color(0xFF8A7563)
-                              : const Color(0xFF3B82F6),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            preview.isEmpty ? 'Belum ada pesan.' : preview,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF5A4535),
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 21, top: 5),
+                        child: Text(
+                          formatTime(lastTime),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF4A3020),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      compactTime(lastTime),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFFB0A090),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // ── Unread badge ──────────────────────────────────────────
-              Expanded(
-                flex: 2,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: hasUnread
-                          ? const Color(0xFFFFF0E5)
-                          : const Color(0xFFF0F4F8),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      hasUnread ? 'BELUM DIBACA' : 'SUDAH DIBACA',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: hasUnread
-                            ? const Color(0xFFE28A43)
-                            : const Color(0xFF627D98),
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-
-              // ── Date + status ─────────────────────────────────────────
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      compactTime(lastTime),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF8A7563),
-                      ),
+                if (statusStyle != null) ...[
+                  const SizedBox(width: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 8,
                     ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isResolved
-                            ? const Color(0xFFF0F0F0)
-                            : const Color(0xFFE6F7EE),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: isResolved
-                                  ? const Color(0xFF8A7563)
-                                  : const Color(0xFF3DAA6E),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            isResolved ? 'Selesai' : 'Aktif',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: isResolved
-                                  ? const Color(0xFF8A7563)
-                                  : const Color(0xFF3DAA6E),
-                            ),
-                          ),
-                        ],
-                      ),
+                    decoration: BoxDecoration(
+                      color: statusStyle.$3,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // ── Actions ───────────────────────────────────────────────
-              Expanded(
-                flex: 2,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: onOpenDetail,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF964B1A)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                      ),
-                      icon: const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 12,
-                        color: Color(0xFF964B1A),
-                      ),
-                      label: const Text(
-                        'Lihat Chat',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF964B1A),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    PopupMenuButton<String>(
-                      onSelected: (v) {
-                        if (v == 'resolve') onMarkResolved();
-                        if (v == 'detail') onOpenDetail();
-                      },
-                      icon: const Icon(
-                        Icons.more_vert_rounded,
-                        color: Color(0xFF8A7563),
-                        size: 18,
-                      ),
-                      itemBuilder: (_) => [
-                        if (!isResolved)
-                          const PopupMenuItem(
-                            value: 'resolve',
-                            child: Text('Tandai Selesai'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusStyle.$2,
+                            shape: BoxShape.circle,
                           ),
-                        const PopupMenuItem(
-                          value: 'detail',
-                          child: Text('Lihat Detail'),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          statusStyle.$1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: statusStyle.$2,
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

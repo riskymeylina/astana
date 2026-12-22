@@ -14,6 +14,7 @@ router.post('/', requireRole('pembeli'), purchaseController.createPurchase);
 router.get('/my-orders', requireRole('pembeli'), purchaseController.listMyOrders);
 router.post('/:id/payment-proof', requireRole('pembeli'), uploadPaymentProof, purchaseController.uploadPaymentProof);
 router.get('/orders', requireRole('staf', 'admin'), purchaseController.listAllOrders);
+router.get('/:id/midtrans-qr', requireRole('pembeli', 'staf', 'admin'), purchaseController.getMidtransQr);
 router.get('/:id/midtrans-status', requireRole('pembeli', 'staf', 'admin'), purchaseController.checkMidtransStatus);
 router.post('/:id/simulate-payment', requireRole('pembeli', 'staf', 'admin'), purchaseController.simulateMidtransPayment);
 router.patch('/:id/status', requireRole('staf', 'admin'), purchaseController.updatePurchaseStatus);

@@ -1,4 +1,5 @@
 const authService = require('../services/authService');
+const googleTokenService = require('../services/googleTokenService');
 const notificationService = require('../services/notificationService');
 const { sendPasswordResetCode } = require('../services/mailService');
 const {
@@ -53,30 +54,16 @@ function validateLoginBody(body) {
 
 function validateSocialLoginBody(body) {
   const provider = String(body.provider || '').toLowerCase().trim();
-  if (!['google', 'facebook'].includes(provider)) {
-    throw createError('Provider harus berupa google atau facebook', 400);
+  if (provider !== 'google') {
+    throw createError('Login Google adalah satu-satunya login sosial yang tersedia.', 400);
   }
 
-  const email = normalizeEmail(body.email);
-  if (!email || !isValidEmail(email)) {
-    throw createError('Format email tidak valid', 400);
+  const idToken = String(body.idToken || '').trim();
+  if (!idToken || idToken.length > 10000) {
+    throw createError('Token Google tidak valid.', 400);
   }
 
-  const name = String(body.name || '').trim();
-  if (!name) {
-    throw createError('Nama wajib diisi', 400);
-  }
-
-  const providerId = body.providerId ? String(body.providerId).trim() : null;
-  const photoUrl = body.photoUrl ? String(body.photoUrl).trim() : null;
-
-  return {
-    provider,
-    email,
-    name,
-    providerId,
-    photoUrl,
-  };
+  return { idToken };
 }
 
 function validateForgotPasswordBody(body) {
@@ -384,14 +371,15 @@ async function login(req, res, next) {
 async function socialLogin(req, res, next) {
   try {
     const payload = validateSocialLoginBody(req.body);
+    const verifiedIdentity = await googleTokenService.verifyIdToken(payload.idToken);
 
-    const user = await authService.socialLogin(payload);
+    const user = await authService.socialLogin(verifiedIdentity);
 
     try {
       if (user.created_at && Date.now() - new Date(user.created_at).getTime() < 10000) {
         await notificationService.notifyStaffAndAdmins({
           title: 'Pengguna Baru Terdaftar via Social Login',
-          message: `Calon pembeli baru telah terdaftar melalui ${payload.provider}: ${user.name} (${user.email}).`,
+          message: `Calon pembeli baru telah terdaftar melalui Google: ${user.name} (${user.email}).`,
           type: 'user',
           actionUrl: '/home',
         });
@@ -399,8 +387,7 @@ async function socialLogin(req, res, next) {
     } catch (_) {}
 
     const token = generateToken(user);
-    const providerLabel = payload.provider === 'google' ? 'Google' : 'Facebook';
-    return res.status(200).json(buildAuthResponse(`Login ${providerLabel} berhasil`, token, user));
+    return res.status(200).json(buildAuthResponse('Login Google berhasil', token, user));
   } catch (error) {
     return next(error);
   }

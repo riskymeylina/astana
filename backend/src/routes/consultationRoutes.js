@@ -13,7 +13,10 @@ router.get('/my-room', requireRole('pembeli'), consultationController.getMyConsu
 router.get('/requests', requireRole('staf', 'admin'), consultationController.listConsultationRequestsForStaff);
 router.get('/chats', requireRole('pembeli', 'staf', 'admin'), consultationController.listMyChats);
 router.get('/:id/messages', requireRole('pembeli', 'staf', 'admin'), consultationController.listConsultationMessages);
+router.get('/:id/messages/:messageId/media', requireRole('pembeli', 'staf', 'admin'), consultationController.getConsultationMessageMedia);
 router.post('/:id/messages', requireRole('pembeli', 'staf', 'admin'), consultationController.sendConsultationMessage);
+router.patch('/:id/messages/:messageId', requireRole('pembeli', 'staf', 'admin'), consultationController.updateConsultationMessage);
+router.delete('/:id/messages/:messageId', requireRole('pembeli', 'staf', 'admin'), consultationController.deleteConsultationMessage);
 router.post('/:id/messages/media', requireRole('pembeli', 'staf', 'admin'), uploadConsultationMedia, consultationController.sendConsultationMedia);
 router.get('/:id', requireRole('pembeli', 'staf', 'admin'), consultationController.getConsultationDetail);
 router.patch('/:id/status', requireRole('staf', 'admin'), consultationController.updateConsultationStatus);

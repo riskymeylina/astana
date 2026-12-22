@@ -122,12 +122,30 @@ function resolveAssetUrl(req, relPath) {
   return `${req.protocol}://${req.get('host')}${normalised}`;
 }
 
+function assertPurchaseAccess(req, purchase) {
+  const userRole = String(req.user?.role || '').trim().toLowerCase();
+  if (
+    userRole === 'pembeli' &&
+    String(purchase.buyer_user_id) !== String(req.user.sub)
+  ) {
+    throw createError('Anda tidak memiliki akses ke pemesanan ini', 403);
+  }
+}
+
 function buildPurchasePayload(req, item) {
   const isQris = String(item.payment_method).toUpperCase().includes('QRIS');
   const storedQrUrl = item.midtrans_qr_url || null;
+  const hasOfficialQr = storedQrUrl && midtransService.isOfficialQrUrl(storedQrUrl);
+  const midtransGrossAmount = item.midtrans_gross_amount == null
+    ? null
+    : Number(item.midtrans_gross_amount);
+  const midtransOriginalGrossAmount =
+    item.midtrans_original_gross_amount == null
+      ? null
+      : Number(item.midtrans_original_gross_amount);
   const midtransQrUrl = storedQrUrl &&
     midtransService.isOfficialQrUrl(storedQrUrl)
-    ? storedQrUrl
+    ? `${req.protocol}://${req.get('host')}${req.baseUrl}/${item.id}/midtrans-qr`
     : null;
 
   return {
@@ -147,7 +165,9 @@ function buildPurchasePayload(req, item) {
     paymentDueAt: item.payment_due_at,
     cancelledAt: item.cancelled_at,
     buyerNameSnapshot: item.buyer_name_snapshot,
-    buyerPhoneSnapshot: item.buyer_phone_snapshot,
+    buyerEmail: item.buyer_email || null,
+    buyerPhoneSnapshot:
+      item.buyer_phone_snapshot || item.buyer_phone || null,
     buyerAddressSnapshot: item.buyer_address_snapshot,
     notes: item.notes,
     status: item.status,
@@ -160,8 +180,25 @@ function buildPurchasePayload(req, item) {
     midtransOrderId: item.midtrans_order_id || null,
     midtransTransactionId: item.midtrans_transaction_id || null,
     midtransQrUrl,
+    midtransQrResourceUrl: hasOfficialQr ? storedQrUrl : null,
+    midtransGrossAmount,
+    midtransOriginalGrossAmount,
+    isSandboxNominalSimulation:
+      midtransService.IS_PRODUCTION === false &&
+      midtransOriginalGrossAmount != null &&
+      midtransGrossAmount != null &&
+      midtransOriginalGrossAmount !== midtransGrossAmount,
     midtransPaymentStatus: item.midtrans_payment_status || (isQris ? 'pending' : null),
+    midtransEnvironment: item.midtrans_environment || null,
     midtransExpiryTime: item.midtrans_expiry_time || null,
+    isSandboxSimulationAvailable:
+      !midtransService.IS_PRODUCTION &&
+      midtransService.isConfigured() &&
+      isQris &&
+      item.status === 'pending_payment' &&
+      Boolean(item.midtrans_order_id) &&
+      Boolean(hasOfficialQr),
+    isSandboxSimulated: item.midtrans_payment_status === 'simulated',
     createdAt: item.created_at,
     updatedAt: item.updated_at,
   };
@@ -179,6 +216,13 @@ async function createPurchase(req, res, next) {
       notes,
     } = validateCreateBody(req.body);
 
+    if (paymentMethod === 'QRIS' && !midtransService.isConfigured()) {
+      throw createError(
+        'QRIS Sandbox belum siap. Isi MIDTRANS_SERVER_KEY dari Sandbox Dashboard (Settings > Access Keys), set MIDTRANS_IS_PRODUCTION=false, lalu restart backend. Server Key Production tidak dapat digunakan pada endpoint Sandbox.',
+        503,
+      );
+    }
+
     const property = await purchaseService.findPropertyForPurchase(propertyId);
     if (!property || property.status === 'Terjual' || property.status === 'Sedang Dibooking') {
       throw createError('Properti tidak tersedia untuk dipesan (sudah dibooking atau terjual)', 400);
@@ -192,6 +236,9 @@ async function createPurchase(req, res, next) {
       buyerPhoneSnapshot: buyerPhone,
       buyerAddressSnapshot: buyerAddress,
       notes,
+      midtransEnvironment: paymentMethod === 'QRIS'
+        ? (midtransService.IS_PRODUCTION ? 'production' : 'sandbox')
+        : null,
     });
 
     let finalPurchase = purchase;
@@ -214,11 +261,19 @@ async function createPurchase(req, res, next) {
           qrUrl: midtransData.qrUrl,
           paymentStatus: midtransData.paymentStatus,
           expiryTime: midtransData.expiryTime,
+          grossAmount: midtransData.grossAmount,
+          originalGrossAmount: midtransData.originalGrossAmount,
         });
       } catch (err) {
-        console.error('[createPurchase QRIS Midtrans Error]', err.message);
+        const detail = err.publicMessage || 'Periksa log backend untuk detail.';
+        console.error('[createPurchase QRIS Midtrans Error]', detail);
+        try {
+          await purchaseService.cancelFailedQrisPurchase(purchase.id);
+        } catch (cleanupError) {
+          console.error('[createPurchase QRIS Cleanup Error]', cleanupError.message);
+        }
         throw createError(
-          'Pembayaran QRIS gagal dibuat di Midtrans. Silakan coba lagi.',
+          `Pembayaran QRIS gagal dibuat di Midtrans. ${detail}`,
           502,
         );
       }
@@ -286,15 +341,39 @@ async function getPurchaseDetail(req, res, next) {
       throw createError('Data pemesanan tidak ditemukan', 404);
     }
 
-    const userRole = String(req.user?.role || '').toLowerCase();
-    if (userRole === 'pembeli' && purchase.buyer_user_id !== req.user.sub) {
-      throw createError('Anda tidak memiliki akses ke pemesanan ini', 403);
-    }
+    assertPurchaseAccess(req, purchase);
 
     return res.status(200).json({
       message: 'Detail pemesanan berhasil diambil',
       purchase: buildPurchasePayload(req, purchase),
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getMidtransQr(req, res, next) {
+  try {
+    const purchaseId = validatePurchaseId(req.params.id);
+    const purchase = await purchaseService.findPurchaseById(purchaseId);
+    if (!purchase) {
+      throw createError('Data pemesanan tidak ditemukan', 404);
+    }
+
+    assertPurchaseAccess(req, purchase);
+    if (purchase.payment_method !== 'QRIS') {
+      throw createError('Pemesanan ini tidak menggunakan metode QRIS', 400);
+    }
+    if (!midtransService.isOfficialQrUrl(purchase.midtrans_qr_url)) {
+      throw createError('QRIS Midtrans belum tersedia untuk pesanan ini', 404);
+    }
+
+    const image = await midtransService.fetchQrisImage(purchase.midtrans_qr_url);
+    return res
+      .status(200)
+      .type('png')
+      .set('Cache-Control', 'private, no-store')
+      .send(image);
   } catch (error) {
     return next(error);
   }
@@ -310,7 +389,8 @@ async function uploadPaymentProof(req, res, next) {
       throw createError('Data pemesanan tidak ditemukan', 404);
     }
 
-    if (purchase.buyer_user_id !== req.user.sub) {
+    assertPurchaseAccess(req, purchase);
+    if (String(purchase.buyer_user_id) !== String(req.user.sub)) {
       throw createError('Anda tidak memiliki akses ke pemesanan ini', 403);
     }
 
@@ -381,6 +461,9 @@ async function updatePurchaseStatus(req, res, next) {
       processedByUserId: req.user.sub,
       processedByName: processorName,
     });
+    if (!updated) {
+      throw createError('Pemesanan sudah berubah atau properti tidak lagi tersedia', 409);
+    }
 
     const isConfirmed = status === 'confirmed';
 
@@ -428,56 +511,139 @@ async function checkMidtransStatus(req, res, next) {
       throw createError('Data pemesanan tidak ditemukan', 404);
     }
 
+    assertPurchaseAccess(req, purchase);
     if (purchase.payment_method !== 'QRIS') {
       throw createError('Pemesanan ini tidak menggunakan metode QRIS', 400);
     }
 
     if (purchase.status === 'confirmed') {
       return res.status(200).json({
-        message: 'Pembayaran sudah lunas dan dikonfirmasi',
+        message: purchase.midtrans_payment_status === 'simulated'
+          ? 'Pesanan demo telah diselesaikan melalui simulasi Sandbox.'
+          : 'Pembayaran sudah lunas dan dikonfirmasi',
         status: 'confirmed',
+        midtransStatus: purchase.midtrans_payment_status || 'settlement',
+        purchase: buildPurchasePayload(req, purchase),
+      });
+    }
+
+    if (
+      purchase.status === 'payment_review' &&
+      String(purchase.midtrans_payment_status || '').toLowerCase() === 'settlement'
+    ) {
+      return res.status(200).json({
+        message: 'Pembayaran diterima dan menunggu pemeriksaan staf.',
+        status: 'payment_review',
         midtransStatus: 'settlement',
         purchase: buildPurchasePayload(req, purchase),
       });
+    }
+
+    if (
+      purchase.status === 'rejected' ||
+      (purchase.status === 'cancelled' && !purchase.midtrans_order_id)
+    ) {
+      return res.status(200).json({
+        message: 'Pesanan ini sudah tidak aktif dan tidak dapat dilunasi.',
+        status: purchase.status,
+        midtransStatus: purchase.midtrans_payment_status || purchase.status,
+        purchase: buildPurchasePayload(req, purchase),
+      });
+    }
+
+    if (!purchase.midtrans_order_id) {
+      throw createError('Transaksi QRIS Midtrans belum tersedia untuk pesanan ini', 409);
     }
 
     const midtransRes = await midtransService.checkTransactionStatus(purchase.midtrans_order_id);
     const txStatus = String(midtransRes.transactionStatus || '').toLowerCase();
 
     let updatedPurchase = purchase;
-    if (txStatus) {
+    if (txStatus === 'settlement' || txStatus === 'capture') {
+      const expectedAmount = midtransService.IS_PRODUCTION
+        ? (purchase.payment_amount ?? purchase.property_price)
+        : (purchase.midtrans_gross_amount ??
+            midtransService.getQrisChargeAmount(
+              purchase.midtrans_original_gross_amount ??
+                purchase.property_price,
+            ));
+      if (!midtransService.amountsMatch(midtransRes.grossAmount, expectedAmount)) {
+        updatedPurchase = await purchaseService.updateMidtransStatus({
+          id: purchaseId,
+          paymentStatus: 'amount_mismatch',
+          transactionId: midtransRes.transactionId,
+        });
+        return res.status(200).json({
+          message: 'Nominal transaksi Midtrans tidak sama dengan total pesanan. Pesanan belum dikonfirmasi.',
+          status: updatedPurchase.status,
+          midtransStatus: 'amount_mismatch',
+          purchase: buildPurchasePayload(req, updatedPurchase),
+        });
+      }
+
+      if (!midtransService.IS_PRODUCTION) {
+        updatedPurchase = await purchaseService.updateMidtransStatus({
+          id: purchaseId,
+          paymentStatus: `sandbox_${txStatus}`,
+          transactionId: midtransRes.transactionId,
+        });
+        return res.status(200).json({
+          message: 'Status Sandbox tercatat. Gunakan tombol simulasi untuk menyelesaikan demo.',
+          status: updatedPurchase.status,
+          midtransStatus: `sandbox_${txStatus}`,
+          purchase: buildPurchasePayload(req, updatedPurchase),
+        });
+      }
+
+      updatedPurchase = purchase.status === 'confirmed'
+        ? await purchaseService.updateMidtransStatus({
+            id: purchaseId,
+            paymentStatus: 'settlement',
+            transactionId: midtransRes.transactionId || purchase.midtrans_transaction_id,
+          })
+        : await purchaseService.confirmPurchaseByMidtrans({
+            id: purchaseId,
+            transactionId: midtransRes.transactionId || purchase.midtrans_transaction_id,
+          });
+      if (!updatedPurchase || updatedPurchase.status !== 'confirmed') {
+        updatedPurchase = await purchaseService.markPurchasePaymentReceivedForReview({
+          id: purchaseId,
+          transactionId: midtransRes.transactionId || purchase.midtrans_transaction_id,
+        });
+      }
+      if (!updatedPurchase) {
+        throw createError('Pemesanan sudah berubah atau properti tidak lagi tersedia', 409);
+      }
+
+      if (updatedPurchase.status === 'confirmed') {
+        await invoiceService.createInvoice({
+          purchaseId: updatedPurchase.id,
+          buyerId: updatedPurchase.buyer_user_id,
+          propertyId: updatedPurchase.property_id,
+          propertyName: updatedPurchase.property_title || 'Properti',
+          propertyPrice: updatedPurchase.property_price || 0,
+          paymentMethod: updatedPurchase.payment_method,
+          paymentProofUrl: updatedPurchase.payment_proof_path,
+        });
+
+        try {
+          await notificationService.createNotification({
+            userId: updatedPurchase.buyer_user_id,
+            title: 'Pembayaran QRIS Berhasil!',
+            message: `Pembayaran QRIS untuk: ${updatedPurchase.property_title || 'Properti'} telah berhasil diverifikasi via Midtrans.`,
+            type: 'purchase',
+            actionUrl: '/purchase-status',
+          });
+        } catch (_) {}
+      }
+    } else if (txStatus) {
       updatedPurchase = await purchaseService.updateMidtransStatus({
         id: purchaseId,
         paymentStatus: txStatus,
         transactionId: midtransRes.transactionId,
       });
     }
-    if (txStatus === 'settlement' || txStatus === 'capture') {
-      updatedPurchase = await purchaseService.confirmPurchaseByMidtrans({
-        id: purchaseId,
-        transactionId: midtransRes.transactionId || purchase.midtrans_transaction_id,
-      });
-
-      await invoiceService.createInvoice({
-        purchaseId: updatedPurchase.id,
-        buyerId: updatedPurchase.buyer_user_id,
-        propertyId: updatedPurchase.property_id,
-        propertyName: updatedPurchase.property_title || 'Properti',
-        propertyPrice: updatedPurchase.property_price || 0,
-        paymentMethod: updatedPurchase.payment_method,
-        paymentProofUrl: updatedPurchase.payment_proof_path,
-      });
-
-      try {
-        await notificationService.createNotification({
-          userId: updatedPurchase.buyer_user_id,
-          title: 'Pembayaran QRIS Berhasil!',
-          message: `Pembayaran QRIS untuk: ${updatedPurchase.property_title || 'Properti'} telah berhasil diverifikasi via Midtrans.`,
-          type: 'purchase',
-          actionUrl: '/purchase-status',
-        });
-      } catch (_) {}
-    } else if (txStatus === 'expire' || txStatus === 'cancel') {
+    if (txStatus === 'expire' || txStatus === 'cancel') {
       updatedPurchase = await purchaseService.updatePurchaseStatus({
         id: purchaseId,
         status: 'cancelled',
@@ -485,14 +651,19 @@ async function checkMidtransStatus(req, res, next) {
         processedByUserId: null,
         processedByName: 'Midtrans Gateway',
       });
+      if (!updatedPurchase) {
+        updatedPurchase = await purchaseService.findPurchaseById(purchaseId) || purchase;
+      }
     }
 
     return res.status(200).json({
       message: (txStatus === 'settlement' || txStatus === 'capture')
-        ? 'Pembayaran berhasil diverifikasi!'
+        ? updatedPurchase.status === 'payment_review'
+          ? 'Pembayaran diterima dan menunggu pemeriksaan staf.'
+          : 'Pembayaran berhasil diverifikasi!'
         : 'Status pembayaran berhasil dicek',
       status: updatedPurchase.status,
-      midtransStatus: txStatus || purchase.midtrans_payment_status || 'pending',
+      midtransStatus: updatedPurchase.midtrans_payment_status || txStatus || purchase.midtrans_payment_status || 'pending',
       purchase: buildPurchasePayload(req, updatedPurchase),
     });
   } catch (error) {
@@ -502,29 +673,33 @@ async function checkMidtransStatus(req, res, next) {
 
 async function simulateMidtransPayment(req, res, next) {
   try {
+    if (midtransService.IS_PRODUCTION || !midtransService.isConfigured()) {
+      throw createError('Simulasi pembayaran hanya tersedia dengan konfigurasi Midtrans Sandbox.', 403);
+    }
+
     const purchaseId = validatePurchaseId(req.params.id);
     const purchase = await purchaseService.findPurchaseById(purchaseId);
     if (!purchase) {
       throw createError('Data pemesanan tidak ditemukan', 404);
     }
+    assertPurchaseAccess(req, purchase);
     if (purchase.payment_method !== 'QRIS') {
       throw createError('Simulasi ini khusus untuk metode QRIS', 400);
     }
+    if (
+      purchase.status !== 'pending_payment' ||
+      !purchase.midtrans_order_id ||
+      !midtransService.isOfficialQrUrl(purchase.midtrans_qr_url)
+    ) {
+      throw createError('Simulasi hanya tersedia untuk pesanan QRIS Sandbox yang memiliki QR aktif.', 409);
+    }
 
-    const updated = await purchaseService.confirmPurchaseByMidtrans({
+    const updated = await purchaseService.confirmPurchaseBySimulation({
       id: purchaseId,
-      transactionId: `SIMULATED-TX-${Date.now()}`,
     });
-
-    await invoiceService.createInvoice({
-      purchaseId: updated.id,
-      buyerId: updated.buyer_user_id,
-      propertyId: updated.property_id,
-      propertyName: updated.property_title || 'Properti',
-      propertyPrice: updated.property_price || 0,
-      paymentMethod: updated.payment_method,
-      paymentProofUrl: updated.payment_proof_path,
-    });
+    if (!updated) {
+      throw createError('Pemesanan tidak lagi menunggu pembayaran', 409);
+    }
 
     try {
       await notificationService.createNotification({
@@ -537,9 +712,9 @@ async function simulateMidtransPayment(req, res, next) {
     } catch (_) {}
 
     return res.status(200).json({
-      message: 'Simulasi pembayaran QRIS berhasil! Pesanan kini telah Lunas & Dikonfirmasi.',
+      message: 'Simulasi Sandbox berhasil. Pesanan demo dikonfirmasi; pembayaran Midtrans tidak dilunasi.',
       status: 'confirmed',
-      midtransStatus: 'settlement',
+      midtransStatus: 'simulated',
       purchase: buildPurchasePayload(req, updated),
     });
   } catch (error) {
@@ -550,7 +725,6 @@ async function simulateMidtransPayment(req, res, next) {
 async function handleMidtransWebhook(req, res) {
   try {
     const body = req.body;
-    console.log('[Midtrans Webhook Received]', body);
 
     if (!midtransService.verifyWebhookSignature(body)) {
       console.warn('[Midtrans Webhook] Invalid signature!');
@@ -567,40 +741,90 @@ async function handleMidtransWebhook(req, res) {
       return res.status(200).json({ message: 'Order not found, acknowledged' });
     }
 
-    await purchaseService.updateMidtransStatus({
-      id: purchase.id,
-      paymentStatus: txStatus || 'pending',
-      transactionId: body.transaction_id,
-    });
+    if (purchase.midtrans_payment_status === 'simulated') {
+      return res.status(200).json({ message: 'Sandbox simulation already completed; webhook ignored' });
+    }
+    if (
+      purchase.status === 'confirmed' ||
+      String(purchase.midtrans_payment_status || '').startsWith('sandbox_')
+    ) {
+      return res.status(200).json({ message: 'Midtrans notification already processed; ignored' });
+    }
 
     if (txStatus === 'settlement' || (txStatus === 'capture' && fraudStatus === 'accept')) {
-      if (purchase.status !== 'confirmed') {
-        const updated = await purchaseService.confirmPurchaseByMidtrans({
+      const expectedAmount = midtransService.IS_PRODUCTION
+        ? (purchase.payment_amount ?? purchase.property_price)
+        : (purchase.midtrans_gross_amount ??
+            midtransService.getQrisChargeAmount(
+              purchase.midtrans_original_gross_amount ??
+                purchase.property_price,
+            ));
+      if (!midtransService.amountsMatch(body.gross_amount, expectedAmount)) {
+        await purchaseService.updateMidtransStatus({
           id: purchase.id,
+          paymentStatus: 'amount_mismatch',
           transactionId: body.transaction_id,
         });
-
-        await invoiceService.createInvoice({
-          purchaseId: updated.id,
-          buyerId: updated.buyer_user_id,
-          propertyId: updated.property_id,
-          propertyName: updated.property_title || 'Properti',
-          propertyPrice: updated.property_price || 0,
-          paymentMethod: updated.payment_method,
-          paymentProofUrl: updated.payment_proof_path,
+        console.warn('[Midtrans Webhook] Settlement amount does not match purchase total:', orderId);
+      } else if (!midtransService.IS_PRODUCTION) {
+        await purchaseService.updateMidtransStatus({
+          id: purchase.id,
+          paymentStatus: `sandbox_${txStatus}`,
+          transactionId: body.transaction_id,
         });
-
-        try {
-          await notificationService.createNotification({
-            userId: updated.buyer_user_id,
-            title: 'Pembayaran QRIS Berhasil!',
-            message: `Pembayaran QRIS untuk: ${updated.property_title || 'Properti'} telah diterima via Midtrans.`,
-            type: 'purchase',
-            actionUrl: '/purchase-status',
+      } else if (purchase.status === 'confirmed') {
+        await purchaseService.updateMidtransStatus({
+          id: purchase.id,
+          paymentStatus: 'settlement',
+          transactionId: body.transaction_id,
+        });
+      } else {
+        let updated = purchase.status === 'pending_payment'
+          ? await purchaseService.confirmPurchaseByMidtrans({
+              id: purchase.id,
+              transactionId: body.transaction_id,
+            })
+          : null;
+        if (!updated) {
+          updated = await purchaseService.markPurchasePaymentReceivedForReview({
+            id: purchase.id,
+            transactionId: body.transaction_id,
           });
-        } catch (_) {}
+        }
+        if (!updated) {
+          return res.status(200).json({
+            message: 'Purchase is no longer eligible for Midtrans settlement',
+          });
+        }
+
+        if (updated.status === 'confirmed') {
+          await invoiceService.createInvoice({
+            purchaseId: updated.id,
+            buyerId: updated.buyer_user_id,
+            propertyId: updated.property_id,
+            propertyName: updated.property_title || 'Properti',
+            propertyPrice: updated.property_price || 0,
+            paymentMethod: updated.payment_method,
+            paymentProofUrl: updated.payment_proof_path,
+          });
+
+          try {
+            await notificationService.createNotification({
+              userId: updated.buyer_user_id,
+              title: 'Pembayaran QRIS Berhasil!',
+              message: `Pembayaran QRIS untuk: ${updated.property_title || 'Properti'} telah diterima via Midtrans.`,
+              type: 'purchase',
+              actionUrl: '/purchase-status',
+            });
+          } catch (_) {}
+        }
       }
     } else if (txStatus === 'expire' || txStatus === 'cancel') {
+      await purchaseService.updateMidtransStatus({
+        id: purchase.id,
+        paymentStatus: txStatus,
+        transactionId: body.transaction_id,
+      });
       if (purchase.status === 'pending_payment') {
         await purchaseService.updatePurchaseStatus({
           id: purchase.id,
@@ -610,6 +834,12 @@ async function handleMidtransWebhook(req, res) {
           processedByName: 'Midtrans Gateway',
         });
       }
+    } else {
+      await purchaseService.updateMidtransStatus({
+        id: purchase.id,
+        paymentStatus: txStatus || 'pending',
+        transactionId: body.transaction_id,
+      });
     }
 
     return res.status(200).json({ message: 'Webhook processed successfully' });
@@ -624,6 +854,7 @@ module.exports = {
   listMyOrders,
   listAllOrders,
   getPurchaseDetail,
+  getMidtransQr,
   uploadPaymentProof,
   updatePurchaseStatus,
   checkMidtransStatus,

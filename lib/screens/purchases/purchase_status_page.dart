@@ -43,21 +43,30 @@ class _PurchaseStatusPageState extends State<PurchaseStatusPage> {
       _errorMessage = null;
     });
 
-    final response = await _purchaseService.getMyOrders();
-    if (!mounted) return;
+    try {
+      final response = await _purchaseService.getMyOrders();
+      if (!mounted) return;
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final orders = _purchaseService.parseOrders(response.body);
+        setState(() {
+          _orders = orders;
+          _isLoading = false;
+        });
+        return;
+      }
+
       setState(() {
-        _orders = _purchaseService.parseOrders(response.body);
+        _errorMessage = _purchaseService.parseMessage(response.body);
         _isLoading = false;
       });
-      return;
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = error.message.toString();
+        _isLoading = false;
+      });
     }
-
-    setState(() {
-      _errorMessage = _purchaseService.parseMessage(response.body);
-      _isLoading = false;
-    });
   }
 
   String _formatDate(String? value) {

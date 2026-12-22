@@ -17,11 +17,9 @@ const _brown = Color(0xFF6F3212);
 const _brownDark = Color(0xFF4A1F09);
 const _brownMid = Color(0xFF8B3E0F);
 const _gold = Color(0xFFC78928);
-const _cream = Color(0xFFFBF8F5);
 const _creamDark = Color(0xFFF5EDE0);
 const _textDark = Color(0xFF1A1A1A);
 const _textGrey = Color(0xFF7A7A7A);
-const _border = Color(0xFFE0D0C0);
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -584,39 +582,61 @@ class _RegisterRightFormPanel extends StatelessWidget {
           // Nama Lengkap
           _WebFieldLabel('Nama Lengkap'),
           const SizedBox(height: 8),
-          _WebTextField(
+          AuthTextField(
             controller: nameController,
-            hint: 'Masukkan nama lengkap',
+            hintText: 'Masukkan nama lengkap',
+            borderRadius: 30,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 20,
+            ),
           ),
           const SizedBox(height: 18),
 
           // Email
           _WebFieldLabel('Alamat Email'),
           const SizedBox(height: 8),
-          _WebTextField(
+          AuthTextField(
             controller: emailController,
-            hint: 'Masukkan email',
+            hintText: 'Masukkan email',
             keyboardType: TextInputType.emailAddress,
+            borderRadius: 30,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 20,
+            ),
           ),
           const SizedBox(height: 18),
 
           // Nomor HP
           _WebFieldLabel('Nomor HP'),
           const SizedBox(height: 8),
-          _WebTextField(
+          AuthTextField(
             controller: phoneController,
-            hint: 'Contoh: 08123456789',
+            hintText: 'Contoh: 08123456789',
             keyboardType: TextInputType.phone,
+            borderRadius: 30,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 20,
+            ),
           ),
           const SizedBox(height: 18),
 
           // Kata Sandi
           _WebFieldLabel('Kata Sandi'),
           const SizedBox(height: 8),
-          _WebPasswordField(
+          AuthTextField(
             controller: passController,
-            isVisible: isPasswordVisible,
-            onToggle: onTogglePassword,
+            hintText: 'Masukkan kata sandi',
+            isPassword: true,
+            isPasswordVisible: isPasswordVisible,
+            onTogglePasswordVisibility: onTogglePassword,
+            borderRadius: 30,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 20,
+            ),
           ),
           const SizedBox(height: 28),
 
@@ -702,106 +722,6 @@ class _WebFieldLabel extends StatelessWidget {
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: _textDark,
-      ),
-    );
-  }
-}
-
-class _WebTextField extends StatelessWidget {
-  const _WebTextField({
-    required this.controller,
-    this.hint = '',
-    this.keyboardType,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final TextInputType? keyboardType;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      style: const TextStyle(fontSize: 14, color: _textDark),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-          color: _textGrey.withValues(alpha: 0.7),
-          fontSize: 14,
-        ),
-        filled: true,
-        fillColor: _cream,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _brown, width: 1.5),
-        ),
-      ),
-    );
-  }
-}
-
-class _WebPasswordField extends StatelessWidget {
-  const _WebPasswordField({
-    required this.controller,
-    required this.isVisible,
-    required this.onToggle,
-  });
-
-  final TextEditingController controller;
-  final bool isVisible;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      obscureText: !isVisible,
-      style: const TextStyle(fontSize: 14, color: _textDark),
-      decoration: InputDecoration(
-        hintText: 'Masukkan kata sandi',
-        hintStyle: TextStyle(
-          color: _textGrey.withValues(alpha: 0.7),
-          fontSize: 14,
-        ),
-        filled: true,
-        fillColor: _cream,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _brown, width: 1.5),
-        ),
-        suffixIcon: IconButton(
-          icon: Icon(
-            isVisible ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-            color: _textGrey,
-            size: 20,
-          ),
-          onPressed: onToggle,
-        ),
       ),
     );
   }

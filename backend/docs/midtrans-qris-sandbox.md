@@ -6,19 +6,47 @@ Salin `backend/.env.example` menjadi `backend/.env`, lalu isi hanya di
 server:
 
 ```env
-MIDTRANS_SERVER_KEY=SB-Mid-server-...
-MIDTRANS_CLIENT_KEY=SB-Mid-client-...
+MIDTRANS_SERVER_KEY=<Server Key from the Sandbox dashboard>
+MIDTRANS_CLIENT_KEY=<Client Key from the Sandbox dashboard>
 MIDTRANS_IS_PRODUCTION=false
+MIDTRANS_SANDBOX_QRIS_MIN_AMOUNT=10000
+MIDTRANS_SANDBOX_QRIS_MAX_AMOUNT=1000000
 ```
 
 Jangan masukkan Server Key atau Signature Key ke Flutter, Postman collection
 yang dibagikan, Git, atau chat. Signature webhook Midtrans diverifikasi memakai
 `MIDTRANS_SERVER_KEY`.
+Tidak ada `MIDTRANS_SIGNATURE_KEY` terpisah yang perlu dikonfigurasi; jika
+variabel tersebut masih ada di `.env`, backend mengabaikannya.
+Salin key dari dashboard Sandbox atau Production yang sesuai. Backend memilih
+endpoint berdasarkan `MIDTRANS_IS_PRODUCTION`; backend tidak mengandalkan pola
+prefix key untuk menentukan lingkungan. Jika key dan endpoint tidak cocok,
+respons autentikasi Midtrans (termasuk pesan penolakannya) akan diteruskan
+sebagai error API. Simpan Server Key yang hanya ditampilkan saat dibuat dengan
+aman, khusus di environment backend.
+Referensi resmi: [Access Keys](https://docs.midtrans.com/docs/access-keys) dan
+[API Authorization Headers](https://docs.midtrans.com/docs/api-authorization-headers).
 
-Restart backend setelah mengubah `.env`:
+Untuk demo Sandbox, backend menyesuaikan nominal charge ke rentang pengujian
+(default minimum Rp10.000 dan maksimum Rp1.000.000). Nilai asli tetap tersimpan
+sebagai `payment_amount`/harga pesanan dan ditambahkan sebagai
+`midtrans_original_gross_amount`; charge Midtrans tersimpan sebagai
+`midtrans_gross_amount`. QR resmi Midtrans memuat nominal uji; aplikasi
+menampilkan perbedaannya dan tombol simulasi menyelesaikan status pesanan demo.
+Status settlement Sandbox tidak mengonfirmasi pesanan atau membuat invoice.
+Tombol simulasi hanya aktif jika backend dikonfigurasi untuk Sandbox.
+Pesanan yang diselesaikan lewat simulasi tetap berlabel simulasi dan tidak
+dihitung sebagai pendapatan atau sebagai pembayaran Midtrans yang lunas.
+
+Pada Production, backend mengirim total pesanan penuh dan tombol simulasi
+dinonaktifkan. Jangan memakai nominal Sandbox untuk penagihan sungguhan.
+
+Jalankan migration untuk menambah kolom nominal charge, lalu restart backend
+setelah mengubah `.env`:
 
 ```bash
 cd backend
+npm run migrate
 npm run dev
 ```
 
@@ -37,8 +65,8 @@ Accept: application/json
 ```
 
 Nilai `base64_server_key_colon` adalah Base64 dari
-`SB-Mid-server-...:` (Server Key diikuti titik dua). Jangan gunakan Client Key
-untuk Basic Auth.
+Server Key yang diambil dari Sandbox Dashboard diikuti titik dua (`:`).
+Jangan gunakan Client Key untuk Basic Auth; QRIS Core API menggunakan Server Key.
 
 Body:
 
@@ -127,15 +155,25 @@ mengandung:
     "midtransOrderId": "ASTANA-...",
     "midtransTransactionId": "...",
     "midtransQrUrl": "https://...",
+    "midtransQrResourceUrl": "https://api.sandbox.midtrans.com/v2/qris/.../qr-code",
+    "midtransGrossAmount": 1000000,
     "midtransPaymentStatus": "pending",
+    "isSandboxSimulationAvailable": true,
     "midtransExpiryTime": "..."
   }
 }
 ```
 
-`midtransQrUrl` adalah URL QR dinamis dari respons Midtrans dan dapat
-ditampilkan menggunakan `Image.network` di aplikasi. Jika URL tidak ada,
-backend mengembalikan error dan tidak membuat QR dummy.
+`midtransQrUrl` adalah endpoint gambar QR yang diproksi backend. Flutter
+mengakses endpoint tersebut dengan Bearer token; backend mengambil PNG dari URL
+`actions` Midtrans menggunakan Server Key dan memeriksa hak akses pemilik
+pesanan. `midtransQrResourceUrl` berisi resource resmi Midtrans (tidak berisi
+credentials); gunakan proxy URL untuk menampilkan QR di aplikasi.
+`paymentAmount` tetap total pesanan, sedangkan `midtransGrossAmount`
+adalah nominal yang benar-benar diminta dari Midtrans. Key yang disimpan di
+environment Postman tidak otomatis tersedia untuk backend; isi `backend/.env`
+dan restart server. Jika Midtrans gagal membuat transaksi, backend membatalkan
+pesanan yang belum memiliki QR dan tidak membuat QR dummy.
 
 ### 3. Cek status
 
@@ -148,8 +186,26 @@ Authorization: Bearer {{buyer_token}}
 ```
 
 Status yang diproses adalah `pending`, `settlement`, `expire`, dan `cancel`.
-Status `settlement` mengubah pemesanan menjadi `confirmed`; `expire` atau
-`cancel` mengubahnya menjadi `cancelled`.
+Pada Sandbox, status Midtrans dicatat tetapi tidak melunasi pesanan penuh;
+gunakan tombol simulasi untuk menyelesaikan demo. Pada Production, status
+`settlement` hanya mengonfirmasi pesanan jika nominal Midtrans sama dengan total
+pesanan. Status `expire` atau `cancel` mengubah pesanan menjadi `cancelled`.
+Endpoint detail dan pemeriksaan status menerima peran `pembeli`, `staf`, dan
+`admin`; pembeli hanya dapat melihat pesanan miliknya. Endpoint laporan juga
+tersedia untuk `staf` dan `admin`.
+
+Laporan menggunakan satu agregasi transaksi canonical yang menghapus duplikasi
+antara pesanan online dan penjualan historis. `total_transactions` menghitung
+transaksi canonical semua status; `confirmed_transactions`,
+`sold_units`, dan `total_revenue` hanya menghitung penjualan completed.
+Simulasi Sandbox bukan pelunasan: transaksi simulasi tidak menambah revenue
+atau hitungan penjualan confirmed. `GET /api/admin/reports/sales` menyertakan
+`historicalSales` dan `totalRevenue` dari agregasi yang sama dengan laporan
+global. Payload transaksi menandai simulasi melalui
+`midtransPaymentStatus: "simulated"` dan `isSandboxSimulated: true`.
+Endpoint `/api/admin/reports/sales` dan `/api/admin/reports/transactions`
+menyertakan field `summary` (jumlah transaksi, confirmed/sold, pembeli unik,
+dan revenue) yang berasal dari agregasi server yang sama.
 
 ## Webhook Midtrans
 
@@ -163,8 +219,26 @@ Untuk pengujian lokal, gunakan tunnel HTTPS seperti Cloudflare Tunnel atau
 ngrok. Midtrans tidak dapat mengakses `localhost`.
 
 Webhook tidak memerlukan login aplikasi. Backend memverifikasi
-`signature_key`, menyimpan status Midtrans, memperbarui pemesanan, dan membuat
-invoice idempotently setelah `settlement`.
+`signature_key` dan mencatat status Midtrans. Pesanan hanya dikonfirmasi dan
+invoice dibuat setelah settlement Production yang nominalnya cocok dengan total
+pesanan. Settlement Sandbox atau nominal yang tidak cocok tidak mengonfirmasi
+pesanan.
+
+## Normalisasi transaksi demo lama (operator saja)
+
+Jika seluruh transaksi confirmed saat ini memang data demo dan hanya dua
+transaksi confirmed terbaru yang harus dipertahankan, jalankan utilitas ini
+secara manual. Utilitas tidak dipanggil oleh startup atau migration. Hentikan
+backend terlebih dahulu, verifikasi database berisi data demo saja, lalu set
+`MIDTRANS_IS_PRODUCTION=false`, `ALLOW_DEMO_TRANSACTION_NORMALIZATION=true`,
+dan `DEMO_NORMALIZATION_SERVER_STOPPED=true` pada environment proses saat
+menjalankan `npm run db:normalize-demo-transactions` (jalankan `npm run migrate`
+terlebih dahulu jika migration operation-marker belum diterapkan). Transaksi
+confirmed lama akan ditandai cancelled dalam satu transaksi DB; status properti
+dihitung ulang (penjualan historis completed yang masih ada tetap berstatus
+Terjual) dan jumlah transaksi, pembatalan, serta properti yang dibuka dilaporkan.
+Marker database mencegah utilitas dijalankan lagi. Jangan jalankan pada data
+Production atau data yang mencakup transaksi asli.
 
 ## QRIS dan Payment Link
 

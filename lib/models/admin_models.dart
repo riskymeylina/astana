@@ -122,6 +122,8 @@ class AdminGlobalReportModel {
   final int soldUnits;
   final int uniqueTransactingBuyers;
   final double totalRevenue;
+  final int paymentReviewTransactions;
+  final double paymentReviewRevenue;
 
   const AdminGlobalReportModel({
     required this.totalProperties,
@@ -136,6 +138,8 @@ class AdminGlobalReportModel {
     required this.soldUnits,
     required this.uniqueTransactingBuyers,
     required this.totalRevenue,
+    this.paymentReviewTransactions = 0,
+    this.paymentReviewRevenue = 0,
   });
 
   factory AdminGlobalReportModel.fromJson(Map<String, dynamic> json) {
@@ -154,6 +158,9 @@ class AdminGlobalReportModel {
       uniqueTransactingBuyers:
           _toInt(json['unique_transacting_buyers']) ?? 0,
       totalRevenue: _toDouble(json['total_revenue']),
+      paymentReviewTransactions:
+          _toInt(json['payment_review_transactions']) ?? 0,
+      paymentReviewRevenue: _toDouble(json['payment_review_revenue']),
     );
   }
 }

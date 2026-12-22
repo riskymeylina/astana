@@ -10,11 +10,19 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/consultation_request_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/consultation_service.dart';
+import '../../utils/file_saver.dart';
 
 class ConsultationDetailPage extends StatefulWidget {
   final int consultationId;
+  final ConsultationRequestModel? initialConsultation;
+  final bool openChatRoom;
 
-  const ConsultationDetailPage({super.key, required this.consultationId});
+  const ConsultationDetailPage({
+    super.key,
+    required this.consultationId,
+    this.initialConsultation,
+    this.openChatRoom = false,
+  });
 
   @override
   State<ConsultationDetailPage> createState() => _ConsultationDetailPageState();
@@ -30,8 +38,10 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
   bool _isLoadingMessages = true;
   bool _isSendingMessage = false;
   bool _isUploadingMedia = false;
+  int? _downloadingMediaMessageId;
   String? _errorMessage;
   String? _chatErrorMessage;
+  ConsultationChatMessageModel? _replyingTo;
   ConsultationRequestModel? _consultation;
   List<ConsultationRequestModel> _buyerConsultations = const [];
   List<ConsultationChatMessageModel> _messages = const [];
@@ -44,7 +54,15 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
     final session = AuthService().getSession();
     _currentUserId = _toInt(session?['id']);
     _currentUserRole = (session?['role'] ?? '').toString().toLowerCase();
-    _loadConsultation();
+    final initialConsultation = widget.initialConsultation;
+    if (initialConsultation == null) {
+      _loadConsultation();
+    } else {
+      _consultation = initialConsultation;
+      _isLoading = false;
+      _loadMessages();
+      _scheduleChatRefresh();
+    }
   }
 
   @override
@@ -97,92 +115,21 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
       });
     }
 
-    final isStaff = _currentUserRole == 'staf' || _currentUserRole == 'admin';
-    final listResponse = isStaff
-        ? await _consultationService.getStaffConsultationRequests()
-        : await _consultationService.getMyConsultationRequests();
-
-    if (!mounted) return;
-
-    if (listResponse.statusCode < 200 || listResponse.statusCode >= 300) {
-      setState(() {
-        _chatErrorMessage = _consultationService.parseMessage(
-          listResponse.body,
-        );
-        _isLoadingMessages = false;
-      });
-      return;
-    }
-
-    final allCons = _consultationService.parseConsultations(listResponse.body);
-    final targetBuyerUserId = _consultation!.buyerUserId;
-    final filteredCons = allCons
-        .where((c) => c.buyerUserId == targetBuyerUserId)
-        .toList();
-
-    _buyerConsultations = filteredCons;
-
     try {
-      final futures = filteredCons
-          .map((c) => _consultationService.getConsultationMessages(c.id))
-          .toList();
-      final responses = await Future.wait(futures);
-
+      final response = await _consultationService.getConsultationMessages(
+        _consultation!.id,
+      );
       if (!mounted) return;
-
-      final List<ConsultationChatMessageModel> allParsedMessages = [];
-
-      for (int i = 0; i < filteredCons.length; i++) {
-        final c = filteredCons[i];
-        final resp = responses[i];
-
-        if (resp.statusCode >= 200 && resp.statusCode < 300) {
-          final parsed = _consultationService.parseMessages(resp.body);
-
-          // Inject initial message if not empty
-          if (c.message.isNotEmpty) {
-            final isGeneralCS =
-                c.propertyId == null && c.topic == 'Konsultasi umum';
-            final initialMessage = isGeneralCS
-                ? ConsultationChatMessageModel(
-                    id: 0,
-                    consultationId: c.id,
-                    senderUserId: c.processedByUserId ?? 0,
-                    senderName: c.processedByName ?? 'Staf Pemasaran',
-                    senderRole: 'staf',
-                    messageType: 'text',
-                    message: c.message,
-                    mediaUrl: null,
-                    mediaName: null,
-                    mediaMime: null,
-                    createdAt: c.createdAt ?? '',
-                    readAt: null,
-                  )
-                : ConsultationChatMessageModel(
-                    id: 0,
-                    consultationId: c.id,
-                    senderUserId: c.buyerUserId,
-                    senderName: c.buyerName,
-                    senderRole: 'pembeli',
-                    messageType: 'text',
-                    message: c.message,
-                    mediaUrl: null,
-                    mediaName: null,
-                    mediaMime: null,
-                    createdAt: c.createdAt ?? '',
-                    readAt: null,
-                  );
-
-            if (parsed.isEmpty || parsed.first.message != c.message) {
-              allParsedMessages.add(initialMessage);
-            }
-          }
-          allParsedMessages.addAll(parsed);
-        }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        setState(() {
+          _chatErrorMessage = _consultationService.parseMessage(response.body);
+          _isLoadingMessages = false;
+        });
+        return;
       }
 
-      // Sort chronologically by createdAt
-      allParsedMessages.sort((a, b) {
+      final parsed = _consultationService.parseMessages(response.body);
+      parsed.sort((a, b) {
         final timeA =
             DateTime.tryParse(a.createdAt ?? '') ??
             DateTime.fromMillisecondsSinceEpoch(0);
@@ -193,10 +140,10 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
       });
 
       setState(() {
-        _messages = allParsedMessages;
+        _messages = parsed;
         _isLoadingMessages = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _chatErrorMessage = 'Terjadi kesalahan saat memuat pesan chat';
@@ -307,9 +254,10 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
 
     setState(() => _isUploadingMedia = true);
     final response = await _consultationService.sendConsultationMedia(
-      consultationId: _activeSendConsultationId,
+      consultationId: _replyingTo?.consultationId ?? _activeSendConsultationId,
       mediaFile: picked,
       message: _chatController.text.trim(),
+      replyToMessageId: _replyingTo?.id,
     );
     if (!mounted) return;
     setState(() => _isUploadingMedia = false);
@@ -324,6 +272,7 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
     }
 
     _chatController.clear();
+    setState(() => _replyingTo = null);
     await _loadMessages();
   }
 
@@ -378,9 +327,10 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
 
     setState(() => _isUploadingMedia = true);
     final response = await _consultationService.sendConsultationPickedFile(
-      consultationId: _activeSendConsultationId,
+      consultationId: _replyingTo?.consultationId ?? _activeSendConsultationId,
       file: file,
       message: _chatController.text.trim(),
+      replyToMessageId: _replyingTo?.id,
     );
     if (!mounted || !context.mounted) return;
     setState(() => _isUploadingMedia = false);
@@ -395,39 +345,19 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
     }
 
     _chatController.clear();
+    setState(() => _replyingTo = null);
     await _loadMessages();
   }
 
   Future<void> _sendMessage() async {
     final text = _chatController.text.trim();
     if (text.isEmpty || _isSendingMessage) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('Kirim Pesan?'),
-        content: const Text(
-          'Pesan akan dikirim ke lawan percakapan. Lanjutkan?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Kirim'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
 
     setState(() => _isSendingMessage = true);
     final response = await _consultationService.sendConsultationMessage(
-      consultationId: _activeSendConsultationId,
+      consultationId: _replyingTo?.consultationId ?? _activeSendConsultationId,
       message: text,
+      replyToMessageId: _replyingTo?.id,
     );
     if (!mounted) return;
 
@@ -442,8 +372,73 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
     }
 
     _chatController.clear();
-    setState(() => _isSendingMessage = false);
+    setState(() {
+      _isSendingMessage = false;
+      _replyingTo = null;
+    });
     await _loadMessages();
+  }
+
+  Future<void> _downloadMessageMedia(
+    ConsultationChatMessageModel message,
+  ) async {
+    final mediaUrl = message.mediaUrl ?? '';
+    if (mediaUrl.startsWith('http')) {
+      final launched = await launchUrl(
+        Uri.parse(mediaUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka lampiran.')),
+        );
+      }
+      return;
+    }
+
+    setState(() => _downloadingMediaMessageId = message.id);
+    final response = await _consultationService.downloadConsultationMedia(
+      consultationId: message.consultationId,
+      messageId: message.id,
+    );
+    if (!mounted) return;
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      setState(() => _downloadingMediaMessageId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_consultationService.parseMessage(response.body)),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final rawName = message.mediaName?.trim();
+      final fileName = (rawName == null || rawName.isEmpty)
+          ? 'lampiran'
+          : rawName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      await downloadFile(
+        bytes: response.bodyBytes,
+        fileName: fileName,
+        mimeType: message.mediaMime ?? 'application/octet-stream',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lampiran berhasil diunduh.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengunduh lampiran: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _downloadingMediaMessageId = null);
+    }
+  }
+
+  void _cancelReply() {
+    setState(() => _replyingTo = null);
   }
 
   Future<void> _openWhatsApp(ConsultationRequestModel consultation) async {
@@ -687,6 +682,40 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.openChatRoom) {
+      if (_isLoading) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFF5E3CF),
+          appBar: AppBar(
+            title: const Text('Chat Konsultasi'),
+            backgroundColor: const Color(0xFFF5E3CF),
+          ),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
+
+      final consultation = _consultation;
+      if (consultation == null) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFF5E3CF),
+          appBar: AppBar(
+            title: const Text('Chat Konsultasi'),
+            backgroundColor: const Color(0xFFF5E3CF),
+          ),
+          body: _MessageState(
+            title: 'Room chat tidak dapat dibuka',
+            message: _errorMessage ?? 'Data percakapan tidak tersedia.',
+            onRetry: _loadConsultation,
+          ),
+        );
+      }
+
+      return Scaffold(
+        backgroundColor: const Color(0xFFF5E3CF),
+        body: _buildChatRoom(consultation),
+      );
+    }
+
     final consultation = _consultation;
     final chatEnabled =
         consultation != null &&
@@ -728,17 +757,12 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
   }
 
   Widget _buildChatRoom(ConsultationRequestModel consultation) {
+    final isLaptop = MediaQuery.sizeOf(context).width >= 900;
     return SafeArea(
       child: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFB16B33), Color(0xFF8F4E1E)],
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFE8D8C7)),
         child: Column(
           children: [
             _ChatHeader(
@@ -746,34 +770,44 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
               subtitle: _currentUserRole == UserRoles.pembeli
                   ? 'Customer Service'
                   : 'Calon Pembeli',
-              onBack: () => Navigator.maybePop(context),
-              trailing:
-                  (_currentUserRole == 'staf' || _currentUserRole == 'admin') &&
-                      consultation.status != 'resolved' &&
-                      consultation.status != 'rejected'
-                  ? IconButton(
-                      icon: const Icon(
-                        Icons.done_all_rounded,
-                        color: Color(0xFFFFF7ED),
-                      ),
-                      tooltip: 'Tandai Selesai / Edit Catatan',
-                      onPressed: () => _showStatusUpdateDialog(consultation),
-                    )
-                  : null,
+              onBack: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                } else if (_currentUserRole == UserRoles.pembeli) {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/buyer-consultation-requests',
+                    (route) => false,
+                  );
+                } else {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/manage-consultations',
+                    (route) => false,
+                  );
+                }
+              },
             ),
             Expanded(
               child: RefreshIndicator(
+                color: const Color(0xFF241D17),
+                backgroundColor: Colors.white,
                 onRefresh: _loadMessages,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                  padding: EdgeInsets.fromLTRB(
+                    isLaptop ? 36 : 18,
+                    12,
+                    isLaptop ? 36 : 18,
+                    14,
+                  ),
                   children: [
                     if (_isLoadingMessages)
                       const Padding(
                         padding: EdgeInsets.only(top: 80),
                         child: Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFFFFF7ED),
+                            color: Color(0xFF241D17),
                           ),
                         ),
                       )
@@ -795,9 +829,11 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
               controller: _chatController,
               isSending: _isSendingMessage,
               isUploading: _isUploadingMedia,
+              replyingTo: _replyingTo,
               onAttach: _showAttachmentSheet,
               onCamera: _pickAndSendImage,
               onSend: _sendMessage,
+              onCancelReply: _cancelReply,
             ),
           ],
         ),
@@ -1070,6 +1106,16 @@ class _ConsultationDetailPageState extends State<ConsultationDetailPage> {
           message: message,
           mine: message.senderUserId == _currentUserId,
           formatTime: _formatChatTime,
+          onSwipeToReply: () {
+            if (message.id <= 0 ||
+                message.messageType == 'deleted' ||
+                message.deletedAt != null) {
+              return;
+            }
+            setState(() => _replyingTo = message);
+          },
+          onOpenMedia: () => _downloadMessageMedia(message),
+          isDownloadingMedia: _downloadingMediaMessageId == message.id,
         ),
       );
     }
@@ -1103,19 +1149,21 @@ class _ChatDateDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLaptop = MediaQuery.sizeOf(context).width >= 900;
     return Center(
       child: Container(
         margin: const EdgeInsets.only(top: 8, bottom: 3),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: Colors.white.withValues(alpha: 0.82),
+          border: Border.all(color: const Color(0xFFEAD8C4)),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFFFFF7ED),
-            fontSize: 8,
+          style: TextStyle(
+            color: Color(0xFF201A15),
+            fontSize: isLaptop ? 12 : 10,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -1128,37 +1176,44 @@ class _ChatHeader extends StatelessWidget {
   final String name;
   final String subtitle;
   final VoidCallback onBack;
-  final Widget? trailing;
 
   const _ChatHeader({
     required this.name,
     required this.subtitle,
     required this.onBack,
-    this.trailing,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 62,
+    final isLaptop = MediaQuery.sizeOf(context).width >= 900;
+    return Container(
+      height: isLaptop ? 76 : 68,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF5C1E04), Color(0xFF8F4E1E)],
+        ),
+        border: Border(bottom: BorderSide(color: Color(0xFF4A1704))),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
           children: [
             IconButton(
               onPressed: onBack,
               padding: EdgeInsets.zero,
-              iconSize: 20,
-              color: const Color(0xFFFFF7ED),
-              icon: const Icon(Icons.arrow_back_rounded),
+              iconSize: 24,
+              color: Colors.white,
+              icon: const Icon(Icons.chevron_left_rounded),
             ),
             CircleAvatar(
               radius: 18,
-              backgroundColor: const Color(0xFFE0A05D),
+              backgroundColor: const Color(0xFFFFF3E6),
               child: Text(
                 name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Color(0xFF74401F),
                   fontSize: 14,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1174,9 +1229,9 @@ class _ChatHeader extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFFFFF7ED),
-                      fontSize: 14,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isLaptop ? 17 : 14,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -1184,15 +1239,14 @@ class _ChatHeader extends StatelessWidget {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: const Color(0xFFFFF7ED).withValues(alpha: 0.65),
-                      fontSize: 10,
+                      color: Color(0xFFE8D6C7),
+                      fontSize: isLaptop ? 12 : 10,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
-            ?trailing,
           ],
         ),
       ),
@@ -1209,26 +1263,27 @@ class _ChatEmptyState extends StatelessWidget {
       margin: const EdgeInsets.only(top: 40),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: Colors.white.withValues(alpha: 0.85),
+        border: Border.all(color: const Color(0xFFEAD8C4)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: const Column(
         children: [
-          Icon(Icons.forum_rounded, size: 30, color: Color(0xFFFFF7ED)),
+          Icon(Icons.forum_rounded, size: 30, color: Color(0xFF201A15)),
           SizedBox(height: 6),
           Text(
             'Room chat aktif',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              color: Color(0xFFFFF7ED),
+              color: Color(0xFF201A15),
             ),
           ),
           SizedBox(height: 4),
           Text(
             'Mulai percakapan dengan mengirim pesan pertama.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFFFF1DE), fontSize: 9),
+            style: TextStyle(color: Color(0xFF62564C), fontSize: 9),
           ),
         ],
       ),
@@ -1240,136 +1295,207 @@ class _ChatInputBar extends StatelessWidget {
   final TextEditingController controller;
   final bool isSending;
   final bool isUploading;
+  final ConsultationChatMessageModel? replyingTo;
   final VoidCallback onAttach;
   final VoidCallback onCamera;
   final VoidCallback onSend;
+  final VoidCallback onCancelReply;
 
   const _ChatInputBar({
     required this.controller,
     required this.isSending,
     required this.isUploading,
+    required this.replyingTo,
     required this.onAttach,
     required this.onCamera,
     required this.onSend,
+    required this.onCancelReply,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isLaptop = MediaQuery.sizeOf(context).width >= 900;
     return Container(
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      padding: const EdgeInsets.fromLTRB(10, 7, 7, 7),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
-        borderRadius: BorderRadius.circular(30),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFEAD8C4)),
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Attachment (file)
-          InkWell(
-            onTap: isUploading ? null : onAttach,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 34,
-              height: 34,
+          if (replyingTo != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.fromLTRB(10, 7, 4, 7),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFD9C5AF)),
+                color: const Color(0xFFFFF5EB),
+                borderRadius: BorderRadius.circular(16),
+                border: const Border(
+                  left: BorderSide(color: Color(0xFF713D1D), width: 3),
+                ),
               ),
-              child: isUploading
-                  ? const Center(
-                      child: SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
-                          color: Color(0xFF8F4E1E),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Membalas ${replyingTo!.senderName}',
+                          style: const TextStyle(
+                            color: Color(0xFF211A15),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    )
-                  : const Icon(
-                      Icons.attach_file_rounded,
-                      color: Color(0xFF8F4E1E),
-                      size: 18,
+                        const SizedBox(height: 2),
+                        Text(
+                          replyingTo!.message.trim().isEmpty
+                              ? (replyingTo!.mediaName ?? 'Lampiran')
+                              : replyingTo!.message,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF62564C),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Batal',
+                    onPressed: onCancelReply,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    color: const Color(0xFF211A15),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-
-          // Message input
-          Expanded(
-            child: TextField(
-              controller: controller,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.newline,
-              style: const TextStyle(color: Color(0xFF4E3B2C), fontSize: 14),
-              cursorColor: const Color(0xFF8F4E1E),
-              decoration: InputDecoration(
-                hintText: 'Tulis pesan... ',
-                hintStyle: TextStyle(
-                  color: const Color(0xFF8F4E1E).withValues(alpha: 0.45),
-                  fontSize: 14,
+          Row(
+            children: [
+              // Attachment (file)
+              InkWell(
+                onTap: isUploading ? null : onAttach,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFD9C5AF)),
+                  ),
+                  child: isUploading
+                      ? const Center(
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.5,
+                              color: Color(0xFF211A15),
+                            ),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.attach_file_rounded,
+                          color: Color(0xFF211A15),
+                          size: 18,
+                        ),
                 ),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+              ),
+              const SizedBox(width: 8),
+
+              // Message input
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.newline,
+                  style: TextStyle(
+                    color: Color(0xFF171411),
+                    fontSize: isLaptop ? 16 : 14,
+                  ),
+                  cursorColor: const Color(0xFF211A15),
+                  decoration: InputDecoration(
+                    hintText: 'Ketik pesan...',
+                    hintStyle: TextStyle(
+                      color: const Color(0xFF8A8178),
+                      fontSize: isLaptop ? 16 : 14,
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    border: InputBorder.none,
+                  ),
                 ),
-                border: InputBorder.none,
               ),
-            ),
-          ),
 
-          const SizedBox(width: 8),
+              const SizedBox(width: 8),
 
-          // Camera
-          InkWell(
-            onTap: isUploading ? null : onCamera,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+              // Camera
+              InkWell(
+                onTap: isUploading ? null : onCamera,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Color(0xFF211A15),
+                    size: 18,
+                  ),
+                ),
               ),
-              child: const Icon(
-                Icons.camera_alt_rounded,
-                color: Color(0xFF8F4E1E),
-                size: 18,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
+              const SizedBox(width: 8),
 
-          // Send
-          InkWell(
-            onTap: isSending ? null : onSend,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: Color(0xFF8F4E1E),
-                shape: BoxShape.circle,
-              ),
-              child: isSending
-                  ? const Center(
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
+              // Send
+              InkWell(
+                onTap: isSending ? null : onSend,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF211A15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: isSending
+                      ? const Center(
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.5,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.send_rounded,
                           color: Colors.white,
+                          size: 18,
                         ),
-                      ),
-                    )
-                  : const Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-            ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1418,89 +1544,156 @@ class _ChatBubble extends StatelessWidget {
   final ConsultationChatMessageModel message;
   final bool mine;
   final String Function(String?) formatTime;
+  final VoidCallback onSwipeToReply;
+  final VoidCallback onOpenMedia;
+  final bool isDownloadingMedia;
 
   const _ChatBubble({
     required this.message,
     required this.mine,
     required this.formatTime,
+    required this.onSwipeToReply,
+    required this.onOpenMedia,
+    required this.isDownloadingMedia,
   });
+
+  Widget _replySwipeBackground(Alignment alignment) {
+    return Container(
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: const Icon(
+        Icons.reply_rounded,
+        color: Color(0xFF74401F),
+        size: 22,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width > 420
-              ? 190
-              : MediaQuery.sizeOf(context).width * 0.58,
+    final width = MediaQuery.sizeOf(context).width;
+    final isDeleted =
+        message.deletedAt != null || message.messageType == 'deleted';
+    final textSize = width >= 1200
+        ? 18.0
+        : width >= 900
+        ? 16.0
+        : width >= 600
+        ? 15.0
+        : 14.0;
+
+    final bubble = Container(
+      constraints: BoxConstraints(
+        maxWidth: width >= 1200
+            ? 680
+            : width >= 900
+            ? 620
+            : width >= 640
+            ? 520
+            : width * 0.82,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      decoration: BoxDecoration(
+        color: mine ? const Color(0xFFF5DCC6) : Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(20),
+          topRight: const Radius.circular(20),
+          bottomLeft: Radius.circular(mine ? 20 : 6),
+          bottomRight: Radius.circular(mine ? 6 : 20),
         ),
-        margin: const EdgeInsets.only(top: 7),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-        decoration: BoxDecoration(
-          color: mine
-              ? const Color(0xFFFFF7ED)
-              : Colors.white.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(13),
-            topRight: const Radius.circular(13),
-            bottomLeft: mine ? const Radius.circular(13) : Radius.zero,
-            bottomRight: mine ? Radius.zero : const Radius.circular(13),
+        border: Border.all(
+          color: mine ? const Color(0xFFE7C49F) : const Color(0xFFE7DFD7),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x18000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (message.message.isNotEmpty)
             Text(
               message.message,
               style: TextStyle(
-                color: mine ? const Color(0xFF4E3B2C) : const Color(0xFFFFF7ED),
-                height: 1.3,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
+                color: const Color(0xFF171411),
+                height: 1.35,
+                fontSize: textSize,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            if ((message.mediaUrl ?? '').isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _ChatMediaPreview(message: message),
-            ],
-            const SizedBox(height: 5),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  formatTime(message.createdAt),
-                  style: TextStyle(
-                    color: mine
-                        ? const Color(0xFF9E8263)
-                        : const Color(0xFFFFF7ED).withValues(alpha: 0.65),
-                    fontSize: 8,
-                  ),
-                ),
-                if (mine) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    message.readAt == null
-                        ? Icons.done_rounded
-                        : Icons.done_all_rounded,
-                    size: 14,
-                    color: message.readAt == null
-                        ? const Color(0xFFBBA080)
-                        : const Color(0xFF5AA87A),
-                  ),
-                ],
-              ],
+          if ((message.mediaUrl ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _ChatMediaPreview(
+              message: message,
+              onTap: onOpenMedia,
+              isDownloading: isDownloadingMedia,
             ),
           ],
-        ),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (message.editedAt != null) ...[
+                const Text(
+                  'Diedit',
+                  style: TextStyle(color: Color(0xFF75685D), fontSize: 9),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                formatTime(message.createdAt),
+                style: const TextStyle(color: Color(0xFF75685D), fontSize: 10),
+              ),
+              if (isDownloadingMedia)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.8,
+                    color: Color(0xFF74401F),
+                  ),
+                )
+              else if (mine) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  message.readAt == null
+                      ? Icons.done_rounded
+                      : Icons.done_all_rounded,
+                  size: 14,
+                  color: const Color(0xFF201A15),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Dismissible(
+        key: ValueKey('consultation-message-${message.id}'),
+        direction: isDeleted
+            ? DismissDirection.none
+            : DismissDirection.horizontal,
+        dismissThresholds: const {
+          DismissDirection.startToEnd: 0.2,
+          DismissDirection.endToStart: 0.2,
+        },
+        resizeDuration: null,
+        background: _replySwipeBackground(Alignment.centerLeft),
+        secondaryBackground: _replySwipeBackground(Alignment.centerRight),
+        confirmDismiss: (_) async {
+          onSwipeToReply();
+          return false;
+        },
+        child: bubble,
       ),
     );
   }
@@ -1508,13 +1701,30 @@ class _ChatBubble extends StatelessWidget {
 
 class _ChatMediaPreview extends StatelessWidget {
   final ConsultationChatMessageModel message;
+  final VoidCallback onTap;
+  final bool isDownloading;
 
-  const _ChatMediaPreview({required this.message});
+  const _ChatMediaPreview({
+    required this.message,
+    required this.onTap,
+    required this.isDownloading,
+  });
 
   String get _url {
     final url = message.mediaUrl ?? '';
     if (url.startsWith('http')) return url;
     return '${AuthService.serverBaseUrl}$url';
+  }
+
+  Map<String, String> get _headers {
+    final url = Uri.tryParse(_url);
+    final baseUrl = Uri.tryParse(AuthService.serverBaseUrl);
+    if (url == null || baseUrl == null || url.origin != baseUrl.origin) {
+      return const {};
+    }
+
+    final token = AuthService().getSession()?['token']?.toString() ?? '';
+    return token.isEmpty ? const {} : {'Authorization': 'Bearer $token'};
   }
 
   @override
@@ -1524,6 +1734,7 @@ class _ChatMediaPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Image.network(
           _url,
+          headers: _headers,
           width: 220,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const _MediaFallback(
@@ -1535,14 +1746,17 @@ class _ChatMediaPreview extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: () =>
-          launchUrl(Uri.parse(_url), mode: LaunchMode.externalApplication),
+      onTap: isDownloading ? null : onTap,
       borderRadius: BorderRadius.circular(12),
       child: _MediaFallback(
-        icon: message.messageType == 'audio'
+        icon: isDownloading
+            ? Icons.downloading_rounded
+            : message.messageType == 'audio'
             ? Icons.keyboard_voice_rounded
             : Icons.insert_drive_file_rounded,
-        label: message.mediaName ?? 'Lampiran',
+        label: isDownloading
+            ? 'Mengunduh...'
+            : '${message.mediaName ?? 'Lampiran'} · Unduh',
       ),
     );
   }

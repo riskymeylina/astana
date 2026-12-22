@@ -194,13 +194,12 @@ class PurchaseService {
 
   List<PurchaseOrderModel> parseOrders(String body) {
     final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic>) return const [];
-
-    final raw = decoded['purchases'];
-    if (raw is! List) return const [];
+    if (decoded is! Map<String, dynamic> || decoded['purchases'] is! List) {
+      throw const FormatException('Data status pemesanan tidak valid');
+    }
 
     final orders = <PurchaseOrderModel>[];
-    for (final item in raw.whereType<Map>()) {
+    for (final item in (decoded['purchases'] as List).whereType<Map>()) {
       try {
         orders.add(
           PurchaseOrderModel.fromJson(Map<String, dynamic>.from(item)),

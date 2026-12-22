@@ -170,6 +170,7 @@ class ConsultationService {
   Future<ApiResponse> sendConsultationMessage({
     required int consultationId,
     required String message,
+    int? replyToMessageId,
   }) async {
     final token = _getToken();
     if (token == null) {
@@ -180,7 +181,10 @@ class ConsultationService {
       final response = await http.post(
         Uri.parse('$_apiBaseUrl/$consultationId/messages'),
         headers: _headers(token),
-        body: jsonEncode({'message': message}),
+        body: jsonEncode({
+          'message': message,
+          'replyToMessageId': replyToMessageId,
+        }),
       );
       return ApiResponse(statusCode: response.statusCode, body: response.body);
     } catch (_) {
@@ -188,10 +192,30 @@ class ConsultationService {
     }
   }
 
+  Future<http.Response> downloadConsultationMedia({
+    required int consultationId,
+    required int messageId,
+  }) async {
+    final token = _getToken();
+    if (token == null) {
+      return http.Response(_unauthorizedResponse().body, 401);
+    }
+
+    try {
+      return await http.get(
+        Uri.parse('$_apiBaseUrl/$consultationId/messages/$messageId/media'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+    } catch (_) {
+      return http.Response(_networkErrorResponse().body, 500);
+    }
+  }
+
   Future<ApiResponse> sendConsultationMedia({
     required int consultationId,
     required XFile mediaFile,
     String? message,
+    int? replyToMessageId,
   }) async {
     final token = _getToken();
     if (token == null) {
@@ -216,6 +240,7 @@ class ConsultationService {
       final request = http.MultipartRequest('POST', uri)
         ..headers['Authorization'] = 'Bearer $token'
         ..fields['message'] = message ?? ''
+        ..fields['replyToMessageId'] = replyToMessageId?.toString() ?? ''
         ..files.add(file);
 
       final streamed = await request.send();
@@ -230,6 +255,7 @@ class ConsultationService {
     required int consultationId,
     required PlatformFile file,
     String? message,
+    int? replyToMessageId,
   }) async {
     final token = _getToken();
     if (token == null) {
@@ -248,6 +274,7 @@ class ConsultationService {
       final request = http.MultipartRequest('POST', uri)
         ..headers['Authorization'] = 'Bearer $token'
         ..fields['message'] = message ?? ''
+        ..fields['replyToMessageId'] = replyToMessageId?.toString() ?? ''
         ..files.add(multipart);
 
       final streamed = await request.send();

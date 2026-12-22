@@ -10,6 +10,7 @@
     "migrate": "npm run db:ensure && node src/scripts/migrate.js",
     "migrate:fresh": "node src/scripts/migrateFresh.js",
     "migrate:status": "node src/scripts/migrationStatus.js",
+    "db:normalize-demo-transactions": "node src/scripts/normalizeDemoTransactions.js",
     "seed": "node src/scripts/seed.js",
     "consultations:reset": "node src/scripts/resetConsultations.js"
   },
@@ -20,6 +21,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "google-auth-library": "^11.4.1",
     "jsonwebtoken": "^9.0.2",
     "mdns-resolver": "^1.1.0",
     "multer": "^1.4.5-lts.2",

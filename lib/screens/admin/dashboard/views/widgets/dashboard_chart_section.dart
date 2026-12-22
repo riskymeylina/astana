@@ -82,22 +82,24 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
   @override
   Widget build(BuildContext context) {
     final data = _getMonthlyData();
-    final labels = data.keys.toList();
-    labels.sort((a, b) {
-      try {
-        final dta = DateFormat('MMM yy', 'id_ID').parse(a);
-        final dtb = DateFormat('MMM yy', 'id_ID').parse(b);
-        return dta.compareTo(dtb);
-      } catch (_) {
-        return 0;
-      }
+    final now = DateTime.now();
+    final periodCount = switch (_selectedPeriod) {
+      '1 Bulan' => 1,
+      '3 Bulan' => 3,
+      '6 Bulan' => 6,
+      '1 Tahun' => 12,
+      _ => data.keys.isEmpty ? 6 : data.length.clamp(6, 12),
+    };
+    final labels = List.generate(periodCount, (index) {
+      final month = DateTime(
+        now.year,
+        now.month - (periodCount - 1 - index),
+        1,
+      );
+      return DateFormat('MMM yy', 'id_ID').format(month);
     });
-
-    final values = labels.map((l) => data[l]!).toList();
-    if (labels.isEmpty) {
-      labels.add(DateFormat('MMM yy', 'id_ID').format(DateTime.now()));
-      values.add(0);
-    }
+    final values = labels.map((label) => data[label] ?? 0).toList();
+    final hasSales = values.any((value) => value > 0);
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -170,23 +172,42 @@ class _DashboardChartSectionState extends State<DashboardChartSection> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : CustomPaint(
-                    size: const Size(double.infinity, double.infinity),
-                    painter: _RealLineChartPainter(values: values),
+                : Stack(
+                    children: [
+                      CustomPaint(
+                        size: const Size(double.infinity, double.infinity),
+                        painter: _RealLineChartPainter(values: values),
+                      ),
+                      if (!hasSales)
+                        const Center(
+                          child: Text(
+                            'Belum ada penjualan pada periode ini',
+                            style: TextStyle(
+                              color: Color(0xFF9A8070),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: labels
-                .map(
-                  (l) => Text(
-                    l,
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+          if (labels.isNotEmpty)
+            Row(
+              children: labels.map((label) {
+                return Expanded(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF9A8070),
+                      fontSize: 10,
+                    ),
                   ),
-                )
-                .toList(),
-          ),
+                );
+              }).toList(),
+            ),
         ],
       ),
     );
@@ -202,8 +223,21 @@ class _RealLineChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
 
+    final plotRect = Rect.fromLTWH(0, 8, size.width, size.height - 16);
+    final gridPaint = Paint()
+      ..color = const Color(0xFFEDE5DD)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 4; i++) {
+      final y = plotRect.top + (plotRect.height * i / 4);
+      canvas.drawLine(
+        Offset(plotRect.left, y),
+        Offset(plotRect.right, y),
+        gridPaint,
+      );
+    }
+
     final paint = Paint()
-      ..color = const Color(0xFFCC7A2E)
+      ..color = const Color(0xFF8B4F2A)
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
 
@@ -212,50 +246,58 @@ class _RealLineChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          const Color(0xFFCC7A2E).withValues(alpha: 0.3),
-          const Color(0xFFCC7A2E).withValues(alpha: 0.0),
+          const Color(0xFF8B4F2A).withValues(alpha: 0.22),
+          const Color(0xFF8B4F2A).withValues(alpha: 0.01),
         ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ).createShader(plotRect)
       ..style = PaintingStyle.fill;
 
     double maxVal = values.reduce((curr, next) => curr > next ? curr : next);
     if (maxVal == 0) maxVal = 1; // Prevent division by zero
 
-    final path = Path();
     final points = <Offset>[];
 
     for (int i = 0; i < values.length; i++) {
-      double x = values.length == 1
-          ? size.width / 2
-          : (i / (values.length - 1)) * size.width;
-      double y =
-          size.height -
-          ((values[i] / maxVal) *
-              size.height *
-              0.8); // Leave 20% padding at top
+      final x = values.length == 1
+          ? plotRect.center.dx
+          : plotRect.left + (i / (values.length - 1)) * plotRect.width;
+      final y =
+          plotRect.bottom - ((values[i] / maxVal) * plotRect.height * 0.82);
       points.add(Offset(x, y));
     }
 
-    path.moveTo(points[0].dx, points[0].dy);
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (int i = 1; i < points.length; i++) {
-      path.lineTo(points[i].dx, points[i].dy);
+      final previous = points[i - 1];
+      final current = points[i];
+      final controlX = (previous.dx + current.dx) / 2;
+      path.cubicTo(
+        controlX,
+        previous.dy,
+        controlX,
+        current.dy,
+        current.dx,
+        current.dy,
+      );
     }
 
     final fillPath = Path.from(path)
-      ..lineTo(points.last.dx, size.height)
-      ..lineTo(points.first.dx, size.height)
+      ..lineTo(points.last.dx, plotRect.bottom)
+      ..lineTo(points.first.dx, plotRect.bottom)
       ..close();
 
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, paint);
 
     final dotPaint = Paint()
-      ..color = const Color(0xFFCC7A2E)
+      ..color = const Color(0xFF8B4F2A)
       ..style = PaintingStyle.fill;
 
     for (var point in points) {
-      canvas.drawCircle(point, 5, dotPaint);
-      canvas.drawCircle(point, 3, Paint()..color = Colors.white);
+      if (values[points.indexOf(point)] > 0) {
+        canvas.drawCircle(point, 5, dotPaint);
+        canvas.drawCircle(point, 2.5, Paint()..color = Colors.white);
+      }
     }
   }
 

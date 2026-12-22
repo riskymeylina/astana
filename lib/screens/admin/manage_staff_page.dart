@@ -18,13 +18,13 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
   bool _loading = true;
   String? _error;
 
-  final TextEditingController _searchController = TextEditingController();
-  final String _selectedStatus = 'Semua Status';
   final int _currentPage = 1;
   final int _itemsPerPage = 10;
+  int? _selectedStaffId;
 
   static const _border = Color(0xFFE7CCAE);
   static const _brown = Color(0xFF7A4F2D);
+  static const _gold = Color(0xFFC78928);
 
   @override
   void initState() {
@@ -34,7 +34,6 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
 
   @override
   void dispose() {
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -178,6 +177,108 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
     }
   }
 
+  Future<void> _showAddStaffDialog() async {
+    final nameController = TextEditingController();
+    final emailController = TextEditingController();
+    final phoneController = TextEditingController();
+    final passwordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFFFFF8F0),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Tambah Staf',
+          style: TextStyle(color: _brown, fontWeight: FontWeight.bold),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Nama wajib diisi'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: emailController,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  validator: (value) => value == null || !value.contains('@')
+                      ? 'Email tidak valid'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: phoneController,
+                  decoration: const InputDecoration(labelText: 'Nomor Telepon'),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Nomor telepon wajib diisi'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Kata Sandi'),
+                  validator: (value) => value == null || value.length < 6
+                      ? 'Minimal 6 karakter'
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _brown),
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Tambah'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+    setState(() => _loading = true);
+    final response = await _service.createStaff(
+      name: nameController.text.trim(),
+      email: emailController.text.trim(),
+      phone: phoneController.text.trim(),
+      password: passwordController.text,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          response.statusCode == 200 || response.statusCode == 201
+              ? 'Staf berhasil ditambahkan'
+              : _service.parseMessage(response.body),
+        ),
+        backgroundColor:
+            response.statusCode == 200 || response.statusCode == 201
+            ? _brown
+            : Colors.red,
+      ),
+    );
+    await _loadStaff();
+  }
+
   void _showEditStaffDialog(AdminUserModel user) {
     final nameController = TextEditingController(text: user.name);
     final emailController = TextEditingController(text: user.email);
@@ -314,20 +415,7 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _searchController.text.trim().toLowerCase();
-    final filteredUsers = _users.where((user) {
-      final matchesSearch =
-          user.name.toLowerCase().contains(query) ||
-          user.email.toLowerCase().contains(query) ||
-          (user.phone != null && user.phone!.toLowerCase().contains(query));
-
-      if (_selectedStatus == 'Aktif') {
-        return matchesSearch && user.isActive;
-      } else if (_selectedStatus == 'Nonaktif') {
-        return matchesSearch && !user.isActive;
-      }
-      return matchesSearch;
-    }).toList();
+    final filteredUsers = List<AdminUserModel>.from(_users);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F0),
@@ -343,6 +431,28 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
                 onPressed: _loadStaff,
                 tooltip: 'Muat ulang',
               ),
+              FilledButton.icon(
+                onPressed: _showAddStaffDialog,
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+                label: const Text('Tambah'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _gold,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _selectedStaffId == null
+                    ? null
+                    : () => _deleteStaff(_selectedStaffId!),
+                icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                label: const Text('Hapus'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red.shade700,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
             ],
           ),
           Expanded(
@@ -350,8 +460,9 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
                 ? _buildError()
-                : Column(
-                    children: [Expanded(child: _buildMainPanel(filteredUsers))],
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: _buildMainPanel(filteredUsers),
                   ),
           ),
         ],
@@ -364,96 +475,28 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
       margin: const EdgeInsets.fromLTRB(14, 14, 14, 18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF0DED0)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE7CCAE)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6F3212).withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: const Color(0xFF6F3212).withValues(alpha: 0.045),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 18, 16),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1E3),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(
-                    Icons.groups_2_rounded,
-                    color: _brown,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Daftar Staf',
-                        style: TextStyle(
-                          color: Color(0xFF35170A),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 3),
-                      Text(
-                        'Kelola akun dan akses staf perusahaan',
-                        style: TextStyle(
-                          color: Color(0xFF9A887D),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8F3EE),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '${filteredUsers.length} staf',
-                    style: const TextStyle(
-                      color: _brown,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1E7DE)),
-          Expanded(
-            child: filteredUsers.isEmpty
-                ? _buildEmpty()
-                : LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth >= 900) {
-                        return _buildDesktopTable(filteredUsers);
-                      } else {
-                        return _buildMobileList(filteredUsers);
-                      }
-                    },
-                  ),
-          ),
-        ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: filteredUsers.isEmpty
+            ? _buildEmpty()
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth >= 900) {
+                    return _buildDesktopTable(filteredUsers);
+                  }
+                  return _buildMobileList(filteredUsers);
+                },
+              ),
       ),
     );
   }
@@ -479,14 +522,14 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
           TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFFFF7EF)),
+            decoration: const BoxDecoration(color: Color(0xFF7A4F2D)),
             children: [
               _buildTableHeader('Staf'),
               _buildTableHeader('Kontak'),
               _buildTableHeader('Status'),
               _buildTableHeader('Role'),
               _buildTableHeader('Tanggal Bergabung'),
-              _buildTableHeader('Aksi', align: Alignment.center),
+              const SizedBox.shrink(),
             ],
           ),
           ...paginatedUsers.asMap().entries.map((entry) {
@@ -496,7 +539,9 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
             final roleLabel = _getStaffRoleLabel(user.email, user.role);
             return TableRow(
               decoration: BoxDecoration(
-                color: index.isEven ? Colors.white : const Color(0xFFFFFCF8),
+                color: _selectedStaffId == user.id
+                    ? const Color(0xFFFFF1E6)
+                    : (index.isEven ? Colors.white : const Color(0xFFFFFCF8)),
                 border: const Border(
                   bottom: BorderSide(color: Color(0xFFF0E8E1)),
                 ),
@@ -507,77 +552,84 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
                     horizontal: 20,
                     vertical: 18,
                   ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: const Color(0xFFFFF0DD),
-                        child: Text(
-                          user.name.isNotEmpty
-                              ? user.name[0].toUpperCase()
-                              : '?',
-                          style: const TextStyle(
-                            color: _brown,
-                            fontWeight: FontWeight.bold,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedStaffId = user.id),
+                    onLongPress: () =>
+                        setState(() => _selectedStaffId = user.id),
+                    onSecondaryTap: () =>
+                        setState(() => _selectedStaffId = user.id),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: const Color(0xFFFFF0DD),
+                          child: Text(
+                            user.name.isNotEmpty
+                                ? user.name[0].toUpperCase()
+                                : '?',
+                            style: const TextStyle(
+                              color: _brown,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    user.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                      color: Colors.black87,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (user.role.toLowerCase() == 'admin') ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE6F4EA),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'Admin',
-                                      style: TextStyle(
-                                        fontSize: 9,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      user.name,
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF137333),
+                                        fontSize: 14,
+                                        color: Colors.black87,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (user.role.toLowerCase() == 'admin') ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE6F4EA),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Admin',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF137333),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                            if (sub.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                sub,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
                               ),
+                              if (sub.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  sub,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 Padding(
@@ -705,23 +757,6 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: Colors.red,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Hapus Akun',
-                            style: TextStyle(color: Colors.red),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -743,7 +778,7 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
         text,
         style: const TextStyle(
           fontWeight: FontWeight.bold,
-          color: Color(0xFF8A4B2A),
+          color: Colors.white,
           fontSize: 12,
           letterSpacing: 0.2,
         ),
@@ -760,112 +795,112 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
     );
 
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       itemCount: paginatedUsers.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) {
         final user = paginatedUsers[i];
         final sub = _getStaffSubtitle(user.email);
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _border),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: const Color(0xFFFFF0DD),
-                child: Text(
-                  user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                  style: const TextStyle(
-                    color: _brown,
-                    fontWeight: FontWeight.bold,
+        return GestureDetector(
+          onLongPress: () => setState(() => _selectedStaffId = user.id),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _selectedStaffId == user.id
+                  ? const Color(0xFFFFF1E6)
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _selectedStaffId == user.id ? _brown : _border,
+              ),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: const Color(0xFFFFF0DD),
+                  child: Text(
+                    user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                    style: const TextStyle(
+                      color: _brown,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            user.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                            overflow: TextOverflow.ellipsis,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              user.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _StatusChip(isActive: user.isActive),
+                        ],
+                      ),
+                      if (sub.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          sub,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        _StatusChip(isActive: user.isActive),
                       ],
-                    ),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
-                        sub,
+                        user.email,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
                         ),
                       ),
+                      if (user.phone != null && user.phone!.isNotEmpty)
+                        Text(
+                          user.phone!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
                     ],
-                    const SizedBox(height: 4),
-                    Text(
-                      user.email,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    if (user.phone != null && user.phone!.isNotEmpty)
-                      Text(
-                        user.phone!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert_rounded, color: Colors.grey),
+                  onSelected: (val) {
+                    if (val == 'edit') _showEditStaffDialog(user);
+                  },
+                  itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: Colors.blue,
+                          ),
+                          SizedBox(width: 8),
+                          Text('Ubah Data'),
+                        ],
                       ),
+                    ),
                   ],
                 ),
-              ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert_rounded, color: Colors.grey),
-                onSelected: (val) {
-                  if (val == 'edit') {
-                    _showEditStaffDialog(user);
-                  } else if (val == 'delete') {
-                    _deleteStaff(user.id);
-                  }
-                },
-                itemBuilder: (ctx) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined, size: 18, color: Colors.blue),
-                        SizedBox(width: 8),
-                        Text('Ubah Data'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                          color: Colors.red,
-                        ),
-                        SizedBox(width: 8),
-                        Text('Hapus Akun', style: TextStyle(color: Colors.red)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

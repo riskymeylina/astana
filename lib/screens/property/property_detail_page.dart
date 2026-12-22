@@ -190,8 +190,8 @@ class _PropertyDetailContent extends StatelessWidget {
                     child: IconButton(
                       onPressed: () => Navigator.pop(dialogContext),
                       icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 18,
+                        Icons.chevron_left_rounded,
+                        size: 22,
                         color: Color(0xFF1E2B5B),
                       ),
                     ),
@@ -370,7 +370,7 @@ class _PropertyDetailContent extends StatelessWidget {
                     top: 16,
                     left: 16,
                     child: _CircleButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
+                      icon: Icons.chevron_left_rounded,
                       onPressed: () => Navigator.pop(context),
                     ),
                   ),

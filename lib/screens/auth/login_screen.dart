@@ -7,6 +7,7 @@ import '../../services/auth_service.dart';
 import 'utils/auth_feedback.dart';
 import 'widgets/auth_field_label.dart';
 import 'widgets/auth_text_field.dart';
+import '../../widgets/google_auth_button.dart';
 import 'widgets/login_social_button.dart';
 import 'widgets/server_status_badge.dart';
 
@@ -145,28 +146,30 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _handleSocialLogin(String provider) async {
+  Future<void> _handleSocialLogin(String provider, [String? idToken]) async {
     final providerLower = provider.toLowerCase();
-    final defaultEmail = providerLower == 'google'
-        ? 'user.google@gmail.com'
-        : 'user.facebook@meta.com';
-    final defaultName = providerLower == 'google'
-        ? 'Google User'
-        : 'Facebook User';
-    final defaultProviderId = providerLower == 'google'
-        ? 'gid_${DateTime.now().millisecondsSinceEpoch}'
-        : 'fbid_${DateTime.now().millisecondsSinceEpoch}';
+    if (providerLower != 'google') {
+      showAuthSnackBar(
+        context,
+        'Login Facebook belum tersedia.',
+        isError: true,
+      );
+      return;
+    }
+    if (idToken == null || idToken.trim().isEmpty) {
+      showAuthSnackBar(
+        context,
+        'Google tidak mengembalikan token autentikasi.',
+        isError: true,
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
-    showAuthSnackBar(context, 'Menghubungkan ke $provider...');
+    showAuthSnackBar(context, 'Memverifikasi akun Google...');
 
     try {
-      final response = await _authService.socialLoginUser(
-        provider: providerLower,
-        email: defaultEmail,
-        name: defaultName,
-        providerId: defaultProviderId,
-      );
+      final response = await _authService.socialLoginUser(idToken: idToken);
 
       final dynamic decoded = () {
         try {
@@ -180,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
           : <String, dynamic>{};
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final userName = data['user']?['name'] ?? defaultName;
+        final userName = data['user']?['name'] ?? 'Pengguna';
         final userRole = (data['user']?['role'] ?? 'pembeli')
             .toString()
             .toLowerCase();
@@ -201,21 +204,29 @@ class _LoginScreenState extends State<LoginScreen> {
         }
 
         _isNavigating = true;
-        Navigator.pushReplacementNamed(context, '/home');
+        if (kIsWeb &&
+            (userRole == 'admin' ||
+                userRole == 'staf' ||
+                userRole == 'staff' ||
+                userRole == 'marketing')) {
+          Navigator.pushReplacementNamed(context, '/dashboard');
+        } else {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
       } else {
         if (!mounted) return;
         showAuthSnackBar(
           context,
-          data['message'] ?? 'Gagal login dengan $provider',
+          data['message'] ?? 'Gagal login dengan Google',
           isError: true,
         );
       }
     } catch (e, stackTrace) {
-      debugPrint('[AUTH_DEBUG] Catch error saat social login: $e\n$stackTrace');
+      debugPrint('[AUTH_DEBUG] Catch error saat login Google: $e\n$stackTrace');
       if (!mounted) return;
       showAuthSnackBar(
         context,
-        'Koneksi gagal. Pastikan backend Express berjalan',
+        'Koneksi gagal saat memverifikasi akun Google.',
         isError: true,
       );
     } finally {
@@ -287,7 +298,7 @@ class _DesktopLoginLayout extends StatelessWidget {
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final VoidCallback onLogin;
-  final Future<void> Function(String) onSocialLogin;
+  final Future<void> Function(String, [String?]) onSocialLogin;
   final VoidCallback onForgot;
   final VoidCallback onRegister;
   final bool isTablet;
@@ -573,7 +584,7 @@ class _RightFormPanel extends StatelessWidget {
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final VoidCallback onLogin;
-  final Future<void> Function(String) onSocialLogin;
+  final Future<void> Function(String, [String?]) onSocialLogin;
   final VoidCallback onForgot;
   final VoidCallback onRegister;
 
@@ -716,10 +727,15 @@ class _RightFormPanel extends StatelessWidget {
           // Social buttons
           Row(
             children: [
-              LoginSocialButton(
-                assetPath: 'assets/images/google.png',
-                label: 'Google',
-                onTap: () => onSocialLogin('Google'),
+              GoogleAuthButton(
+                isLoading: isLoading,
+                onIdToken: (idToken) => onSocialLogin('Google', idToken),
+                onError: (error) {
+                  final message = error is StateError
+                      ? error.message.toString()
+                      : 'Login Google gagal. Silakan coba lagi.';
+                  showAuthSnackBar(context, message, isError: true);
+                },
               ),
               const SizedBox(width: 12),
               LoginSocialButton(
@@ -824,7 +840,7 @@ class _MobileLoginLayout extends StatelessWidget {
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final VoidCallback onLogin;
-  final Future<void> Function(String) onSocialLogin;
+  final Future<void> Function(String, [String?]) onSocialLogin;
   final VoidCallback onForgot;
   final VoidCallback onRegister;
 
@@ -994,7 +1010,7 @@ class _MobileFormContent extends StatelessWidget {
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final VoidCallback onLogin;
-  final Future<void> Function(String) onSocialLogin;
+  final Future<void> Function(String, [String?]) onSocialLogin;
   final VoidCallback onForgot;
   final VoidCallback onRegister;
 
@@ -1090,10 +1106,15 @@ class _MobileFormContent extends StatelessWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            LoginSocialButton(
-              assetPath: 'assets/images/google.png',
-              label: 'Google',
-              onTap: () => onSocialLogin('Google'),
+            GoogleAuthButton(
+              isLoading: isLoading,
+              onIdToken: (idToken) => onSocialLogin('Google', idToken),
+              onError: (error) {
+                final message = error is StateError
+                    ? error.message.toString()
+                    : 'Login Google gagal. Silakan coba lagi.';
+                showAuthSnackBar(context, message, isError: true);
+              },
             ),
             const SizedBox(width: 12),
             LoginSocialButton(

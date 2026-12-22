@@ -143,15 +143,6 @@ class _DashboardMainViewState extends State<DashboardMainView> {
     // Statistik dari Global Report API
     final int totalProperti =
         _globalReport?.totalProperties ?? _properties.length;
-    final int totalTersedia =
-        _globalReport?.availableProperties ??
-        _properties
-            .where(
-              (p) =>
-                  p.status.toLowerCase() == 'available' ||
-                  p.status.toLowerCase() == 'tersedia',
-            )
-            .length;
     final int totalBooking =
         _globalReport?.bookingProperties ??
         _properties
@@ -162,7 +153,7 @@ class _DashboardMainViewState extends State<DashboardMainView> {
             )
             .length;
     final int totalTerjual =
-        _globalReport?.soldUnits ??
+        _globalReport?.soldProperties ??
         _properties
             .where(
               (p) =>
@@ -170,13 +161,9 @@ class _DashboardMainViewState extends State<DashboardMainView> {
                   p.status.toLowerCase() == 'terjual',
             )
             .length;
-    final int totalPembeli =
-        _globalReport?.uniqueTransactingBuyers ??
-        _globalReport?.totalBuyers ??
-        0;
-    final int totalTransaksi =
-        _globalReport?.soldUnits ?? _globalReport?.confirmedTransactions ?? 0;
     final double totalPendapatan = _globalReport?.totalRevenue ?? 0;
+    final int transaksiPerluTinjauan =
+        _globalReport?.paymentReviewTransactions ?? 0;
 
     List<DashboardPropertyListItem> recentProperties = [];
 
@@ -211,6 +198,43 @@ class _DashboardMainViewState extends State<DashboardMainView> {
         );
       }).toList();
     }
+
+    final summaryCards = [
+      DashboardSummaryCard(
+        title: 'Total Properti',
+        value: '$totalProperti',
+        badge: 'Portofolio',
+        badgeColor: const Color(0xFF6F3212),
+        subtitle: 'Semua unit terdaftar',
+      ),
+      DashboardSummaryCard(
+        title: 'Booking',
+        value: '$totalBooking',
+        badge: 'Proses',
+        badgeColor: const Color(0xFFC78928),
+        subtitle: 'Booking aktif',
+      ),
+      DashboardSummaryCard(
+        title: 'Terjual',
+        value: '$totalTerjual',
+        badge: 'Sah BAST',
+        badgeColor: const Color(0xFFB03A2E),
+        subtitle: 'Properti berstatus terjual',
+      ),
+      DashboardSummaryCard(
+        title: 'Perlu Tinjauan',
+        value: '$transaksiPerluTinjauan',
+        badge: 'QRIS',
+        badgeColor: const Color(0xFFC78928),
+        subtitle: 'Menunggu konfirmasi staf',
+      ),
+      DashboardSummaryCard(
+        title: 'Total Pendapatan',
+        value: 'Rp ${NumberFormat('#,###', 'id_ID').format(totalPendapatan)}',
+        badge: 'Omzet Lunas',
+        subtitle: 'Pembayaran terverifikasi saja',
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -279,84 +303,28 @@ class _DashboardMainViewState extends State<DashboardMainView> {
             ),
             const SizedBox(height: 32),
 
-            // Summary Cards Row 1: Properti
-            Row(
-              children: [
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Total Properti',
-                    value: '$totalProperti',
-                    badge: 'Portofolio',
-                    badgeColor: const Color(0xFF6F3212),
-                    subtitle: 'Semua unit terdaftar',
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Tersedia',
-                    value: '$totalTersedia',
-                    badge: 'Siap Huni',
-                    badgeColor: const Color(0xFF16794C),
-                    subtitle: '$totalTersedia dari $totalProperti unit',
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Booking',
-                    value: '$totalBooking',
-                    badge: 'Proses',
-                    badgeColor: const Color(0xFFC78928),
-                    subtitle: '$totalBooking dalam verifikasi',
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Terjual',
-                    value: '$totalTerjual',
-                    badge: 'Sah BAST',
-                    badgeColor: const Color(0xFFB03A2E),
-                    subtitle: '$totalTerjual unit terjual',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 1450
+                    ? 5
+                    : constraints.maxWidth >= 900
+                    ? 3
+                    : constraints.maxWidth >= 560
+                    ? 2
+                    : 1;
+                const spacing = 16.0;
+                final cardWidth =
+                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
 
-            // Summary Cards Row 2: Bisnis
-            Row(
-              children: [
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Pembeli Bertransaksi',
-                    value: '$totalPembeli',
-                    badge: 'Pembeli',
-                    subtitle: 'Pembeli dengan transaksi',
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DashboardSummaryCard(
-                    title: 'Transaksi Terjual',
-                    value: '$totalTransaksi',
-                    badge: 'Selesai',
-                    subtitle: 'Transaksi sukses',
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 2,
-                  child: DashboardSummaryCard(
-                    title: 'Total Pendapatan',
-                    value:
-                        'Rp ${NumberFormat('#,###', 'id_ID').format(totalPendapatan)}',
-                    badge: 'Omzet Lunas',
-                    subtitle: 'Akumulasi transaksi offline & online sah',
-                  ),
-                ),
-              ],
+                return Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: summaryCards
+                      .map((card) => SizedBox(width: cardWidth, child: card))
+                      .toList(),
+                );
+              },
             ),
             const SizedBox(height: 24),
 

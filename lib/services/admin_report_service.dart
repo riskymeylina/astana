@@ -9,12 +9,24 @@ import 'auth_service.dart';
 
 class AdminSalesReportResult {
   final double totalRevenue;
+  final int totalTransactions;
+  final int uniqueTransactingBuyers;
+  final int soldUnits;
+  final int paymentReviewTransactions;
+  final double paymentReviewRevenue;
+  final bool hasBackendSummary;
   final List<PurchaseOrderModel> transactions;
   final List<HistoricalSale> historicalSales;
 
   const AdminSalesReportResult({
     required this.totalRevenue,
     required this.transactions,
+    this.totalTransactions = 0,
+    this.uniqueTransactingBuyers = 0,
+    this.soldUnits = 0,
+    this.paymentReviewTransactions = 0,
+    this.paymentReviewRevenue = 0,
+    this.hasBackendSummary = false,
     this.historicalSales = const [],
   });
 }
@@ -38,8 +50,10 @@ class AdminReportService {
     DateTime? to,
     int? month,
     int? year,
-  }) =>
-      _get(_reportUri('global', from: from, to: to, month: month, year: year));
+  }) => _get(
+    _reportUri('global', from: from, to: to, month: month, year: year),
+    allowStaff: true,
+  );
 
   Future<ApiResponse> getSalesReport({
     DateTime? from,
@@ -96,6 +110,10 @@ class AdminReportService {
         historicalSales: [],
       );
     }
+    final rawSummary = decoded['summary'];
+    final summary = rawSummary is Map
+        ? Map<String, dynamic>.from(rawSummary)
+        : null;
     final raw = decoded['transactions'];
     final transactions = raw is List
         ? raw
@@ -118,7 +136,16 @@ class AdminReportService {
               .toList()
         : <HistoricalSale>[];
     return AdminSalesReportResult(
-      totalRevenue: _toDouble(decoded['totalRevenue']),
+      totalRevenue: _toDouble(
+        summary?['totalRevenue'] ?? decoded['totalRevenue'],
+      ),
+      totalTransactions: _toInt(summary?['totalTransactions']) ?? 0,
+      uniqueTransactingBuyers: _toInt(summary?['uniqueTransactingBuyers']) ?? 0,
+      soldUnits: _toInt(summary?['soldUnits']) ?? 0,
+      paymentReviewTransactions:
+          _toInt(summary?['paymentReviewTransactions']) ?? 0,
+      paymentReviewRevenue: _toDouble(summary?['paymentReviewRevenue']),
+      hasBackendSummary: summary != null,
       transactions: transactions,
       historicalSales: historicalSales,
     );
@@ -250,5 +277,11 @@ class AdminReportService {
     if (value == null) return 0;
     if (value is num) return value.toDouble();
     return double.tryParse(value.toString()) ?? 0;
+  }
+
+  int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString());
   }
 }

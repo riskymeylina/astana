@@ -58,10 +58,23 @@ async function findBuyerRecords({ search, dataSource, verificationStatus, page =
   const offset = (Number(page) - 1) * Number(limit);
 
   const [countRows] = await pool.execute(
-    `SELECT COUNT(*) AS total ${BUYER_RECORD_JOINS} ${whereClause}`,
+    `SELECT
+       COUNT(*) AS total,
+       SUM(CASE WHEN br.verification_status = 'verified' THEN 1 ELSE 0 END) AS verified,
+       SUM(CASE WHEN br.data_source = 'manual_admin' THEN 1 ELSE 0 END) AS manual_admin,
+       SUM(CASE WHEN br.data_source = 'historical_company' THEN 1 ELSE 0 END) AS historical_company,
+       SUM(CASE WHEN br.data_source = 'app_registration' THEN 1 ELSE 0 END) AS app_registration
+     ${BUYER_RECORD_JOINS} ${whereClause}`,
     params,
   );
   const total = Number(countRows[0].total);
+  const summary = {
+    total,
+    verified: Number(countRows[0].verified || 0),
+    manualAdmin: Number(countRows[0].manual_admin || 0),
+    historicalCompany: Number(countRows[0].historical_company || 0),
+    appRegistration: Number(countRows[0].app_registration || 0),
+  };
 
   const [rows] = await pool.query(
     `SELECT ${BUYER_RECORD_COLUMNS} ${BUYER_RECORD_JOINS} ${whereClause}
@@ -70,7 +83,7 @@ async function findBuyerRecords({ search, dataSource, verificationStatus, page =
     [...params, parseInt(limit, 10), parseInt(offset, 10)],
   );
 
-  return { rows, total };
+  return { rows, total, summary };
 }
 
 async function findBuyerRecordById(id) {

@@ -15,6 +15,7 @@ class PurchaseOrderModel {
   final String? paymentDueAt;
   final String? cancelledAt;
   final String buyerNameSnapshot;
+  final String? buyerEmail;
   final String? buyerPhoneSnapshot;
   final String? buyerAddressSnapshot;
   final String? notes;
@@ -28,8 +29,14 @@ class PurchaseOrderModel {
   final String? midtransOrderId;
   final String? midtransTransactionId;
   final String? midtransQrUrl;
+  final String? midtransEnvironment;
   final String? midtransPaymentStatus;
   final String? midtransExpiryTime;
+  final double? midtransGrossAmount;
+  final double? midtransOriginalGrossAmount;
+  final bool isSandboxNominalSimulation;
+  final bool isSandboxSimulationAvailable;
+  final bool isSandboxSimulated;
   final String? createdAt;
   final String? updatedAt;
 
@@ -50,6 +57,7 @@ class PurchaseOrderModel {
     required this.paymentDueAt,
     required this.cancelledAt,
     required this.buyerNameSnapshot,
+    this.buyerEmail,
     required this.buyerPhoneSnapshot,
     required this.buyerAddressSnapshot,
     required this.notes,
@@ -63,8 +71,14 @@ class PurchaseOrderModel {
     this.midtransOrderId,
     this.midtransTransactionId,
     this.midtransQrUrl,
+    this.midtransEnvironment,
     this.midtransPaymentStatus,
     this.midtransExpiryTime,
+    this.midtransGrossAmount,
+    this.midtransOriginalGrossAmount,
+    this.isSandboxNominalSimulation = false,
+    this.isSandboxSimulationAvailable = false,
+    this.isSandboxSimulated = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -94,6 +108,7 @@ class PurchaseOrderModel {
       paymentDueAt: _toOptionalText(json['paymentDueAt']),
       cancelledAt: _toOptionalText(json['cancelledAt']),
       buyerNameSnapshot: _toText(json['buyerNameSnapshot']),
+      buyerEmail: _toOptionalText(json['buyerEmail'] ?? json['buyer_email']),
       buyerPhoneSnapshot: _toOptionalText(json['buyerPhoneSnapshot']),
       buyerAddressSnapshot: _toOptionalText(json['buyerAddressSnapshot']),
       notes: _toOptionalText(json['notes']),
@@ -104,18 +119,56 @@ class PurchaseOrderModel {
       processedByName: _toOptionalText(json['processedByName']),
       rejectionReason: _toOptionalText(json['rejectionReason']),
       processedAt: _toOptionalText(json['processedAt']),
-      midtransOrderId: _toOptionalText(json['midtransOrderId'] ?? json['midtrans_order_id']),
-      midtransTransactionId: _toOptionalText(json['midtransTransactionId'] ?? json['midtrans_transaction_id']),
-      midtransQrUrl: _toOptionalText(json['midtransQrUrl'] ?? json['midtrans_qr_url']),
-      midtransPaymentStatus: _toOptionalText(json['midtransPaymentStatus'] ?? json['midtrans_payment_status']),
-      midtransExpiryTime: _toOptionalText(json['midtransExpiryTime'] ?? json['midtrans_expiry_time']),
+      midtransOrderId: _toOptionalText(
+        json['midtransOrderId'] ?? json['midtrans_order_id'],
+      ),
+      midtransTransactionId: _toOptionalText(
+        json['midtransTransactionId'] ?? json['midtrans_transaction_id'],
+      ),
+      midtransQrUrl: _toOptionalText(
+        json['midtransQrUrl'] ?? json['midtrans_qr_url'],
+      ),
+      midtransEnvironment: _toOptionalText(
+        json['midtransEnvironment'] ?? json['midtrans_environment'],
+      ),
+      midtransPaymentStatus: _toOptionalText(
+        json['midtransPaymentStatus'] ?? json['midtrans_payment_status'],
+      ),
+      midtransExpiryTime: _toOptionalText(
+        json['midtransExpiryTime'] ?? json['midtrans_expiry_time'],
+      ),
+      midtransGrossAmount:
+          json['midtransGrossAmount'] == null &&
+              json['midtrans_gross_amount'] == null
+          ? null
+          : _toDouble(
+              json['midtransGrossAmount'] ?? json['midtrans_gross_amount'],
+            ),
+      midtransOriginalGrossAmount:
+          json['midtransOriginalGrossAmount'] == null &&
+              json['midtrans_original_gross_amount'] == null
+          ? null
+          : _toDouble(
+              json['midtransOriginalGrossAmount'] ??
+                  json['midtrans_original_gross_amount'],
+            ),
+      isSandboxNominalSimulation:
+          json['isSandboxNominalSimulation'] == true ||
+          json['is_sandbox_nominal_simulation'] == true,
+      isSandboxSimulationAvailable:
+          json['isSandboxSimulationAvailable'] == true ||
+          json['is_sandbox_simulation_available'] == true,
+      isSandboxSimulated:
+          json['isSandboxSimulated'] == true ||
+          json['is_sandbox_simulated'] == true,
       createdAt: _toOptionalText(json['createdAt']),
       updatedAt: _toOptionalText(json['updatedAt']),
     );
   }
 
   // Getter alias untuk TransactionsPage & SalesReportPage
-  String? get buyerName => buyerNameSnapshot.isNotEmpty ? buyerNameSnapshot : null;
+  String? get buyerName =>
+      buyerNameSnapshot.isNotEmpty ? buyerNameSnapshot : null;
   String? get invoiceNumber => 'INV-$id';
   double? get totalPrice => paymentAmount > 0 ? paymentAmount : propertyPrice;
 
@@ -124,30 +177,84 @@ class PurchaseOrderModel {
   String? get propertyImageUrl => propertyThumbnailUrl;
   String? get propertyLandArea => null;
   String? get propertyBuildingArea => null;
-  String? get buyerEmail => null;
   String? get buyerAddress => buyerAddressSnapshot;
   String? get bankName => paymentBankNote;
   String? get bankAccountNumber => paymentAccountNumber;
   String? get bankAccountName => paymentAccountName;
   String? get referenceNumber => null;
-  String? get paymentProofFilename => paymentProofUrl != null ? 'bukti_transfer_$id.png' : null;
-  String? get confirmedAt => status == 'confirmed' ? processedAt : null;
+  String? get paymentProofFilename =>
+      paymentProofUrl != null ? 'bukti_transfer_$id.png' : null;
+  String? get confirmedAt => reportStatus == 'confirmed' ? processedAt : null;
   String? get reviewedAt => processedAt;
   String? get rejectedAt => status == 'rejected' ? processedAt : null;
   String? get verifiedBy => processedByName;
 
+  String get reportStatus =>
+      isUnverifiedLegacySettlement ? 'payment_review' : status;
   bool get isPendingPayment => status == 'pending_payment';
   bool get isPaymentUploaded => status == 'payment_uploaded';
-  bool get isPaymentReview => status == 'payment_review';
-  bool get isConfirmed => status == 'confirmed';
+  bool get isPaymentReview => reportStatus == 'payment_review';
+  bool get isConfirmed => reportStatus == 'confirmed';
   bool get isRejected => status == 'rejected';
   bool get isCancelled => status == 'cancelled';
   bool get isQris => paymentMethod.toUpperCase().contains('QRIS');
   bool get isCash =>
       paymentMethod.toLowerCase().contains('cash') ||
       paymentMethod.toLowerCase().contains('tunai');
+  String? get normalizedMidtransEnvironment =>
+      midtransEnvironment?.trim().toLowerCase();
+  bool get isSandboxTransaction =>
+      isSandboxSimulated ||
+      normalizedMidtransEnvironment == 'sandbox' ||
+      midtransPaymentStatus?.toLowerCase().startsWith('sandbox_') == true;
+  bool get hasUnknownMidtransEnvironment =>
+      isQris &&
+      normalizedMidtransEnvironment != 'production' &&
+      normalizedMidtransEnvironment != 'sandbox';
+  bool get isUnverifiedLegacySettlement =>
+      hasUnknownMidtransEnvironment &&
+      processedByUserId == null &&
+      const {
+        'settlement',
+        'capture',
+      }.contains(midtransPaymentStatus?.toLowerCase());
   bool get isQrisSettled =>
-      (midtransPaymentStatus?.toLowerCase() == 'settlement') || isConfirmed;
+      !isSandboxTransaction &&
+      normalizedMidtransEnvironment == 'production' &&
+      midtransPaymentStatus?.toLowerCase() == 'settlement';
+  String get midtransDisplayStatus {
+    if (isConfirmed && processedByUserId != null) {
+      return 'Dikonfirmasi Staf';
+    }
+    if (isSandboxTransaction) return 'Simulasi Sandbox';
+    if (isConfirmed) {
+      return midtransPaymentStatus?.toLowerCase().startsWith('sandbox_') == true
+          ? 'Dikonfirmasi Staf'
+          : 'Lunas';
+    }
+    if (midtransPaymentStatus == 'amount_mismatch') {
+      return 'Nominal tidak sesuai';
+    }
+    if (midtransPaymentStatus?.startsWith('sandbox_') == true) {
+      return 'Sandbox (gunakan simulasi)';
+    }
+    if (midtransPaymentStatus?.toLowerCase() == 'settlement' ||
+        midtransPaymentStatus?.toLowerCase() == 'capture') {
+      return 'Menunggu Konfirmasi Staf';
+    }
+    return midtransPaymentStatus ?? 'Menunggu Pembayaran';
+  }
+
+  bool get hasSandboxQrisAmountDifference =>
+      isQris &&
+      midtransGrossAmount != null &&
+      midtransGrossAmount! < payableAmount;
+  bool get isSandboxQrDemo =>
+      isSandboxSimulationAvailable ||
+      isSandboxTransaction ||
+      midtransPaymentStatus?.startsWith('sandbox_') == true;
+  bool get shouldDisplayPaymentQr =>
+      isQris && isPendingPayment && (midtransQrUrl ?? '').trim().isNotEmpty;
   bool get canUploadProof => (isPendingPayment || isRejected) && isCash;
   bool get isActive => !isConfirmed && !isRejected && !isCancelled;
   double get payableAmount => paymentAmount > 0 ? paymentAmount : propertyPrice;

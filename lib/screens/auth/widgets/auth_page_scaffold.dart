@@ -236,8 +236,8 @@ class AuthPageScaffold extends StatelessWidget {
                         ],
                       ),
                       child: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 18,
+                        Icons.chevron_left_rounded,
+                        size: 22,
                         color: overlayButtonColor == null
                             ? const Color(0xFF1A1A1A)
                             : Colors.white,
