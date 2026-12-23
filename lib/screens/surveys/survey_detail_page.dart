@@ -304,6 +304,7 @@ class _SurveyDetailPageState extends State<SurveyDetailPage> {
             title: 'Jadwal Survei Saya',
             subtitle: 'Pantau status pengajuan survei properti Anda',
             decorativeIcon: Icons.calendar_month_outlined,
+            showBackButton: true,
             onBack: () {
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);

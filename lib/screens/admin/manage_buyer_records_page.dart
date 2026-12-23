@@ -1,4 +1,5 @@
 import '../../../services/admin_report_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -1006,6 +1007,7 @@ class _ManageBuyerRecordsPageState extends State<ManageBuyerRecordsPage>
             subtitle:
                 'Pencatatan konsumen pemilik unit, legalitas BAST, dan riwayat transaksi.',
             decorativeIcon: Icons.badge_rounded,
+            showBackButton: !kIsWeb,
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, color: Colors.white),

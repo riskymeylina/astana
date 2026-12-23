@@ -132,6 +132,21 @@ function assertPurchaseAccess(req, purchase) {
   }
 }
 
+function assertMidtransEnvironment(purchase) {
+  const expectedEnvironment = midtransService.IS_PRODUCTION
+    ? 'production'
+    : 'sandbox';
+  if (
+    String(purchase.midtrans_environment || '').trim().toLowerCase() !==
+    expectedEnvironment
+  ) {
+    throw createError(
+      'Lingkungan Midtrans pesanan tidak cocok dengan konfigurasi backend',
+      409,
+    );
+  }
+}
+
 function buildPurchasePayload(req, item) {
   const isQris = String(item.payment_method).toUpperCase().includes('QRIS');
   const storedQrUrl = item.midtrans_qr_url || null;
@@ -527,14 +542,18 @@ async function checkMidtransStatus(req, res, next) {
       });
     }
 
+    const recordedMidtransStatus = String(
+      purchase.midtrans_payment_status || '',
+    ).toLowerCase();
     if (
       purchase.status === 'payment_review' &&
-      String(purchase.midtrans_payment_status || '').toLowerCase() === 'settlement'
+      ['settlement', 'sandbox_settlement', 'sandbox_capture']
+        .includes(recordedMidtransStatus)
     ) {
       return res.status(200).json({
         message: 'Pembayaran diterima dan menunggu pemeriksaan staf.',
         status: 'payment_review',
-        midtransStatus: 'settlement',
+        midtransStatus: recordedMidtransStatus,
         purchase: buildPurchasePayload(req, purchase),
       });
     }
@@ -555,6 +574,7 @@ async function checkMidtransStatus(req, res, next) {
       throw createError('Transaksi QRIS Midtrans belum tersedia untuk pesanan ini', 409);
     }
 
+    assertMidtransEnvironment(purchase);
     const midtransRes = await midtransService.checkTransactionStatus(purchase.midtrans_order_id);
     const txStatus = String(midtransRes.transactionStatus || '').toLowerCase();
 
@@ -582,15 +602,19 @@ async function checkMidtransStatus(req, res, next) {
       }
 
       if (!midtransService.IS_PRODUCTION) {
-        updatedPurchase = await purchaseService.updateMidtransStatus({
+        const sandboxPaymentStatus = `sandbox_${txStatus}`;
+        updatedPurchase = await purchaseService.markSandboxPaymentReceivedForReview({
           id: purchaseId,
-          paymentStatus: `sandbox_${txStatus}`,
           transactionId: midtransRes.transactionId,
+          paymentStatus: sandboxPaymentStatus,
         });
+        if (!updatedPurchase) {
+          throw createError('Settlement Sandbox tidak dapat diterapkan pada pesanan ini', 409);
+        }
         return res.status(200).json({
-          message: 'Status Sandbox tercatat. Gunakan tombol simulasi untuk menyelesaikan demo.',
+          message: 'Pembayaran Sandbox diterima dan menunggu konfirmasi staf.',
           status: updatedPurchase.status,
-          midtransStatus: `sandbox_${txStatus}`,
+          midtransStatus: sandboxPaymentStatus,
           purchase: buildPurchasePayload(req, updatedPurchase),
         });
       }
@@ -741,6 +765,20 @@ async function handleMidtransWebhook(req, res) {
       return res.status(200).json({ message: 'Order not found, acknowledged' });
     }
 
+    const expectedEnvironment = midtransService.IS_PRODUCTION
+      ? 'production'
+      : 'sandbox';
+    if (
+      String(purchase.payment_method || '').toUpperCase() !== 'QRIS' ||
+      String(purchase.midtrans_environment || '').trim().toLowerCase() !==
+        expectedEnvironment
+    ) {
+      console.error('[Midtrans Webhook] Purchase environment does not match server configuration:', orderId);
+      return res.status(409).json({
+        message: 'Purchase Midtrans environment does not match server configuration',
+      });
+    }
+
     if (purchase.midtrans_payment_status === 'simulated') {
       return res.status(200).json({ message: 'Sandbox simulation already completed; webhook ignored' });
     }
@@ -767,11 +805,23 @@ async function handleMidtransWebhook(req, res) {
         });
         console.warn('[Midtrans Webhook] Settlement amount does not match purchase total:', orderId);
       } else if (!midtransService.IS_PRODUCTION) {
-        await purchaseService.updateMidtransStatus({
+        const sandboxPaymentStatus = `sandbox_${txStatus}`;
+        const updated = await purchaseService.markSandboxPaymentReceivedForReview({
           id: purchase.id,
-          paymentStatus: `sandbox_${txStatus}`,
           transactionId: body.transaction_id,
+          paymentStatus: sandboxPaymentStatus,
         });
+        if (!updated) {
+          const current = await purchaseService.findPurchaseById(purchase.id);
+          if (
+            current?.status !== 'payment_review' ||
+            current?.midtrans_payment_status !== sandboxPaymentStatus
+          ) {
+            return res.status(200).json({
+              message: 'Sandbox settlement is no longer eligible for review',
+            });
+          }
+        }
       } else if (purchase.status === 'confirmed') {
         await purchaseService.updateMidtransStatus({
           id: purchase.id,

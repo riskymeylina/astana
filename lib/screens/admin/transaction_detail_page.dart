@@ -65,7 +65,7 @@ class TransactionDetailPage extends StatelessWidget {
     'cancelled': Color(0xFF6C6C6C),
   };
 
-  void _showProofFullScreen(BuildContext context, String url) {
+  void _showProofFullScreen(BuildContext context, String url, String title) {
     showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -75,9 +75,9 @@ class TransactionDetailPage extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           automaticallyImplyLeading: false,
-          title: const Text(
-            'Bukti Transfer',
-            style: TextStyle(color: Colors.white, fontSize: 15),
+          title: Text(
+            title,
+            style: const TextStyle(color: Colors.white, fontSize: 15),
           ),
           actions: [
             IconButton(
@@ -125,10 +125,6 @@ class TransactionDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tx = transaction;
-    final status = tx.status;
-    final statusLabel = _statusLabels[status] ?? status;
-    final statusColor = _statusColors[status] ?? Colors.grey;
-
     return Scaffold(
       backgroundColor: _bg,
       body: Column(
@@ -136,512 +132,471 @@ class TransactionDetailPage extends StatelessWidget {
           BragaPageHeader(
             title: 'Detail Transaksi',
             subtitle: 'Informasi pembayaran dan dokumen transaksi properti',
+            showBackButton: true,
             onBack: () => Navigator.pop(context),
-            actions: [
-              OutlinedButton.icon(
-                onPressed: () => InvoicePdfService().shareInvoice(tx),
-                icon: const Icon(
-                  Icons.download_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-                label: const Text(
-                  'Download PDF',
-                  style: TextStyle(color: Colors.white, fontSize: 13),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.white54),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => InvoicePdfService().printInvoice(tx),
-                icon: const Icon(
-                  Icons.print_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-                label: const Text(
-                  'Cetak Invoice',
-                  style: TextStyle(color: Colors.white, fontSize: 13),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.white54),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ],
           ),
-
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _InfoCard(
-                            title: 'Informasi Transaksi',
-                            icon: Icons.receipt_long_rounded,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Nomor Invoice',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _invoiceNumber,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: _brown,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'Status Transaksi',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: statusColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: statusColor.withValues(alpha: 0.4),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    statusLabel,
-                                    style: TextStyle(
-                                      color: statusColor,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                _DetailRow(
-                                  label: 'Tanggal Transaksi',
-                                  value: _formatDate(
-                                    tx.createdAt,
-                                    withTime: true,
-                                  ),
-                                ),
-                              ],
-                            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 760;
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildPropertyCard(tx, compact: compact),
+                      const SizedBox(height: 16),
+                      _buildTransactionSummaryCard(tx),
+                      const SizedBox(height: 16),
+                      if (compact) ...[
+                        _buildBuyerCard(tx),
+                        const SizedBox(height: 16),
+                        _buildPaymentCard(tx),
+                      ] else
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: _buildBuyerCard(tx)),
+                              const SizedBox(width: 16),
+                              Expanded(child: _buildPaymentCard(tx)),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: _InfoCard(
-                            title: 'Informasi Pembeli',
-                            icon: Icons.person_outline_rounded,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 28,
-                                      backgroundColor: const Color(0xFFF5E0C8),
-                                      child: Text(
-                                        tx.buyerNameSnapshot.isNotEmpty
-                                            ? tx.buyerNameSnapshot[0]
-                                                  .toUpperCase()
-                                            : '?',
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                          color: _brown,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            tx.buyerNameSnapshot,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                          if (tx.buyerPhoneSnapshot != null)
-                                            Text(
-                                              tx.buyerPhoneSnapshot!,
-                                              style: const TextStyle(
-                                                color: Colors.grey,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                if (tx.buyerEmail != null)
-                                  _IconDetailRow(
-                                    icon: Icons.email_rounded,
-                                    value: tx.buyerEmail!,
-                                  ),
-                                if (tx.buyerAddress != null)
-                                  _IconDetailRow(
-                                    icon: Icons.location_on_rounded,
-                                    value: tx.buyerAddress!,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: _InfoCard(
-                            title: 'Informasi Properti',
-                            icon: Icons.apartment_rounded,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  height: 100,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF5E0C8),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: tx.propertyImageUrl != null
-                                      ? ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: Image.network(
-                                            tx.propertyImageUrl!,
-                                            fit: BoxFit.cover,
-                                            width: double.infinity,
-                                          ),
-                                        )
-                                      : const Center(
-                                          child: Icon(
-                                            Icons.home_work_rounded,
-                                            size: 40,
-                                            color: _brown,
-                                          ),
-                                        ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  tx.propertyTitle,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                if (tx.propertyType != null)
-                                  Text(
-                                    tx.propertyType!,
-                                    style: const TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                const SizedBox(height: 8),
-                                if (tx.propertyLandArea != null)
-                                  _DetailRow(
-                                    label: 'Luas Tanah',
-                                    value: '${tx.propertyLandArea} m²',
-                                  ),
-                                if (tx.propertyBuildingArea != null)
-                                  _DetailRow(
-                                    label: 'Luas Bangunan',
-                                    value: '${tx.propertyBuildingArea} m²',
-                                  ),
-                                if (tx.propertyLocation.isNotEmpty)
-                                  _DetailRow(
-                                    label: 'Lokasi',
-                                    value: tx.propertyLocation,
-                                  ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _formatCurrency(
-                                    (tx.totalPrice ?? 0).toDouble(),
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: _brown,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: _InfoCard(
-                            title: 'Informasi Pembayaran',
-                            icon: Icons.account_balance_wallet_outlined,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _DetailRow(
-                                  label: 'Metode Pembayaran',
-                                  value: tx.paymentMethod,
-                                ),
-                                if (tx.bankName != null)
-                                  _DetailRow(
-                                    label: 'Bank Tujuan',
-                                    value: tx.bankName!,
-                                  ),
-                                if (tx.bankAccountNumber != null)
-                                  _DetailRow(
-                                    label: 'Nomor Rekening',
-                                    value: tx.bankAccountNumber!,
-                                  ),
-                                if (tx.bankAccountName != null)
-                                  _DetailRow(
-                                    label: 'Atas Nama',
-                                    value: tx.bankAccountName!,
-                                  ),
-                                const Divider(height: 20),
-                                _DetailRow(
-                                  label: 'Nominal Transfer',
-                                  value: _formatCurrency(
-                                    (tx.totalPrice ?? 0).toDouble(),
-                                  ),
-                                ),
-                                if (tx.referenceNumber != null)
-                                  _DetailRow(
-                                    label: 'No. Referensi',
-                                    value: tx.referenceNumber!,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      if (tx.isCash) ...[
+                        const SizedBox(height: 16),
+                        _buildCashReceiptCard(context, tx),
                       ],
-                    ),
+                      const SizedBox(height: 16),
+                      _buildHistoryCard(tx),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: _InfoCard(
-                            title: 'Bukti Transfer',
-                            icon: Icons.image_outlined,
-                            child:
-                                tx.paymentProofUrl != null &&
-                                    tx.paymentProofUrl!.isNotEmpty
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Material(
-                                        color: const Color(0xFFF5E0C8),
-                                        borderRadius: BorderRadius.circular(8),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: InkWell(
-                                          onTap: () => _showProofFullScreen(
-                                            context,
-                                            tx.paymentProofUrl!,
-                                          ),
-                                          child: Container(
-                                            height: 170,
-                                            width: double.infinity,
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                color: _border,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Image.network(
-                                              tx.paymentProofUrl!,
-                                              fit: BoxFit.cover,
-                                              loadingBuilder:
-                                                  (
-                                                    context,
-                                                    child,
-                                                    progress,
-                                                  ) => progress == null
-                                                  ? child
-                                                  : const Center(
-                                                      child:
-                                                          CircularProgressIndicator(),
-                                                    ),
-                                              errorBuilder: (_, _, _) =>
-                                                  const Column(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      Icon(
-                                                        Icons.image_rounded,
-                                                        size: 40,
-                                                        color: _brown,
-                                                      ),
-                                                      SizedBox(height: 6),
-                                                      Text(
-                                                        'Ketuk untuk melihat',
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          color: _brown,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      if (tx.paymentProofFilename != null)
-                                        Text(
-                                          tx.paymentProofFilename!,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey,
-                                          ),
-                                        ),
-                                      if (tx.paymentProofUploadedAt != null)
-                                        Text(
-                                          _formatDate(
-                                            tx.paymentProofUploadedAt,
-                                            withTime: true,
-                                          ),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey,
-                                          ),
-                                        ),
-                                      const SizedBox(height: 10),
-                                      OutlinedButton.icon(
-                                        onPressed: () => _showProofFullScreen(
-                                          context,
-                                          tx.paymentProofUrl!,
-                                        ),
-                                        icon: const Icon(
-                                          Icons.open_in_new_rounded,
-                                          size: 14,
-                                        ),
-                                        label: const Text('Lihat Bukti'),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: _brown,
-                                          side: const BorderSide(color: _brown),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : const Center(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(20),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.image_not_supported,
-                                            color: Colors.grey,
-                                            size: 32,
-                                          ),
-                                          SizedBox(height: 8),
-                                          Text(
-                                            'Belum ada bukti transfer',
-                                            style: TextStyle(
-                                              color: Colors.grey,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          flex: 3,
-                          child: _InfoCard(
-                            title: 'Riwayat Transaksi',
-                            icon: Icons.history_toggle_off_rounded,
-                            child: Column(children: _buildHistoryTimeline(tx)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text('Kembali ke Laporan'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _brown,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
+          _buildBottomActionBar(context),
         ],
       ),
     );
   }
 
-  List<Widget> _buildHistoryTimeline(PurchaseOrderModel tx) {
+  Widget _buildPropertyCard(PurchaseOrderModel tx, {required bool compact}) {
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: compact ? double.infinity : 210,
+        height: compact ? 190 : 170,
+        color: const Color(0xFFF5E0C8),
+        child: tx.propertyImageUrl == null || tx.propertyImageUrl!.isEmpty
+            ? const Icon(Icons.home_work_rounded, size: 48, color: _brown)
+            : Image.network(
+                tx.propertyImageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Icon(Icons.home_work_rounded, size: 48, color: _brown),
+                ),
+              ),
+      ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                tx.propertyTitle,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF321B10),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 12),
+            _StatusBadge(
+              label: _statusLabels[tx.status] ?? tx.status,
+              color: _statusColors[tx.status] ?? Colors.grey,
+            ),
+          ],
+        ),
+        if (tx.propertyLocation.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 17, color: _brown),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  tx.propertyLocation,
+                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          child: Divider(height: 1, color: Color(0xFFF0E1D2)),
+        ),
+        Wrap(
+          spacing: 22,
+          runSpacing: 12,
+          children: [
+            _PropertyMeta(
+              icon: Icons.calendar_month_outlined,
+              label: 'Tanggal Pemesanan',
+              value: _formatDate(tx.createdAt, withTime: true),
+            ),
+            _PropertyMeta(
+              icon: Icons.person_outline_rounded,
+              label: 'Pembeli',
+              value: tx.buyerNameSnapshot,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    return _InfoCard(
+      title: 'Informasi Properti',
+      icon: Icons.apartment_rounded,
+      child: compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                image,
+                const SizedBox(height: 16),
+                details,
+                if (tx.shouldDisplayPaymentQr) ...[
+                  const SizedBox(height: 16),
+                  _PaymentQrPreview(url: tx.midtransQrUrl!),
+                ],
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                image,
+                const SizedBox(width: 20),
+                Expanded(child: details),
+                if (tx.shouldDisplayPaymentQr) ...[
+                  const SizedBox(width: 16),
+                  _PaymentQrPreview(url: tx.midtransQrUrl!),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _buildTransactionSummaryCard(PurchaseOrderModel tx) {
+    final amount = _formatCurrency((tx.totalPrice ?? 0).toDouble());
+    final date = tx.confirmedAt ?? tx.processedAt ?? tx.createdAt;
+
+    return _InfoCard(
+      title: 'Ringkasan Transaksi',
+      icon: Icons.receipt_long_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final metrics = [
+                _SummaryMetric(
+                  icon: Icons.payments_outlined,
+                  label: 'Total Pembayaran',
+                  value: amount,
+                  emphasized: true,
+                ),
+                _SummaryMetric(
+                  icon: Icons.credit_card_outlined,
+                  label: 'Metode Pembayaran',
+                  value: tx.paymentMethod,
+                ),
+                _SummaryMetric(
+                  icon: Icons.calendar_month_outlined,
+                  label: 'Tanggal Transaksi',
+                  value: _formatDate(date, withTime: true),
+                ),
+              ];
+              if (constraints.maxWidth < 620) {
+                return Column(
+                  children: [
+                    for (final metric in metrics)
+                      _DetailRow(label: metric.label, value: metric.value),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  for (var index = 0; index < metrics.length; index++) ...[
+                    if (index > 0)
+                      Container(
+                        width: 1,
+                        height: 52,
+                        margin: const EdgeInsets.symmetric(horizontal: 20),
+                        color: _border,
+                      ),
+                    Expanded(child: metrics[index]),
+                  ],
+                ],
+              );
+            },
+          ),
+          const Divider(height: 24),
+          _DetailRow(label: 'Nomor Invoice', value: _invoiceNumber),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBuyerCard(PurchaseOrderModel tx) {
+    final name = tx.buyerNameSnapshot.trim();
+    return _InfoCard(
+      title: 'Informasi Pembeli',
+      icon: Icons.person_outline_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: const Color(0xFFF5E0C8),
+                child: Text(
+                  name.isEmpty ? '?' : name[0].toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _brown,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  name.isEmpty ? 'Nama tidak tersedia' : name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (tx.buyerPhoneSnapshot != null)
+            _IconDetailRow(
+              icon: Icons.phone_outlined,
+              value: tx.buyerPhoneSnapshot!,
+            ),
+          if (tx.buyerEmail != null)
+            _IconDetailRow(icon: Icons.email_outlined, value: tx.buyerEmail!),
+          if (tx.buyerAddress != null)
+            _IconDetailRow(
+              icon: Icons.location_on_outlined,
+              value: tx.buyerAddress!,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentCard(PurchaseOrderModel tx) {
+    final statusColor = _statusColors[tx.status] ?? Colors.grey;
+    return _InfoCard(
+      title: 'Informasi Pembayaran',
+      icon: tx.isQris ? Icons.qr_code_scanner_rounded : Icons.payments_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatusBadge(
+            label: tx.isConfirmed
+                ? 'Pembayaran berhasil'
+                : _statusLabels[tx.status] ?? tx.status,
+            color: statusColor,
+          ),
+          const SizedBox(height: 14),
+          _DetailRow(label: 'Metode Pembayaran', value: tx.paymentMethod),
+          if (!tx.isQris && !tx.isCash && tx.bankName != null)
+            _DetailRow(label: 'Bank Tujuan', value: tx.bankName!),
+          if (!tx.isQris && !tx.isCash && tx.bankAccountNumber != null)
+            _DetailRow(label: 'Nomor Rekening', value: tx.bankAccountNumber!),
+          if (!tx.isQris && !tx.isCash && tx.bankAccountName != null)
+            _DetailRow(label: 'Atas Nama', value: tx.bankAccountName!),
+          if (tx.referenceNumber != null)
+            _DetailRow(label: 'No. Referensi', value: tx.referenceNumber!),
+          if (tx.isQris && tx.midtransTransactionId != null)
+            _DetailRow(
+              label: 'ID Transaksi Midtrans',
+              value: tx.midtransTransactionId!,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCashReceiptCard(BuildContext context, PurchaseOrderModel tx) {
+    final proofUrl = tx.paymentProofUrl;
+    return _InfoCard(
+      title: 'Bukti Kwitansi',
+      icon: Icons.receipt_long_rounded,
+      child: proofUrl == null || proofUrl.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Icon(Icons.image_not_supported, color: Colors.grey),
+                    SizedBox(height: 8),
+                    Text(
+                      'Belum ada kwitansi',
+                      style: TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Material(
+                  color: const Color(0xFFF5E0C8),
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _showProofFullScreen(
+                      context,
+                      proofUrl,
+                      'Kwitansi Pembayaran',
+                    ),
+                    child: SizedBox(
+                      height: 190,
+                      width: double.infinity,
+                      child: Image.network(
+                        proofUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const Center(child: Text('Kwitansi gagal dimuat')),
+                      ),
+                    ),
+                  ),
+                ),
+                if (tx.paymentProofFilename != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    tx.paymentProofFilename!,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+                if (tx.paymentProofUploadedAt != null)
+                  Text(
+                    _formatDate(tx.paymentProofUploadedAt, withTime: true),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _showProofFullScreen(
+                    context,
+                    proofUrl,
+                    'Kwitansi Pembayaran',
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                  label: const Text('Lihat Kwitansi'),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildHistoryCard(PurchaseOrderModel tx) {
+    return _InfoCard(
+      title: 'Riwayat Transaksi',
+      icon: Icons.history_rounded,
+      child: LayoutBuilder(
+        builder: (context, constraints) =>
+            _buildHistoryTimeline(tx, horizontal: constraints.maxWidth >= 700),
+      ),
+    );
+  }
+
+  Widget _buildBottomActionBar(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final downloadButton = OutlinedButton.icon(
+                onPressed: () => InvoicePdfService().shareInvoice(transaction),
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: const Text('Download PDF'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _brown,
+                  side: const BorderSide(color: _border),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              );
+              final printButton = FilledButton.icon(
+                onPressed: () => InvoicePdfService().printInvoice(transaction),
+                icon: const Icon(Icons.print_rounded, size: 18),
+                label: const Text('Cetak Invoice'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _brown,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              );
+
+              if (constraints.maxWidth < 420) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    downloadButton,
+                    const SizedBox(height: 10),
+                    printButton,
+                  ],
+                );
+              }
+              return Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    downloadButton,
+                    const SizedBox(width: 12),
+                    printButton,
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryTimeline(
+    PurchaseOrderModel tx, {
+    required bool horizontal,
+  }) {
     final steps = <Map<String, String?>>[];
 
     if (tx.createdAt != null) {
@@ -654,7 +609,9 @@ class TransactionDetailPage extends StatelessWidget {
     }
     if (tx.paymentProofUploadedAt != null) {
       steps.add({
-        'label': 'Bukti Pembayaran Diupload',
+        'label': tx.isCash
+            ? 'Kwitansi Pembayaran Diupload'
+            : 'Bukti Pembayaran Diupload',
         'time': _formatDate(tx.paymentProofUploadedAt, withTime: true),
         'actor': tx.buyerNameSnapshot,
         'done': 'true',
@@ -695,87 +652,299 @@ class TransactionDetailPage extends StatelessWidget {
     }
 
     if (steps.isEmpty) {
-      return [
-        const Text(
-          'Tidak ada riwayat tersedia.',
-          style: TextStyle(color: Colors.grey),
-        ),
-      ];
+      return const Text(
+        'Tidak ada riwayat tersedia.',
+        style: TextStyle(color: Colors.grey),
+      );
     }
 
-    return steps.asMap().entries.map((entry) {
-      final i = entry.key;
-      final step = entry.value;
-      final isDone = step['done'] == 'true';
-      final isRejected = step['isRejected'] == 'true';
-      final isLast = i == steps.length - 1;
+    Widget marker(Map<String, String?> step) {
+      final rejected = step['isRejected'] == 'true';
+      final done = step['done'] == 'true';
+      return Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: rejected
+              ? Colors.red
+              : done
+              ? Colors.green
+              : Colors.grey.shade300,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          rejected
+              ? Icons.close_rounded
+              : done
+              ? Icons.check_rounded
+              : Icons.radio_button_unchecked,
+          color: Colors.white,
+          size: 16,
+        ),
+      );
+    }
 
+    Widget details(Map<String, String?> step) {
+      final rejected = step['isRejected'] == 'true';
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            step['label'] ?? '',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              color: rejected ? Colors.red : const Color(0xFF321B10),
+            ),
+          ),
+          if (step['time']?.isNotEmpty == true)
+            Text(
+              step['time']!,
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          if (step['actor']?.trim().isNotEmpty == true)
+            Text(
+              'Oleh ${step['actor']}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+        ],
+      );
+    }
+
+    if (horizontal) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: isRejected
-                      ? Colors.red
-                      : isDone
-                      ? Colors.green
-                      : Colors.grey.shade300,
-                  shape: BoxShape.circle,
+          for (var index = 0; index < steps.length; index++)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: index == steps.length - 1 ? 0 : 12,
                 ),
-                child: Icon(
-                  isRejected
-                      ? Icons.close_rounded
-                      : isDone
-                      ? Icons.check_rounded
-                      : Icons.radio_button_unchecked,
-                  color: Colors.white,
-                  size: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        marker(steps[index]),
+                        if (index < steps.length - 1)
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              margin: const EdgeInsets.only(left: 8),
+                              color: const Color(0xFFE2CDB7),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    details(steps[index]),
+                  ],
                 ),
               ),
-              if (!isLast)
-                Container(
-                  width: 2,
-                  height: 36,
-                  color: isDone ? Colors.green.shade200 : Colors.grey.shade200,
+            ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        for (var index = 0; index < steps.length; index++)
+          Padding(
+            padding: EdgeInsets.only(
+              bottom: index == steps.length - 1 ? 0 : 10,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  children: [
+                    marker(steps[index]),
+                    if (index < steps.length - 1)
+                      Container(
+                        width: 2,
+                        height: 32,
+                        color: const Color(0xFFE2CDB7),
+                      ),
+                  ],
                 ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(child: details(steps[index])),
+              ],
+            ),
           ),
-          const SizedBox(width: 12),
+      ],
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
+}
+
+class _PropertyMeta extends StatelessWidget {
+  const _PropertyMeta({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 17, color: const Color(0xFF9A5A2A)),
+          const SizedBox(width: 7),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    step['label'] ?? '',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: isRejected ? Colors.red : Colors.black87,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
-                  if (step['time'] != null && step['time']!.isNotEmpty)
-                    Text(
-                      step['time']!,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  if (step['actor'] != null && step['actor']!.trim().isNotEmpty)
-                    Text(
-                      'Oleh ${step['actor']}',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryMetric extends StatelessWidget {
+  const _SummaryMetric({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 15, color: const Color(0xFF9A5A2A)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: emphasized ? 21 : 14,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF7A3B1E),
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+}
+
+class _PaymentQrPreview extends StatelessWidget {
+  const _PaymentQrPreview({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 158,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF7),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF0E1D2)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'QR PEMBAYARAN',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF7A3B1E),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Image.network(
+            url,
+            width: 126,
+            height: 126,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox(
+              width: 126,
+              height: 126,
+              child: Center(
+                child: Text(
+                  'QRIS gagal dimuat',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
               ),
             ),
           ),
         ],
-      );
-    }).toList();
+      ),
+    );
   }
 }
 

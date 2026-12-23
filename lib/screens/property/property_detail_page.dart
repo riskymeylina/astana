@@ -183,17 +183,14 @@ class _PropertyDetailContent extends StatelessWidget {
                 top: 16,
                 left: 16,
                 child: SafeArea(
-                  child: Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    elevation: 6,
-                    child: IconButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      icon: const Icon(
-                        Icons.chevron_left_rounded,
-                        size: 22,
-                        color: Color(0xFF1E2B5B),
-                      ),
+                  child: IconButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    tooltip: 'Kembali',
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      size: 28,
+                      color: Colors.white,
                     ),
                   ),
                 ),
@@ -1123,13 +1120,15 @@ class _CircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: const CircleBorder(),
-      elevation: 4,
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18, color: const Color(0xFF1E2B5B)),
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: 'Kembali',
+      padding: EdgeInsets.zero,
+      icon: Icon(
+        icon,
+        size: 28,
+        color: Colors.white,
+        shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
       ),
     );
   }

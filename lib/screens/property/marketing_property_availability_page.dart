@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -513,6 +514,7 @@ class _MarketingPropertyAvailabilityPageState
             title: 'Ketersediaan Properti',
             subtitle: 'Kelola dan konfirmasi ketersediaan unit properti Anda',
             decorativeIcon: Icons.home_work_outlined,
+            showBackButton: !kIsWeb,
           ),
           if (!_isLoading && _errorMessage == null) ...[
             _buildSummaryStats(),

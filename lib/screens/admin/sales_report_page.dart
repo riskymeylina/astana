@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:excel/excel.dart' hide Border;
@@ -393,27 +394,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
             subtitle:
                 'Pantau seluruh transaksi penjualan properti yang telah berhasil diproses.',
             decorativeIcon: Icons.bar_chart_rounded,
-            actions: [
-              _HeaderButton(
-                icon: Icons.table_chart_rounded,
-                label: 'Export Excel',
-                color: const Color(0xFF1D6F42),
-                onTap: _exportToExcel,
-              ),
-              const SizedBox(width: 8),
-              _HeaderButton(
-                icon: Icons.picture_as_pdf_rounded,
-                label: 'Export PDF',
-                color: const Color(0xFFD93025),
-                onTap: _exportToPdf,
-              ),
-              const SizedBox(width: 8),
-              _HeaderButton(
-                icon: Icons.print_rounded,
-                label: 'Cetak Laporan',
-                onTap: _printReport,
-              ),
-            ],
+            showBackButton: !kIsWeb,
           ),
           Expanded(
             child: _loading
@@ -422,7 +403,62 @@ class _SalesReportPageState extends State<SalesReportPage> {
                 ? _buildError()
                 : _buildContent(),
           ),
+          _buildBottomActionBar(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBottomActionBar() {
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final actions = [
+              _FooterActionButton(
+                icon: Icons.table_chart_rounded,
+                label: 'Export Excel',
+                color: const Color(0xFF1D6F42),
+                onTap: _exportToExcel,
+              ),
+              _FooterActionButton(
+                icon: Icons.picture_as_pdf_rounded,
+                label: 'Export PDF',
+                color: const Color(0xFFD93025),
+                onTap: _exportToPdf,
+              ),
+              _FooterActionButton(
+                icon: Icons.print_rounded,
+                label: 'Cetak Laporan',
+                color: _brown,
+                onTap: _printReport,
+              ),
+            ];
+
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < actions.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 10),
+                    actions[index],
+                  ],
+                ],
+              );
+            }
+            return Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 10,
+                children: actions,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -906,83 +942,272 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   Future<Uint8List> _generatePdfReport() async {
     final pdf = pw.Document(title: 'Laporan Penjualan Properti');
-
     final baseFont = await PdfGoogleFonts.robotoRegular();
     final boldFont = await PdfGoogleFonts.robotoBold();
-
+    final now = DateTime.now();
     final totalRevenueText = _formatCurrency(_totalRevenue);
+    final periodStart = _loadedFromDate;
+    final periodEnd = _loadedToDate;
+    final periodLabel = periodStart == null && periodEnd == null
+        ? 'Semua periode'
+        : [
+            if (periodStart != null) _formatDate(periodStart.toIso8601String()),
+            if (periodEnd != null) _formatDate(periodEnd.toIso8601String()),
+          ].join(' - ');
+    final tableRows = <pw.TableRow>[];
+    var rowIndex = 0;
+
+    void addRow({
+      required String date,
+      required String invoice,
+      required String buyer,
+      required String property,
+      required String payment,
+      required String amount,
+      required String status,
+    }) {
+      tableRows.add(
+        pw.TableRow(
+          decoration: pw.BoxDecoration(
+            color: rowIndex.isEven
+                ? PdfColors.white
+                : PdfColor.fromHex('#FFFBF7'),
+          ),
+          children: [
+            _pdfTd(date),
+            _pdfTd(invoice),
+            _pdfTd(buyer),
+            _pdfTd(property),
+            _pdfTd(payment),
+            _pdfTd(amount),
+            _pdfTd(status),
+          ],
+        ),
+      );
+      rowIndex++;
+    }
+
+    for (final tx in _filteredTransactions) {
+      addRow(
+        date: _formatDate(tx.createdAt),
+        invoice: _getInvoiceNumber(tx),
+        buyer: _cleanBuyerName(tx.buyerNameSnapshot) ?? '-',
+        property: tx.propertyTitle,
+        payment: tx.paymentMethod,
+        amount: _formatCurrency((tx.totalPrice ?? 0).toDouble()),
+        status: _statusLabels[tx.status] ?? tx.status,
+      );
+    }
+    for (final sale in _filteredHistoricalSales) {
+      final buyer = _buyerRecordForSale(sale);
+      addRow(
+        date: _formatDate(sale.transactionDate?.toIso8601String()),
+        invoice: 'HIS-${sale.id}',
+        buyer: _cleanBuyerName(sale.buyerFullName ?? buyer?.fullName) ?? '-',
+        property: sale.propertyTitleCurrent ?? sale.propertyNameSnapshot,
+        payment: sale.paymentMethod ?? '-',
+        amount: _formatCurrency((sale.transactionValue ?? 0).toDouble()),
+        status: sale.statusLabel,
+      );
+    }
 
     pdf.addPage(
       pw.MultiPage(
         pageTheme: pw.PageTheme(
-          margin: const pw.EdgeInsets.all(24),
+          pageFormat: PdfPageFormat.a4.landscape,
+          margin: const pw.EdgeInsets.fromLTRB(32, 28, 32, 28),
           theme: pw.ThemeData.withFont(base: baseFont, bold: boldFont),
         ),
         header: (context) => pw.Container(
-          alignment: pw.Alignment.centerRight,
-          margin: const pw.EdgeInsets.only(bottom: 20),
-          child: pw.Text(
-            'PT. ASTANA KARYA BANDAWASA - Laporan Penjualan',
-            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey),
-          ),
-        ),
-        footer: (context) => pw.Container(
-          alignment: pw.Alignment.centerRight,
-          margin: const pw.EdgeInsets.only(top: 20),
-          child: pw.Text(
-            'Halaman ${context.pageNumber} dari ${context.pagesCount}',
-            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey),
-          ),
-        ),
-        build: (context) => [
-          pw.Text(
-            'Laporan Penjualan Properti',
-            style: pw.TextStyle(
-              fontSize: 20,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColor.fromHex('#7A3B1E'),
+          margin: const pw.EdgeInsets.only(bottom: 14),
+          padding: const pw.EdgeInsets.only(bottom: 8),
+          decoration: pw.BoxDecoration(
+            border: pw.Border(
+              bottom: pw.BorderSide(
+                color: PdfColor.fromHex('#7A3B1E'),
+                width: 1,
+              ),
             ),
           ),
-          pw.SizedBox(height: 4),
-          pw.Text(
-            'Dicetak pada: ${DateFormat('dd MMMM yyyy, HH:mm').format(DateTime.now())} WIB',
-            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey),
-          ),
-          pw.SizedBox(height: 16),
-
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          child: pw.Row(
             children: [
-              _buildPdfSummaryCard(
-                'Total Transaksi',
-                '$_totalTransactions Transaksi',
+              pw.Container(
+                width: 9,
+                height: 9,
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('#C99A43'),
+                  shape: pw.BoxShape.circle,
+                ),
               ),
-              _buildPdfSummaryCard(
-                'Unit Terjual',
-                '$_totalPropertiesSold Unit',
+              pw.SizedBox(width: 8),
+              pw.Text(
+                'PT. ASTANA KARYA BANDAWASA',
+                style: pw.TextStyle(
+                  fontSize: 9,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColor.fromHex('#7A3B1E'),
+                ),
               ),
-              _buildPdfSummaryCard(
-                'Pembeli Bertransaksi',
-                '$_totalBuyers Orang',
-              ),
-              _buildPdfSummaryCard(
-                'Total Pendapatan',
-                totalRevenueText,
-                isLarge: true,
+              pw.Spacer(),
+              pw.Text(
+                'ADMINISTRASI PENJUALAN PROPERTI',
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
               ),
             ],
           ),
-          pw.SizedBox(height: 20),
+        ),
+        footer: (context) => pw.Container(
+          margin: const pw.EdgeInsets.only(top: 12),
+          padding: const pw.EdgeInsets.only(top: 8),
+          decoration: pw.BoxDecoration(
+            border: pw.Border(
+              top: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+            ),
+          ),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Dokumen dibuat otomatis oleh Sistem Astana Karya.',
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
+              ),
+              pw.Text(
+                'Halaman ${context.pageNumber} dari ${context.pagesCount}',
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        build: (context) => [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'Laporan Penjualan Properti',
+                    style: pw.TextStyle(
+                      fontSize: 23,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromHex('#7A3B1E'),
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    'Ringkasan transaksi dan pendapatan properti',
+                    style: const pw.TextStyle(
+                      fontSize: 10,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  pw.Text(
+                    'PERIODE LAPORAN',
+                    style: pw.TextStyle(
+                      fontSize: 8,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text(
+                    periodLabel,
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text(
+                    'Dicetak ${DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(now)} WIB',
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 18),
 
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: _buildPdfSummaryCard(
+                  'Total Transaksi',
+                  '$_totalTransactions',
+                ),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Expanded(
+                child: _buildPdfSummaryCard(
+                  'Unit Terjual',
+                  '$_totalPropertiesSold',
+                ),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Expanded(
+                child: _buildPdfSummaryCard('Pembeli', '$_totalBuyers'),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Expanded(
+                child: _buildPdfSummaryCard(
+                  'Total Pendapatan',
+                  totalRevenueText,
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 22),
+
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Text(
+                'Rincian Transaksi',
+                style: pw.TextStyle(
+                  fontSize: 14,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColor.fromHex('#7A3B1E'),
+                ),
+              ),
+              pw.Text(
+                '${tableRows.length} transaksi',
+                style: const pw.TextStyle(
+                  fontSize: 9,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 8),
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+            defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
             columnWidths: const {
-              0: pw.FlexColumnWidth(2),
+              0: pw.FlexColumnWidth(2.2),
               1: pw.FlexColumnWidth(2.5),
-              2: pw.FlexColumnWidth(3),
-              3: pw.FlexColumnWidth(3),
-              4: pw.FlexColumnWidth(2.5),
-              5: pw.FlexColumnWidth(2.5),
+              2: pw.FlexColumnWidth(3.2),
+              3: pw.FlexColumnWidth(4.5),
+              4: pw.FlexColumnWidth(2.2),
+              5: pw.FlexColumnWidth(2.7),
               6: pw.FlexColumnWidth(2),
             },
             children: [
@@ -1000,45 +1225,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   _pdfTh('Status'),
                 ],
               ),
-              ..._filteredTransactions.map((tx) {
-                final invoiceNum =
-                    'INV/${DateTime.now().year}/${tx.id.toString().padLeft(4, '0')}';
-                final statusLabel = _statusLabels[tx.status] ?? tx.status;
-                return pw.TableRow(
-                  children: [
-                    _pdfTd(_formatDate(tx.createdAt)),
-                    _pdfTd(invoiceNum),
-                    _pdfTd(_cleanBuyerName(tx.buyerNameSnapshot) ?? ''),
-                    _pdfTd(tx.propertyTitle),
-                    _pdfTd(tx.paymentMethod),
-                    _pdfTd(_formatCurrency((tx.totalPrice ?? 0).toDouble())),
-                    _pdfTd(statusLabel),
-                  ],
-                );
-              }),
-              ..._filteredHistoricalSales.map((sale) {
-                final buyer = _buyerRecordForSale(sale);
-                return pw.TableRow(
-                  children: [
-                    _pdfTd(
-                      _formatDate(sale.transactionDate?.toIso8601String()),
-                    ),
-                    _pdfTd('HIS-${sale.id}'),
-                    _pdfTd(
-                      _cleanBuyerName(sale.buyerFullName ?? buyer?.fullName) ??
-                          '',
-                    ),
-                    _pdfTd(
-                      sale.propertyTitleCurrent ?? sale.propertyNameSnapshot,
-                    ),
-                    _pdfTd(sale.paymentMethod ?? ''),
-                    _pdfTd(
-                      _formatCurrency((sale.transactionValue ?? 0).toDouble()),
-                    ),
-                    _pdfTd(sale.statusLabel),
-                  ],
-                );
-              }),
+              ...tableRows,
             ],
           ),
         ],
@@ -1048,30 +1235,26 @@ class _SalesReportPageState extends State<SalesReportPage> {
     return pdf.save();
   }
 
-  pw.Widget _buildPdfSummaryCard(
-    String label,
-    String value, {
-    bool isLarge = false,
-  }) {
+  pw.Widget _buildPdfSummaryCard(String label, String value) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: pw.BoxDecoration(
-        color: PdfColors.white,
-        border: pw.Border.all(color: PdfColor.fromHex('#E7CCAE'), width: 1),
-        borderRadius: pw.BorderRadius.circular(6),
+        color: PdfColor.fromHex('#FFFBF7'),
+        border: pw.Border.all(color: PdfColor.fromHex('#E7CCAE'), width: 0.8),
+        borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
             label,
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
           ),
-          pw.SizedBox(height: 4),
+          pw.SizedBox(height: 7),
           pw.Text(
             value,
             style: pw.TextStyle(
-              fontSize: isLarge ? 11 : 12,
+              fontSize: 15,
               fontWeight: pw.FontWeight.bold,
               color: PdfColor.fromHex('#7A3B1E'),
             ),
@@ -1083,13 +1266,13 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   pw.Widget _pdfTh(String text) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.all(6),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 9),
       child: pw.Text(
         text,
         style: pw.TextStyle(
           color: PdfColors.white,
           fontWeight: pw.FontWeight.bold,
-          fontSize: 8,
+          fontSize: 9,
         ),
       ),
     );
@@ -1097,8 +1280,11 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
   pw.Widget _pdfTd(String text) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.all(6),
-      child: pw.Text(text, style: const pw.TextStyle(fontSize: 8)),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: pw.Text(
+        text,
+        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey900),
+      ),
     );
   }
 
@@ -1154,31 +1340,29 @@ class _SalesReportPageState extends State<SalesReportPage> {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
+class _FooterActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color? color;
+  final Color color;
   final VoidCallback onTap;
 
-  const _HeaderButton({
+  const _FooterActionButton({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, size: 16, color: color ?? Colors.white),
-      label: Text(
-        label,
-        style: TextStyle(color: color ?? Colors.white, fontSize: 13),
-      ),
+      icon: Icon(icon, size: 17),
+      label: Text(label),
       style: OutlinedButton.styleFrom(
-        side: BorderSide(color: (color ?? Colors.white).withValues(alpha: 0.6)),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        foregroundColor: color,
+        side: BorderSide(color: color.withValues(alpha: 0.5)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );

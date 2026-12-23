@@ -11,6 +11,8 @@ function installPoolStubs(
   {
     propertyStatus = 'Tersedia',
     purchaseStatus = 'pending_payment',
+    paymentMethod = 'QRIS',
+    midtransEnvironment = 'sandbox',
     relatedStatuses = [],
   } = {},
 ) {
@@ -20,6 +22,8 @@ function installPoolStubs(
   const state = {
     propertyStatus,
     purchaseStatus,
+    paymentMethod,
+    midtransEnvironment,
     midtransPaymentStatus: 'pending',
     relatedStatuses: [...relatedStatuses],
     buyerRecordId: null,
@@ -76,11 +80,14 @@ function installPoolStubs(
       if (/SELECT id_purchase, property_id\s+FROM property_purchases/.test(sql)) {
         return [[{ id_purchase: 101, property_id: 501 }], []];
       }
-      if (/SELECT id_purchase, property_id, status\s+FROM property_purchases/.test(sql)) {
+      if (/SELECT id_purchase, property_id, status,[\s\S]*FROM property_purchases/.test(sql)) {
         return [[{
           id_purchase: 101,
           property_id: 501,
           status: state.purchaseStatus,
+          payment_method: state.paymentMethod,
+          midtrans_environment: state.midtransEnvironment,
+          midtrans_payment_status: state.midtransPaymentStatus,
         }], []];
       }
       if (/SELECT id_purchase\s+FROM property_purchases/.test(sql)) {
@@ -115,7 +122,9 @@ function installPoolStubs(
       }
       if (sql.includes("SET status = 'payment_review'")) {
         state.purchaseStatus = 'payment_review';
-        state.midtransPaymentStatus = 'settlement';
+        state.midtransPaymentStatus = sql.includes("midtrans_environment = 'sandbox'")
+          ? params[0]
+          : 'settlement';
         return [{ affectedRows: 1 }, []];
       }
       if (sql.includes('UPDATE property_purchases') && sql.includes('SET status = ?,')) {
@@ -353,6 +362,49 @@ test('a late settlement moves a cancelled purchase to review without marking it 
   assert.equal(state.midtransPaymentStatus, 'settlement');
   assert.equal(state.propertyStatus, 'Sedang Dibooking');
   assert.equal(state.transactions.committed, 1);
+});
+
+test('a verified Sandbox settlement moves only a pending QRIS Sandbox order to review', async (t) => {
+  const state = installPoolStubs(t, { propertyStatus: 'Sedang Dibooking' });
+
+  const purchase = await purchaseService.markSandboxPaymentReceivedForReview({
+    id: 101,
+    transactionId: 'sandbox-transaction',
+    paymentStatus: 'sandbox_settlement',
+  });
+
+  assert.equal(purchase.status, 'payment_review');
+  assert.equal(state.midtransPaymentStatus, 'sandbox_settlement');
+  assert.equal(state.propertyStatus, 'Sedang Dibooking');
+  assert.equal(state.transactions.committed, 1);
+  assert.ok(state.calls.some((call) =>
+    call.sql.includes("midtrans_environment = 'sandbox'") &&
+    call.sql.includes("payment_method = 'QRIS'"),
+  ));
+});
+
+test('Sandbox review transition rejects non-Sandbox, non-QRIS, and cancelled orders', async (t) => {
+  for (const options of [
+    { midtransEnvironment: 'production' },
+    { paymentMethod: 'Cash Payment' },
+    { purchaseStatus: 'cancelled' },
+  ]) {
+    await t.test(JSON.stringify(options), async (subtest) => {
+      const state = installPoolStubs(subtest, options);
+      const purchase = await purchaseService.markSandboxPaymentReceivedForReview({
+        id: 101,
+        transactionId: 'sandbox-transaction',
+        paymentStatus: 'sandbox_settlement',
+      });
+
+      assert.equal(purchase, null);
+      assert.notEqual(state.purchaseStatus, 'payment_review');
+      assert.equal(
+        state.calls.some((call) => call.sql.includes("SET status = 'payment_review'")),
+        false,
+      );
+    });
+  }
 });
 
 test('a late settlement stays in review when the property is already sold or reserved', async (t) => {

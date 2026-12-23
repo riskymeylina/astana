@@ -93,24 +93,15 @@ class SurveyHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (onBackPressed != null) ...[
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onBackPressed,
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.chevron_left_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
+            IconButton(
+              onPressed: onBackPressed,
+              tooltip: 'Kembali',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: Colors.white,
+                size: 28,
               ),
             ),
             const SizedBox(width: 20),

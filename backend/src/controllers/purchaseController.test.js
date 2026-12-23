@@ -25,6 +25,7 @@ function makePurchase(overrides = {}) {
     midtrans_transaction_id: 'transaction-101',
     midtrans_qr_url:
       'https://api.sandbox.midtrans.com/v2/qris/transaction-101/qr-code',
+    midtrans_environment: 'sandbox',
     midtrans_payment_status: 'pending',
     midtrans_gross_amount: 1000000,
     ...overrides,
@@ -157,7 +158,7 @@ test('Sandbox simulation confirms the app order without creating a payment invoi
   assert.equal(response.body.purchase.isSandboxSimulated, true);
 });
 
-test('Midtrans settlement for a capped Sandbox amount is recorded as Sandbox settlement', async (t) => {
+test('Midtrans settlement for a capped Sandbox amount moves the order to review', async (t) => {
   replaceMethod(purchaseService, 'findPurchaseById', async () => makePurchase(), t);
   replaceMethod(
     midtransService,
@@ -169,13 +170,14 @@ test('Midtrans settlement for a capped Sandbox amount is recorded as Sandbox set
     }),
     t,
   );
-  replaceMethod(
-    purchaseService,
-    'updateMidtransStatus',
-    async ({ paymentStatus }) =>
-      makePurchase({ midtrans_payment_status: paymentStatus }),
-    t,
-  );
+  let reviewInput;
+  replaceMethod(purchaseService, 'markSandboxPaymentReceivedForReview', async (input) => {
+    reviewInput = input;
+    return makePurchase({
+      status: 'payment_review',
+      midtrans_payment_status: input.paymentStatus,
+    });
+  }, t);
   replaceMethod(
     purchaseService,
     'confirmPurchaseByMidtrans',
@@ -201,11 +203,16 @@ test('Midtrans settlement for a capped Sandbox amount is recorded as Sandbox set
 
   assert.equal(nextError, undefined);
   assert.equal(response.statusCode, 200);
-  assert.equal(response.body.status, 'pending_payment');
+  assert.equal(response.body.status, 'payment_review');
   assert.equal(response.body.midtransStatus, 'sandbox_settlement');
+  assert.deepEqual(reviewInput, {
+    id: 101,
+    transactionId: 'transaction-101',
+    paymentStatus: 'sandbox_settlement',
+  });
 });
 
-test('Sandbox settlement does not confirm an order or create an invoice', async (t) => {
+test('Sandbox settlement enters staff review without confirming or invoicing', async (t) => {
   const purchase = makePurchase({
     payment_amount: 1000000,
     property_price: 1000000,
@@ -224,12 +231,12 @@ test('Sandbox settlement does not confirm an order or create an invoice', async 
   );
   replaceMethod(
     purchaseService,
-    'updateMidtransStatus',
-    async ({ paymentStatus }) =>
-      makePurchase({
-        ...purchase,
-        midtrans_payment_status: paymentStatus,
-      }),
+    'markSandboxPaymentReceivedForReview',
+    async ({ paymentStatus }) => makePurchase({
+      ...purchase,
+      status: 'payment_review',
+      midtrans_payment_status: paymentStatus,
+    }),
     t,
   );
   replaceMethod(
@@ -254,11 +261,11 @@ test('Sandbox settlement does not confirm an order or create an invoice', async 
     },
   );
 
-  assert.equal(response.body.status, 'pending_payment');
+  assert.equal(response.body.status, 'payment_review');
   assert.equal(response.body.midtransStatus, 'sandbox_settlement');
 });
 
-test('webhook settlement for a capped amount does not confirm or invoice the full-price purchase', async (t) => {
+test('webhook Sandbox settlement moves a capped QRIS order to review without invoicing', async (t) => {
   const purchase = makePurchase();
   replaceMethod(
     purchaseService,
@@ -266,10 +273,17 @@ test('webhook settlement for a capped amount does not confirm or invoice the ful
     async () => purchase,
     t,
   );
+  let reviewInput;
   replaceMethod(
     purchaseService,
-    'updateMidtransStatus',
-    async () => makePurchase({ midtrans_payment_status: 'amount_mismatch' }),
+    'markSandboxPaymentReceivedForReview',
+    async (input) => {
+      reviewInput = input;
+      return makePurchase({
+        status: 'payment_review',
+        midtrans_payment_status: input.paymentStatus,
+      });
+    },
     t,
   );
   replaceMethod(
@@ -302,6 +316,71 @@ test('webhook settlement for a capped amount does not confirm or invoice the ful
   await purchaseController.handleMidtransWebhook({ body }, response);
 
   assert.equal(response.statusCode, 200);
+  assert.deepEqual(reviewInput, {
+    id: purchase.id,
+    transactionId: body.transaction_id,
+    paymentStatus: 'sandbox_settlement',
+  });
+});
+
+test('polling rejects a purchase whose stored environment differs from the backend', async (t) => {
+  replaceMethod(
+    purchaseService,
+    'findPurchaseById',
+    async () => makePurchase({ midtrans_environment: 'production' }),
+    t,
+  );
+  replaceMethod(
+    midtransService,
+    'checkTransactionStatus',
+    async () => assert.fail('Environment mismatch must stop before contacting Midtrans'),
+    t,
+  );
+
+  const response = makeResponse();
+  let nextError;
+  await purchaseController.checkMidtransStatus(
+    makeRequest(),
+    response,
+    (error) => { nextError = error; },
+  );
+
+  assert.equal(nextError.statusCode, 409);
+  assert.match(nextError.message, /lingkungan Midtrans pesanan tidak cocok/i);
+});
+
+test('webhook rejects a purchase whose stored environment differs from the backend', async (t) => {
+  const purchase = makePurchase({ midtrans_environment: 'production' });
+  replaceMethod(
+    purchaseService,
+    'findPurchaseByMidtransOrderId',
+    async () => purchase,
+    t,
+  );
+  replaceMethod(
+    purchaseService,
+    'markSandboxPaymentReceivedForReview',
+    async () => assert.fail('Mismatched environment must not update a purchase'),
+    t,
+  );
+
+  const body = {
+    order_id: purchase.midtrans_order_id,
+    status_code: '200',
+    gross_amount: '1000000.00',
+    transaction_status: 'settlement',
+    transaction_id: 'transaction-101',
+  };
+  const crypto = require('node:crypto');
+  body.signature_key = crypto
+    .createHash('sha512')
+    .update(`${body.order_id}${body.status_code}${body.gross_amount}${process.env.MIDTRANS_SERVER_KEY}`)
+    .digest('hex');
+
+  const response = makeResponse();
+  await purchaseController.handleMidtransWebhook({ body }, response);
+
+  assert.equal(response.statusCode, 409);
 });
 
 test('polling a cancelled order with a full production settlement moves it to review', async (t) => {
@@ -313,6 +392,7 @@ test('polling a cancelled order with a full production settlement moves it to re
 
   const purchase = makePurchase({
     status: 'cancelled',
+    midtrans_environment: 'production',
     midtrans_payment_status: 'expire',
   });
   let reviewInput;
@@ -376,6 +456,7 @@ test('production settlement webhook moves a cancelled order to review without co
 
   const purchase = makePurchase({
     status: 'cancelled',
+    midtrans_environment: 'production',
     midtrans_payment_status: 'expire',
   });
   let reviewInput;

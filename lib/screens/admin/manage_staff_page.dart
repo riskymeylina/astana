@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../services/admin_user_service.dart';
@@ -425,6 +426,7 @@ class _ManageStaffPageState extends State<ManageStaffPage> {
             title: 'Manajemen Staf',
             subtitle: 'Kelola data seluruh staf perusahaan.',
             decorativeIcon: Icons.badge_rounded,
+            showBackButton: !kIsWeb,
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, color: Colors.white),

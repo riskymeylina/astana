@@ -174,7 +174,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       title: 'Buat Akun Anda',
       subtitle:
           'Selamat datang! Isi data di bawah untuk mulai penjualan properti.',
-      showBackButton: true,
+      showBackButton: false,
       footer: AuthFooterLink(
         prefixText: 'Sudah punya akun? ',
         actionText: 'Masuk',

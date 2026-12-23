@@ -21,6 +21,7 @@ class BragaPageHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final IconData? decorativeIcon;
   final List<Widget>? actions;
+  final bool showBackButton;
 
   const BragaPageHeader({
     super.key,
@@ -29,6 +30,7 @@ class BragaPageHeader extends StatelessWidget {
     this.onBack,
     this.decorativeIcon,
     this.actions,
+    this.showBackButton = true,
   });
 
   @override
@@ -88,8 +90,10 @@ class BragaPageHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Back button
-                  _BackButton(onBack: onBack),
-                  const SizedBox(width: 12),
+                  if (showBackButton) ...[
+                    _BackButton(onBack: onBack),
+                    const SizedBox(width: 12),
+                  ],
                   // Title + subtitle
                   Expanded(
                     child: Column(
@@ -141,35 +145,25 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.13),
-      borderRadius: BorderRadius.circular(11),
-      child: InkWell(
-        onTap:
-            onBack ??
-            () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/profile',
-                  (route) => false,
-                );
-              }
-            },
-        borderRadius: BorderRadius.circular(11),
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.chevron_left_rounded,
-            color: Colors.white,
-            size: 22,
-          ),
-        ),
-      ),
+    return IconButton(
+      onPressed:
+          onBack ??
+          () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                '/home',
+                (route) => false,
+              );
+            }
+          },
+      tooltip: 'Kembali',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      color: Colors.white,
+      icon: const Icon(Icons.chevron_left_rounded, size: 28),
     );
   }
 }

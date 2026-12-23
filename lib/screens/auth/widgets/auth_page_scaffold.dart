@@ -216,33 +216,16 @@ class AuthPageScaffold extends StatelessWidget {
               top: 8,
               left: 8,
               child: SafeArea(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: onBack ?? () => Navigator.maybePop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: (overlayButtonColor ?? Colors.white).withValues(
-                          alpha: 0.92,
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.chevron_left_rounded,
-                        size: 22,
-                        color: overlayButtonColor == null
-                            ? const Color(0xFF1A1A1A)
-                            : Colors.white,
-                      ),
-                    ),
+                child: IconButton(
+                  onPressed: onBack ?? () => Navigator.maybePop(context),
+                  tooltip: 'Kembali',
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 28,
+                    color: overlayButtonColor == null
+                        ? const Color(0xFF1A1A1A)
+                        : Colors.white,
                   ),
                 ),
               ),
@@ -311,10 +294,12 @@ class AuthPageScaffold extends StatelessWidget {
                                         () => Navigator.maybePop(context),
                                     tooltip: 'Kembali',
                                     style: IconButton.styleFrom(
-                                      backgroundColor: const Color(0xFFF7F2EC),
                                       foregroundColor: const Color(0xFF4A1F09),
                                     ),
-                                    icon: const Icon(Icons.arrow_back_rounded),
+                                    icon: const Icon(
+                                      Icons.chevron_left_rounded,
+                                      size: 28,
+                                    ),
                                   ),
                                   const SizedBox(height: 20),
                                 ],

@@ -155,7 +155,8 @@ async function lockPurchaseAndProperty(connection, id) {
   if (!propertyRows[0]) return null;
 
   const [lockedPurchaseRows] = await connection.execute(
-    `SELECT id_purchase, property_id, status
+    `SELECT id_purchase, property_id, status, payment_method,
+            midtrans_environment, midtrans_payment_status
      FROM property_purchases
      WHERE id_purchase = ?
      FOR UPDATE`,
@@ -656,6 +657,58 @@ async function markPurchasePaymentReceivedForReview({ id, transactionId }) {
   return updated ? findPurchaseById(id) : null;
 }
 
+async function markSandboxPaymentReceivedForReview({
+  id,
+  transactionId,
+  paymentStatus,
+}) {
+  const sandboxPaymentStatus = String(paymentStatus || '').toLowerCase();
+  if (!['sandbox_settlement', 'sandbox_capture'].includes(sandboxPaymentStatus)) {
+    return null;
+  }
+
+  const updated = await withTransaction(async (connection) => {
+    const context = await lockPurchaseAndProperty(connection, id);
+    if (!context) return false;
+
+    const purchase = context.purchase;
+    if (
+      purchase.status === 'payment_review' &&
+      purchase.midtrans_payment_status === sandboxPaymentStatus
+    ) {
+      return true;
+    }
+    if (
+      purchase.status !== 'pending_payment' ||
+      String(purchase.payment_method || '').toUpperCase() !== 'QRIS' ||
+      String(purchase.midtrans_environment || '').toLowerCase() !== 'sandbox'
+    ) {
+      return false;
+    }
+
+    const [result] = await connection.execute(
+      `UPDATE property_purchases
+       SET status = 'payment_review',
+           midtrans_payment_status = ?,
+           midtrans_transaction_id = COALESCE(?, midtrans_transaction_id),
+           processed_by_user_id = NULL,
+           processed_by_name = 'Midtrans Gateway',
+           processed_at = NOW()
+       WHERE id_purchase = ?
+         AND status = 'pending_payment'
+         AND payment_method = 'QRIS'
+         AND midtrans_environment = 'sandbox'`,
+      [sandboxPaymentStatus, transactionId || null, id],
+    );
+    if (result.affectedRows !== 1) return false;
+
+    await syncPropertyAvailability(connection, purchase.property_id);
+    return true;
+  });
+
+  return updated ? findPurchaseById(id) : null;
+}
+
 async function confirmPurchaseBySimulation({ id }) {
   const confirmed = await withTransaction(async (connection) => {
     const context = await lockPurchaseAndProperty(connection, id);
@@ -808,6 +861,7 @@ module.exports = {
   findPurchaseByMidtransOrderId,
   confirmPurchaseByMidtrans,
   markPurchasePaymentReceivedForReview,
+  markSandboxPaymentReceivedForReview,
   confirmPurchaseBySimulation,
   setPaymentProof,
   updatePurchaseStatus,

@@ -182,8 +182,9 @@ class PurchaseOrderModel {
   String? get bankAccountNumber => paymentAccountNumber;
   String? get bankAccountName => paymentAccountName;
   String? get referenceNumber => null;
-  String? get paymentProofFilename =>
-      paymentProofUrl != null ? 'bukti_transfer_$id.png' : null;
+  String? get paymentProofFilename => paymentProofUrl != null
+      ? (isCash ? 'kwitansi_$id.png' : 'bukti_transfer_$id.png')
+      : null;
   String? get confirmedAt => reportStatus == 'confirmed' ? processedAt : null;
   String? get reviewedAt => processedAt;
   String? get rejectedAt => status == 'rejected' ? processedAt : null;

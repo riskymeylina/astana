@@ -267,14 +267,16 @@ class _PromoTopBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
-            _RoundIconButton(
-              icon: Icons.arrow_back_rounded,
+            IconButton(
+              onPressed: onBack,
               tooltip: 'Kembali',
-              onTap: onBack,
-              backgroundColor: Colors.white,
-              iconColor: _brownDark,
-              size: 42,
-              borderColor: _borderSoft,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: _brownDark,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
             const Expanded(
@@ -1407,7 +1409,6 @@ class _RoundIconButton extends StatelessWidget {
     required this.backgroundColor,
     required this.iconColor,
     required this.size,
-    this.borderColor,
     this.tooltip,
   });
 
@@ -1416,18 +1417,13 @@ class _RoundIconButton extends StatelessWidget {
   final Color backgroundColor;
   final Color iconColor;
   final double size;
-  final Color? borderColor;
   final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final button = Material(
       color: backgroundColor,
-      shape: CircleBorder(
-        side: borderColor != null
-            ? BorderSide(color: borderColor!)
-            : BorderSide.none,
-      ),
+      shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

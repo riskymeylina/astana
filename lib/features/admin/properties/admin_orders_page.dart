@@ -444,10 +444,11 @@ class _OrdersHeroBanner extends StatelessWidget {
                   IconButton(
                     onPressed: onBack,
                     icon: const Icon(
-                      Icons.arrow_back_rounded,
+                      Icons.chevron_left_rounded,
                       color: Colors.white,
-                      size: 22,
+                      size: 28,
                     ),
+                    tooltip: 'Kembali',
                   ),
                   const SizedBox(width: 4),
                   const Column(

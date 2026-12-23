@@ -452,6 +452,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           BragaPageHeader(
             title: 'Notifikasi',
             subtitle: 'Pembaruan terbaru terkait akun dan aktivitas Anda',
+            showBackButton: !kIsWeb,
             actions: [
               _buildArchiveIcon(isWide: false),
               const SizedBox(width: 12),
@@ -834,6 +835,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           BragaPageHeader(
             title: 'Notifikasi',
             subtitle: 'Pembaruan terbaru terkait akun dan aktivitas Anda',
+            showBackButton: !kIsWeb,
             actions: [
               _buildArchiveIcon(isWide: false),
               const SizedBox(width: 12),

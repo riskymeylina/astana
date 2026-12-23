@@ -1,4 +1,5 @@
 import '../../widgets/braga_page_header.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -470,6 +471,7 @@ class _MarketingTransactionRecapPageState
       subtitle: 'Kelola dan pantau semua transaksi pemesanan properti',
       onBack: () => Navigator.of(context).maybePop(),
       decorativeIcon: Icons.receipt_long_rounded,
+      showBackButton: !kIsWeb,
     );
   }
 

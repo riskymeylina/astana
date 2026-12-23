@@ -4,6 +4,7 @@
 // buyer-side and main staff consultation module. No dummy data.
 // ════════════════════════════════════════════════════════════════════════════
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -218,6 +219,7 @@ class _ManageConsultationsPageState extends State<ManageConsultationsPage> {
             title: 'Chat Konsultasi Konsumen',
             subtitle: 'Kelola semua percakapan konsultasi dengan konsumen Anda',
             decorativeIcon: Icons.forum_rounded,
+            showBackButton: !kIsWeb,
           ),
 
           Padding(

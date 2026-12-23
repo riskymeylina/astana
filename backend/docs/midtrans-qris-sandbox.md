@@ -32,11 +32,15 @@ Untuk demo Sandbox, backend menyesuaikan nominal charge ke rentang pengujian
 sebagai `payment_amount`/harga pesanan dan ditambahkan sebagai
 `midtrans_original_gross_amount`; charge Midtrans tersimpan sebagai
 `midtrans_gross_amount`. QR resmi Midtrans memuat nominal uji; aplikasi
-menampilkan perbedaannya dan tombol simulasi menyelesaikan status pesanan demo.
-Status settlement Sandbox tidak mengonfirmasi pesanan atau membuat invoice.
-Tombol simulasi hanya aktif jika backend dikonfigurasi untuk Sandbox.
-Pesanan yang diselesaikan lewat simulasi tetap berlabel simulasi dan tidak
-dihitung sebagai pendapatan atau sebagai pembayaran Midtrans yang lunas.
+menampilkan perbedaannya. Settlement atau capture Sandbox yang signature dan
+nominalnya tervalidasi memindahkan pesanan ke `payment_review` agar staf dapat
+memeriksanya. Status Midtrans tetap berlabel `sandbox_settlement` atau
+`sandbox_capture`; transaksi ini tidak membuat invoice maupun dihitung sebagai
+pendapatan.
+
+Tombol simulasi di aplikasi tetap tersedia sebagai jalur demo manual dan hanya
+aktif jika backend dikonfigurasi untuk Sandbox. Jalur itu menandai transaksi
+`simulated`, bukan sebagai pembayaran Midtrans.
 
 Pada Production, backend mengirim total pesanan penuh dan tombol simulasi
 dinonaktifkan. Jangan memakai nominal Sandbox untuk penagihan sungguhan.
@@ -219,9 +223,10 @@ Untuk pengujian lokal, gunakan tunnel HTTPS seperti Cloudflare Tunnel atau
 ngrok. Midtrans tidak dapat mengakses `localhost`.
 
 Webhook tidak memerlukan login aplikasi. Backend memverifikasi
-`signature_key` dan mencatat status Midtrans. Pesanan hanya dikonfirmasi dan
-invoice dibuat setelah settlement Production yang nominalnya cocok dengan total
-pesanan. Settlement Sandbox atau nominal yang tidak cocok tidak mengonfirmasi
+`signature_key`, lingkungan pesanan, dan nominal Midtrans. Settlement Sandbox
+yang valid memindahkan pesanan ke `payment_review`; nominal yang tidak cocok
+tidak mengubahnya ke status tersebut. Pesanan hanya dikonfirmasi dan invoice
+dibuat setelah settlement Production yang nominalnya cocok dengan total
 pesanan.
 
 ## Normalisasi transaksi demo lama (operator saja)

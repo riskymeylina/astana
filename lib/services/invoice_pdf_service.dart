@@ -211,11 +211,7 @@ class InvoicePdfService {
                       pw.SizedBox(height: 8),
                       _buildInfoRow('Nama', order.buyerNameSnapshot),
                       _buildInfoRow('No. HP', order.buyerPhoneSnapshot ?? '-'),
-                      _buildInfoRow(
-                        'Email',
-                        order.buyerEmail ??
-                            '${order.buyerNameSnapshot.toLowerCase().replaceAll(' ', '')}@gmail.com',
-                      ),
+                      _buildInfoRow('Email', order.buyerEmail ?? '-'),
                       _buildInfoRow(
                         'Alamat',
                         order.buyerAddressSnapshot ?? '-',
@@ -294,27 +290,30 @@ class InvoicePdfService {
                                     fontWeight: pw.FontWeight.bold,
                                   ),
                                 ),
-                                pw.Text(
-                                  order.propertyType ?? 'Tipe 120 | 2 Lantai',
-                                  style: const pw.TextStyle(
-                                    fontSize: 8,
-                                    color: PdfColors.grey700,
+                                if (order.propertyType != null)
+                                  pw.Text(
+                                    order.propertyType!,
+                                    style: const pw.TextStyle(
+                                      fontSize: 8,
+                                      color: PdfColors.grey700,
+                                    ),
                                   ),
-                                ),
-                                pw.Text(
-                                  'Luas Tanah: ${order.propertyLandArea ?? '120'} m²',
-                                  style: const pw.TextStyle(
-                                    fontSize: 7,
-                                    color: PdfColors.grey700,
+                                if (order.propertyLandArea != null)
+                                  pw.Text(
+                                    'Luas Tanah: ${order.propertyLandArea} m²',
+                                    style: const pw.TextStyle(
+                                      fontSize: 7,
+                                      color: PdfColors.grey700,
+                                    ),
                                   ),
-                                ),
-                                pw.Text(
-                                  'Luas Bangunan: ${order.propertyBuildingArea ?? '120'} m²',
-                                  style: const pw.TextStyle(
-                                    fontSize: 7,
-                                    color: PdfColors.grey700,
+                                if (order.propertyBuildingArea != null)
+                                  pw.Text(
+                                    'Luas Bangunan: ${order.propertyBuildingArea} m²',
+                                    style: const pw.TextStyle(
+                                      fontSize: 7,
+                                      color: PdfColors.grey700,
+                                    ),
                                   ),
-                                ),
                                 pw.Text(
                                   'Lokasi: ${order.propertyLocation}',
                                   style: const pw.TextStyle(
@@ -469,20 +468,25 @@ class InvoicePdfService {
                       ),
                       pw.SizedBox(height: 8),
                       _buildPaymentKV('Metode Pembayaran', order.paymentMethod),
+                      if (!order.isQris && !order.isCash) ...[
+                        if (order.paymentBankNote != null)
+                          _buildPaymentKV(
+                            'Bank Tujuan',
+                            order.paymentBankNote!,
+                          ),
+                        if (order.paymentAccountNumber != null)
+                          _buildPaymentKV(
+                            'No. Rekening',
+                            order.paymentAccountNumber!,
+                          ),
+                        if (order.paymentAccountName != null)
+                          _buildPaymentKV(
+                            'Atas Nama',
+                            order.paymentAccountName!,
+                          ),
+                      ],
                       _buildPaymentKV(
-                        'Bank Tujuan',
-                        order.paymentBankNote ?? 'Bank BCA',
-                      ),
-                      _buildPaymentKV(
-                        'No. Rekening',
-                        order.paymentAccountNumber ?? '-',
-                      ),
-                      _buildPaymentKV(
-                        'Atas Nama',
-                        order.paymentAccountName ?? '-',
-                      ),
-                      _buildPaymentKV(
-                        'Nominal Transfer',
+                        'Nominal Pembayaran',
                         _currency.format(order.payableAmount),
                         boldValue: true,
                       ),
@@ -834,12 +838,15 @@ class InvoicePdfService {
       if (val < 200) return 'seratus ${helper(val - 100)}';
       if (val < 1000) return '${helper(val ~/ 100)} ratus ${helper(val % 100)}';
       if (val < 2000) return 'seribu ${helper(val - 1000)}';
-      if (val < 1000000)
+      if (val < 1000000) {
         return '${helper(val ~/ 1000)} ribu ${helper(val % 1000)}';
-      if (val < 1000000000)
+      }
+      if (val < 1000000000) {
         return '${helper(val ~/ 1000000)} juta ${helper(val % 1000000)}';
-      if (val < 1000000000000)
+      }
+      if (val < 1000000000000) {
         return '${helper(val ~/ 1000000000)} milyar ${helper(val % 1000000000)}';
+      }
       return '';
     }
 

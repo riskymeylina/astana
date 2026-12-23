@@ -603,23 +603,15 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
         ),
         child: Row(
           children: [
-            GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.arrow_back,
-                  color: Colors.white,
-                  size: 18,
-                ),
+            IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              tooltip: 'Kembali',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: Colors.white,
+                size: 28,
               ),
             ),
             const SizedBox(width: 14),
@@ -1902,10 +1894,7 @@ class _PurchaseDetailPageState extends State<PurchaseDetailPage> {
                 const Text(
                   'Hanya untuk demo; bukan pembayaran atau pelunasan sungguhan.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF8A7563),
-                  ),
+                  style: TextStyle(fontSize: 10, color: Color(0xFF8A7563)),
                 ),
               ],
             ],

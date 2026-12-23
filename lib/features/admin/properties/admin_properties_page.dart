@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -227,6 +228,7 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage>
               title: 'Kelola Data Properti',
               subtitle:
                   'Kelola, pantau, dan perbarui seluruh data properti Anda dengan mudah.',
+              showBackButton: !kIsWeb,
               onBack: () => Navigator.maybePop(context),
             ),
           ),

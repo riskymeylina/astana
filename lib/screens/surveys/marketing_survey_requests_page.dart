@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -613,6 +614,7 @@ class _MarketingSurveyRequestsPageState
             title: 'Permintaan Jadwal Survei',
             subtitle: 'Kelola semua permintaan jadwal survei properti Anda',
             decorativeIcon: Icons.event_available_rounded,
+            showBackButton: !kIsWeb,
           ),
           _buildFilterBar(),
           if (_isSubmitting || (_isFetching && _hasLoadedSurveys))
