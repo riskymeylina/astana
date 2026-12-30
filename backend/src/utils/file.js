@@ -12,6 +12,7 @@ function toAbsoluteUploadPath(publicPath) {
 
 async function deleteFileIfExists(publicPath) {
   if (!publicPath) return;
+  if (/^https?:\/\//i.test(String(publicPath).trim())) return;
 
   try {
     await fs.unlink(toAbsoluteUploadPath(publicPath));

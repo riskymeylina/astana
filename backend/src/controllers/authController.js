@@ -1,4 +1,5 @@
 const authService = require('../services/authService');
+const firebaseTokenService = require('../services/firebaseTokenService');
 const googleTokenService = require('../services/googleTokenService');
 const notificationService = require('../services/notificationService');
 const { sendPasswordResetCode } = require('../services/mailService');
@@ -61,6 +62,20 @@ function validateSocialLoginBody(body) {
   const idToken = String(body.idToken || '').trim();
   if (!idToken || idToken.length > 10000) {
     throw createError('Token Google tidak valid.', 400);
+  }
+
+  const tokenType = String(body.tokenType || 'firebase').toLowerCase().trim();
+  if (!['firebase', 'google'].includes(tokenType)) {
+    throw createError('Tipe token autentikasi tidak valid.', 400);
+  }
+
+  return { idToken, tokenType };
+}
+
+function validateFirebaseLoginBody(body) {
+  const idToken = String(body.idToken || '').trim();
+  if (!idToken || idToken.length > 10000) {
+    throw createError('Token Firebase tidak valid.', 400);
   }
 
   return { idToken };
@@ -336,6 +351,18 @@ async function register(req, res, next) {
       role: ['pembeli', 'staf', 'admin'].includes((req.body.role || '').toLowerCase().trim()) ? (req.body.role || '').toLowerCase().trim() : 'pembeli',
     });
 
+    // Optional sync to Firebase Auth when Admin SDK credentials are configured.
+    try {
+      const firebaseUser = await firebaseTokenService.syncUserToFirebase({
+        email: user.email,
+        password: req.body.password,
+        displayName: user.name,
+      });
+      if (firebaseUser?.uid) {
+        await authService.linkFirebaseUid(user.id, firebaseUser.uid);
+      }
+    } catch (_) {}
+
     try {
       await notificationService.notifyStaffAndAdmins({
         title: 'Pengguna Baru Terdaftar',
@@ -371,14 +398,19 @@ async function login(req, res, next) {
 async function socialLogin(req, res, next) {
   try {
     const payload = validateSocialLoginBody(req.body);
-    const verifiedIdentity = await googleTokenService.verifyIdToken(payload.idToken);
+    const verifiedIdentity =
+      payload.tokenType === 'google'
+        ? await googleTokenService.verifyIdToken(payload.idToken)
+        : await firebaseTokenService.verifyIdToken(payload.idToken, {
+            expectedProviders: ['google.com'],
+          });
 
     const user = await authService.socialLogin(verifiedIdentity);
 
     try {
-      if (user.created_at && Date.now() - new Date(user.created_at).getTime() < 10000) {
+      if (user.isNewUser) {
         await notificationService.notifyStaffAndAdmins({
-          title: 'Pengguna Baru Terdaftar via Social Login',
+          title: 'Pengguna Baru Terdaftar via Google',
           message: `Calon pembeli baru telah terdaftar melalui Google: ${user.name} (${user.email}).`,
           type: 'user',
           actionUrl: '/home',
@@ -388,6 +420,36 @@ async function socialLogin(req, res, next) {
 
     const token = generateToken(user);
     return res.status(200).json(buildAuthResponse('Login Google berhasil', token, user));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function firebaseLogin(req, res, next) {
+  try {
+    const { idToken } = validateFirebaseLoginBody(req.body);
+    const verifiedIdentity = await firebaseTokenService.verifyIdToken(idToken, {
+      expectedProviders: ['google.com', 'password'],
+    });
+
+    const user = await authService.socialLogin(verifiedIdentity);
+
+    try {
+      if (user.isNewUser) {
+        const viaLabel = verifiedIdentity.provider === 'google' ? 'Google' : 'Firebase Auth';
+        await notificationService.notifyStaffAndAdmins({
+          title: `Pengguna Baru Terdaftar via ${viaLabel}`,
+          message: `Calon pembeli baru telah terdaftar melalui ${viaLabel}: ${user.name} (${user.email}).`,
+          type: 'user',
+          actionUrl: '/home',
+        });
+      }
+    } catch (_) {}
+
+    const token = generateToken(user);
+    const message =
+      verifiedIdentity.provider === 'google' ? 'Login Google berhasil' : 'Login berhasil';
+    return res.status(200).json(buildAuthResponse(message, token, user));
   } catch (error) {
     return next(error);
   }
@@ -649,6 +711,7 @@ module.exports = {
   register,
   login,
   socialLogin,
+  firebaseLogin,
   forgotPassword,
   verifyResetCode,
   resetPassword,

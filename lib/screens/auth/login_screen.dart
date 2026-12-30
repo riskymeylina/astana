@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/google_auth_service.dart';
 import 'utils/auth_feedback.dart';
 import 'widgets/auth_field_label.dart';
 import 'widgets/auth_text_field.dart';
@@ -214,6 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Navigator.pushReplacementNamed(context, '/home');
         }
       } else {
+        await GoogleAuthService.instance.signOut();
         if (!mounted) return;
         showAuthSnackBar(
           context,
@@ -222,6 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e, stackTrace) {
+      await GoogleAuthService.instance.signOut();
       debugPrint('[AUTH_DEBUG] Catch error saat login Google: $e\n$stackTrace');
       if (!mounted) return;
       showAuthSnackBar(
@@ -733,6 +736,8 @@ class _RightFormPanel extends StatelessWidget {
                 onError: (error) {
                   final message = error is StateError
                       ? error.message.toString()
+                      : error is UnsupportedError
+                      ? (error.message ?? 'Platform tidak didukung.')
                       : 'Login Google gagal. Silakan coba lagi.';
                   showAuthSnackBar(context, message, isError: true);
                 },
@@ -1112,6 +1117,8 @@ class _MobileFormContent extends StatelessWidget {
               onError: (error) {
                 final message = error is StateError
                     ? error.message.toString()
+                    : error is UnsupportedError
+                    ? (error.message ?? 'Platform tidak didukung.')
                     : 'Login Google gagal. Silakan coba lagi.';
                 showAuthSnackBar(context, message, isError: true);
               },

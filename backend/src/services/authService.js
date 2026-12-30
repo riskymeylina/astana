@@ -215,6 +215,13 @@ async function loginUser({ email, password }) {
     throw createError('Akun Anda telah dinonaktifkan. Silakan hubungi admin.', 403);
   }
 
+  if (!user.password_hash) {
+    throw createError(
+      'Akun ini terdaftar melalui Google. Silakan masuk menggunakan tombol Google atau gunakan Lupa Kata Sandi untuk membuat kata sandi.',
+      401,
+    );
+  }
+
   const isPasswordValid = await comparePassword(password, user.password_hash);
   if (!isPasswordValid) {
     throw createError('Email atau password salah', 401);
@@ -230,9 +237,29 @@ async function loginUser({ email, password }) {
   };
 }
 
-async function socialLogin({ provider, providerId, email, name, photoUrl }) {
+async function socialLogin({
+  provider,
+  providerId,
+  legacyProviderIds = [],
+  email,
+  name,
+  photoUrl,
+}) {
   const { hasIdUser } = await checkUserSchema();
   const idCol = hasIdUser ? 'id_user' : 'id';
+
+  const normalizedProvider = ['local', 'google', 'facebook'].includes(provider)
+    ? provider
+    : 'google';
+  const normalizedProviderId = providerId ? String(providerId).trim() : null;
+  const legacyIds = Array.isArray(legacyProviderIds)
+    ? legacyProviderIds.map((id) => String(id || '').trim()).filter(Boolean)
+    : [];
+  const safeName = String(name || 'Pengguna').trim().slice(0, 100) || 'Pengguna';
+  const safePhotoUrl =
+    photoUrl && String(photoUrl).trim().length > 0 && String(photoUrl).trim().length <= 255
+      ? String(photoUrl).trim()
+      : null;
 
   let user = await findUserByEmail(email);
 
@@ -240,41 +267,77 @@ async function socialLogin({ provider, providerId, email, name, photoUrl }) {
     if (user.is_active === 0 || user.is_active === false || user.is_active === '0') {
       throw createError('Akun Anda telah dinonaktifkan. Silakan hubungi admin.', 403);
     }
-    if (user.provider_id && user.provider_id !== providerId) {
+
+    const existingProviderId = user.provider_id ? String(user.provider_id).trim() : '';
+    const isMatchingExistingProvider =
+      !existingProviderId ||
+      !normalizedProviderId ||
+      existingProviderId === normalizedProviderId ||
+      legacyIds.includes(existingProviderId);
+
+    if (!isMatchingExistingProvider) {
       throw createError(
         'Akun ini sudah terhubung ke akun Google lain. Silakan masuk dengan metode sebelumnya.',
         409,
       );
     }
-    if (user.auth_provider && !['local', provider].includes(user.auth_provider)) {
+    if (user.auth_provider && !['local', normalizedProvider].includes(user.auth_provider)) {
       throw createError(
         'Akun ini terhubung ke penyedia login lain. Silakan masuk dengan metode sebelumnya.',
         409,
       );
     }
 
-    const updates = [];
-    const params = [];
-    if (!user.provider_id && providerId) {
-      updates.push('provider_id = ?');
-      params.push(providerId);
-    }
-    if (user.auth_provider === 'local' && provider) {
-      updates.push('auth_provider = ?');
-      params.push(provider);
-    }
-    if (!user.profile_photo_path && photoUrl) {
-      updates.push('profile_photo_path = ?');
-      params.push(photoUrl);
+    if (normalizedProviderId) {
+      const [otherProviderUsers] = await pool.execute(
+        `SELECT ${idCol} AS id FROM users WHERE provider_id = ? AND ${idCol} <> ? LIMIT 1`,
+        [normalizedProviderId, user.id],
+      );
+      if (otherProviderUsers.length > 0) {
+        throw createError(
+          'Akun Google ini sudah terhubung ke email lain. Silakan hubungi admin.',
+          409,
+        );
+      }
     }
 
+    const updates = [];
+    const params = [];
+    if (normalizedProviderId && existingProviderId !== normalizedProviderId) {
+      updates.push('provider_id = ?');
+      params.push(normalizedProviderId);
+    }
+    // Preserve auth_provider = 'local' when the user already has a password hash
+    // so both email/password and Google sign-in remain clearly represented.
+    if (
+      user.auth_provider === 'local' &&
+      normalizedProvider !== 'local' &&
+      !user.password_hash
+    ) {
+      updates.push('auth_provider = ?');
+      params.push(normalizedProvider);
+    }
+    if (!user.profile_photo_path && safePhotoUrl) {
+      updates.push('profile_photo_path = ?');
+      params.push(safePhotoUrl);
+    }
+
+    let resolvedAuthProvider = user.auth_provider || normalizedProvider;
     if (updates.length > 0) {
       params.push(user.id);
       await pool.execute(
         `UPDATE users SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE ${idCol} = ?`,
         params,
       );
-      user = await findUserById(user.id);
+      const refreshed = await findUserById(user.id);
+      if (
+        user.auth_provider === 'local' &&
+        normalizedProvider !== 'local' &&
+        !user.password_hash
+      ) {
+        resolvedAuthProvider = normalizedProvider;
+      }
+      user = refreshed;
     }
 
     return {
@@ -284,36 +347,54 @@ async function socialLogin({ provider, providerId, email, name, photoUrl }) {
       phone: user.phone || '',
       role: user.role,
       profile_photo_path: user.profile_photo_path,
-      auth_provider: user.auth_provider || provider,
+      auth_provider: resolvedAuthProvider,
+      isNewUser: false,
     };
   }
 
-  const [providerUsers] = await pool.execute(
-    `SELECT ${idCol} AS id FROM users WHERE auth_provider = ? AND provider_id = ? LIMIT 1`,
-    [provider, providerId],
-  );
-  if (providerUsers.length > 0) {
-    throw createError(
-      'Akun Google ini sudah terhubung ke email lain. Silakan hubungi admin.',
-      409,
+  if (normalizedProviderId) {
+    const [providerUsers] = await pool.execute(
+      `SELECT ${idCol} AS id FROM users WHERE provider_id = ? LIMIT 1`,
+      [normalizedProviderId],
     );
+    if (providerUsers.length > 0) {
+      throw createError(
+        'Akun Google ini sudah terhubung ke email lain. Silakan hubungi admin.',
+        409,
+      );
+    }
   }
 
   const [result] = await pool.execute(
     `INSERT INTO users (name, email, phone, password_hash, role, profile_photo_path, auth_provider, provider_id)
      VALUES (?, ?, '', NULL, 'pembeli', ?, ?, ?)`,
-    [name || 'Pengguna', email, photoUrl || null, provider, providerId || null],
+    [safeName, email, safePhotoUrl, normalizedProvider, normalizedProviderId],
   );
 
   return {
     id: result.insertId,
-    name: name || 'Pengguna',
+    name: safeName,
     email,
     phone: '',
     role: 'pembeli',
-    profile_photo_path: photoUrl || null,
-    auth_provider: provider,
+    profile_photo_path: safePhotoUrl,
+    auth_provider: normalizedProvider,
+    isNewUser: true,
   };
+}
+
+async function linkFirebaseUid(userId, firebaseUid) {
+  const uid = String(firebaseUid || '').trim();
+  if (!userId || !uid) return;
+  const { hasIdUser } = await checkUserSchema();
+  const idCol = hasIdUser ? 'id_user' : 'id';
+
+  await pool.execute(
+    `UPDATE users
+     SET provider_id = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE ${idCol} = ? AND (provider_id IS NULL OR provider_id = '')`,
+    [uid, userId],
+  );
 }
 
 async function findLatestPasswordResetRequestByUserId(userId) {
@@ -548,6 +629,7 @@ module.exports = {
   registerUser,
   loginUser,
   socialLogin,
+  linkFirebaseUid,
   findLatestPasswordResetRequestByUserId,
   createPasswordResetRequest,
   incrementPasswordResetAttempt,

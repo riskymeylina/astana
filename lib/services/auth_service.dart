@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_config.dart';
+import 'google_auth_service.dart';
 
 enum UserRole { staf, admin, pembeli }
 
@@ -165,6 +166,7 @@ class AuthService {
       final response = await _postJsonWithReconnect('/social-login', {
         'provider': 'google',
         'idToken': idToken.trim(),
+        'tokenType': 'firebase',
       });
 
       debugPrint(
@@ -562,6 +564,10 @@ class AuthService {
     if (normalized == null) {
       return null;
     }
+    final lower = normalized.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return normalized;
+    }
 
     return '$_serverBaseUrl$normalized';
   }
@@ -576,6 +582,7 @@ class AuthService {
     } else {
       await _secureStorage.delete(key: _tokenStorageKey);
     }
+    await GoogleAuthService.instance.signOut();
     debugPrint('[AUTH_DEBUG] Sesi dan storage berhasil dibersihkan');
   }
 

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "791041313765",
+    "project_id": "astana-95032",
+    "storage_bucket": "astana-95032.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:791041313765:android:3bb821b40a9b2d47947d0c",
+        "android_client_info": {
+          "package_name": "com.example.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "791041313765-t73vvbfq1colmkc6eq6mgg8l6qa14bgb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlKQdUWMkS12QUZ4bCp8zC7Q3FJbAkd4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "791041313765-t73vvbfq1colmkc6eq6mgg8l6qa14bgb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

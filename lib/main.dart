@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'models/purchase_order_model.dart';
@@ -305,6 +307,10 @@ class _VerificationRequiredScreen extends StatelessWidget {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   await initializeDateFormatting('id_ID');
   await AppConfig.initialize();
