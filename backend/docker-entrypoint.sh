@@ -1,21 +1,21 @@
 #!/bin/sh
 # =====================================================
-# Docker Entrypoint — Auto migrate + start server
+# Docker Entrypoint — Wait for MySQL, migrate, start API
 # =====================================================
 set -e
 
 echo "[entrypoint] Menunggu MySQL siap..."
-
 node src/scripts/waitForMysql.js
 
 echo "[entrypoint] MySQL siap. Menjalankan migration..."
-
 npm run migrate
 
-echo "[entrypoint] Menjalankan seeder..."
+if [ "${AUTO_SEED:-false}" = "true" ]; then
+  echo "[entrypoint] AUTO_SEED=true, menjalankan seeder..."
+  npm run seed
+else
+  echo "[entrypoint] AUTO_SEED=false, melewati seeder (base SQL sudah dimuat)."
+fi
 
-npm run seed
-
-echo "[entrypoint] Migration dan seeder selesai. Menjalankan server..."
-
+echo "[entrypoint] Memulai server Astana API..."
 exec node src/server.js

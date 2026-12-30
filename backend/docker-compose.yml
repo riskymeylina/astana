@@ -1,63 +1,98 @@
-version: "3.8"
-
 services:
   # =====================================================
-  # MySQL Database
+  # MySQL 8.4 Database (initialized from base pui(1).sql)
   # =====================================================
   mysql:
-    image: mysql:8.0
-    container_name: bragaa_mysql
+    image: mysql:8.4
+    container_name: astana_mysql
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_ROOT_HOST: "%"
-    ports:
-      - "3307:3306"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD wajib diisi di backend/.env}
+      MYSQL_DATABASE: ${DB_NAME:-pui}
+      MYSQL_USER: ${DB_USER:-astana_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di backend/.env}
+    # Port MySQL sengaja tidak diekspos ke publik/LAN agar aman.
+    # Aktifkan hanya untuk inspeksi lokal jika perlu:
+    # ports:
+    #   - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./migrations:/docker-entrypoint-initdb.d/migrations:ro
+      - ./database/01_pui_base.sql:/docker-entrypoint-initdb.d/01_pui_base.sql:ro
+      - ./database/02_mark_base_seeders.sql:/docker-entrypoint-initdb.d/02_mark_base_seeders.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 40s
+    security_opt:
+      - no-new-privileges:true
     networks:
-      - bragaa_net
+      - astana_net
 
   # =====================================================
-  # Backend API (Node.js)
+  # Backend API (Node.js / Express)
   # =====================================================
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: bragaa-backend
+    container_name: astana_backend
     restart: unless-stopped
     env_file:
       - .env
     environment:
+      NODE_ENV: production
+      PORT: "3000"
       DB_HOST: mysql
-      DB_PORT: 3306
+      DB_PORT: "3306"
+      ALLOW_LOCAL_CORS: ${ALLOW_LOCAL_CORS:-false}
+      AUTO_SEED: ${AUTO_SEED:-false}
+      DEBUG_ERRORS: "false"
+      # Jangan teruskan secret infrastruktur ke container API
+      MYSQL_ROOT_PASSWORD: ""
+      CLOUDFLARE_TUNNEL_TOKEN: ""
     ports:
-      - "${PORT:-3000}:3000"
+      # Hanya bind ke localhost; akses publik global lewat Cloudflare Tunnel
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
     depends_on:
       mysql:
         condition: service_healthy
     volumes:
       - uploads_data:/app/uploads
+      - ../assets/images:/app/assets/images:ro
+    security_opt:
+      - no-new-privileges:true
     networks:
-      - bragaa_net
-      - local-dev
+      - astana_net
+
+  # =====================================================
+  # Cloudflare Tunnel (https://api-astana.surly.my.id)
+  # Jalankan dengan: docker compose --profile tunnel up -d --build
+  # Di Cloudflare Zero Trust, arahkan Public Hostname
+  # api-astana.surly.my.id -> http://backend:3000
+  # =====================================================
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: astana_cloudflared
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - astana_net
 
 volumes:
   mysql_data:
   uploads_data:
 
 networks:
-  bragaa_net:
+  astana_net:
     driver: bridge
-  local-dev:
-    external: true

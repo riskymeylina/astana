@@ -14,13 +14,30 @@ const adminUserRoutes = require('./routes/adminUserRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const invoiceRoutes = require('./routes/invoiceRoutes');
 const errorHandler = require('./middleware/errorHandler');
+const { apiRateLimiter } = require('./middleware/rateLimitMiddleware');
 const { getAllowedCorsOrigins } = require('./config/security');
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+const isProduction = String(process.env.NODE_ENV || 'development').trim().toLowerCase() === 'production';
+const allowLocalCors = !isProduction || String(process.env.ALLOW_LOCAL_CORS || '').trim().toLowerCase() === 'true';
 const allowedOrigins = getAllowedCorsOrigins();
-const allowAllOrigins = allowedOrigins.includes('*');
+const allowAllOrigins = !isProduction && allowedOrigins.includes('*');
 const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '0');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  if (isProduction || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
 function isPrivateLanHostname(hostname) {
   if (!hostname) return false;
@@ -68,49 +85,67 @@ function isSameRequestHost(origin, req) {
 }
 
 function isAllowedOrigin(origin, req) {
+  const normalizedOrigin = String(origin || '').trim().replace(/\/+$/, '');
+  if (!normalizedOrigin) {
+    return false;
+  }
+
   if (allowAllOrigins) {
     return true;
   }
 
-  if (allowedOrigins.includes(origin)) {
+  if (allowedOrigins.includes(normalizedOrigin)) {
     return true;
   }
 
-  if (isLocalOrLanOrigin(origin)) {
+  if (allowLocalCors && isLocalOrLanOrigin(normalizedOrigin)) {
     return true;
   }
 
-  if (req && isSameRequestHost(origin, req)) {
+  if (req && isSameRequestHost(normalizedOrigin, req)) {
     return true;
   }
 
-  try {
-    const parsed = new URL(origin);
-    const alternateHost = parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname === '127.0.0.1' ? 'localhost' : null;
+  if (allowLocalCors) {
+    try {
+      const parsed = new URL(normalizedOrigin);
+      const alternateHost = parsed.hostname === 'localhost' ? '127.0.0.1' : parsed.hostname === '127.0.0.1' ? 'localhost' : null;
 
-    if (!alternateHost) {
+      if (!alternateHost) {
+        return false;
+      }
+
+      parsed.hostname = alternateHost;
+      return allowedOrigins.includes(parsed.toString().replace(/\/+$/, ''));
+    } catch (_) {
       return false;
     }
-
-    parsed.hostname = alternateHost;
-    return allowedOrigins.includes(parsed.toString().replace(/\/$/, ''));
-  } catch (_) {
-    return false;
   }
+
+  return false;
 }
 
 app.use(
   cors((req, callback) => {
     const origin = req.header('Origin');
     if (!origin || isAllowedOrigin(origin, req)) {
-      callback(null, { origin: true });
+      callback(null, {
+        origin: origin || true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'bypass-tunnel-reminder'],
+        credentials: false,
+        maxAge: 86400,
+      });
       return;
     }
 
-    callback(new Error('Origin tidak diizinkan oleh konfigurasi CORS'));
+    const corsError = new Error('Origin tidak diizinkan oleh konfigurasi CORS');
+    corsError.statusCode = 403;
+    callback(corsError);
   }),
 );
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(
   '/uploads/profile-photos',
   express.static(path.join(__dirname, '..', 'uploads', 'profile-photos'), {
@@ -132,12 +167,17 @@ app.use(
   '/uploads/properties',
   express.static(path.join(__dirname, '..', 'uploads', 'properties'), propertyUploadStaticOptions),
 );
-const bundledPropertyAssetsPath = path.join(__dirname, '..', '..', 'assets', 'images');
-if (fs.existsSync(bundledPropertyAssetsPath)) {
-  app.use(
-    '/uploads/properties',
-    express.static(bundledPropertyAssetsPath, propertyUploadStaticOptions),
-  );
+const bundledPropertyAssetsCandidates = [
+  path.join(__dirname, '..', 'assets', 'images'),
+  path.join(__dirname, '..', '..', 'assets', 'images'),
+];
+for (const candidatePath of bundledPropertyAssetsCandidates) {
+  if (fs.existsSync(candidatePath)) {
+    app.use(
+      '/uploads/properties',
+      express.static(candidatePath, propertyUploadStaticOptions),
+    );
+  }
 }
 app.use(
   '/uploads/payment-proofs',
@@ -149,8 +189,10 @@ app.use(
     },
   }),
 );
+app.use('/api', apiRateLimiter);
+
 app.get('/api/health', (req, res) => {
-  res.json({ message: 'Backend berjalan' });
+  res.json({ message: 'Backend berjalan', status: 'ok' });
 });
 
 app.use('/api/auth', authRoutes);
@@ -170,6 +212,14 @@ app.use('/api/todos', todoRoutes);
 const buyerRecordRoutes = require('./routes/buyerRecordRoutes');
 app.use('/api/admin/buyer-records', buyerRecordRoutes);
 
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: 'Endpoint API tidak ditemukan' });
+});
+
+app.use('/uploads', (req, res) => {
+  res.status(404).json({ message: 'File tidak ditemukan' });
+});
 
 app.use(errorHandler);
 

@@ -7,7 +7,7 @@ const mysql = require("mysql2/promise");
 const { getDbConfig } = require("../config/db");
 
 const RETRY_INTERVAL_MS = 1000;
-const MAX_RETRIES = 30;
+const MAX_RETRIES = 60;
 
 async function waitForMysql() {
   let attempt = 0;

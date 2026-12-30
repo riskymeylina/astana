@@ -4,3 +4,7 @@ npm-debug.log
 .gitignore
 uploads
 .env
+.env.*
+!.env.example
+docker-compose*.yml
+**/*.test.js

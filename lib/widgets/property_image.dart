@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// Menampilkan gambar properti dari URL jaringan dengan header tunnel dan
@@ -77,7 +78,7 @@ class PropertyImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      headers: const {'bypass-tunnel-reminder': '1'},
+      headers: kIsWeb ? null : const {'bypass-tunnel-reminder': '1'},
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded || frame != null) {
           return child;

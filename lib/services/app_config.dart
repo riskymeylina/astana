@@ -132,8 +132,14 @@ class AppConfig {
     return false;
   }
 
+  static const String _productionHost = 'astana.surly.my.id';
+  static const String _productionApiBaseUrl = 'https://api-astana.surly.my.id';
+
   static String _resolveWebBaseUrl() {
     final uri = Uri.base;
+    if (uri.host.toLowerCase() == _productionHost) {
+      return _productionApiBaseUrl;
+    }
     if (uri.scheme == 'http' || uri.scheme == 'https') {
       final host = uri.host.isNotEmpty ? uri.host : 'localhost';
       // Jika web di-serve langsung oleh backend (port 3000) atau reverse proxy / tunnel HTTPS
@@ -164,7 +170,10 @@ class AppConfig {
       if (cleaned.isEmpty) return false;
       final uri = Uri.parse('$cleaned/api/health');
       final res = await http
-          .get(uri, headers: {'bypass-tunnel-reminder': '1'})
+          .get(
+            uri,
+            headers: kIsWeb ? null : const {'bypass-tunnel-reminder': '1'},
+          )
           .timeout(const Duration(milliseconds: 1800));
       if (res.statusCode != 200) return false;
       final decoded = jsonDecode(res.body);
