@@ -1,9 +1,10 @@
+
 name: Deploy Flutter Web to GitHub Pages
 
 on:
   push:
     branches:
-      - main
+      - publish/astana-changes-20261222
   workflow_dispatch:
 
 permissions:
@@ -21,6 +22,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: publish/astana-changes-20261222
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
